@@ -6,7 +6,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/account.mjs && node tests/desktop.mjs"
+    "test": "node tests/account.mjs && node tests/draft.mjs && node tests/draft-ui.mjs && node tests/desktop.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
