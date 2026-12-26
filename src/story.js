@@ -26,6 +26,7 @@ export function start(route) {
   const enabled = () => !reduced && mode.matches && !hub
   let position = hub ? (route === '/account' ? 5 : 3) : 0
   let active = -1
+  let initialSection = sections.find((section) => '#' + section.id === location.hash)
   let step = 1
   let lenis, settleTimer, shortcut
 
@@ -93,6 +94,10 @@ export function start(route) {
       document.body.classList.toggle('stage', enabled())
       active = -1
       step = sections.at(-1).offsetTop / (sections.length - 1)
+      if (initialSection) {
+        initialSection.scrollIntoView()
+        initialSection = null
+      }
       if (enabled()) project()
       else
         for (const frame of frames) {

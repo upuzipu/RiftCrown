@@ -24,7 +24,14 @@ try {
     })
     await page.addInitScript(() => {
       window.routeFrames = []
+      window.homeVisibleFrames = 0
       requestAnimationFrame(function tick() {
+        if (location.hash === '#schedule') {
+          const home = document.querySelector('#home .frame')
+          const rect = home?.getBoundingClientRect()
+          if (rect?.bottom > 1 && rect.top < innerHeight && getComputedStyle(home).visibility === 'visible')
+            window.homeVisibleFrames++
+        }
         const heading = document.querySelector('main h1')
         if (heading && heading.getBoundingClientRect().height && getComputedStyle(heading).visibility !== 'hidden') {
           window.routeFrames.push({ text: heading.textContent.trim(), hub: document.body.classList.contains('hub') })
@@ -61,6 +68,24 @@ try {
       await page.locator('main a[href="/#schedule"]').click()
       await page.waitForFunction(() => Math.abs(document.querySelector('#schedule')?.getBoundingClientRect().top) < 2)
       assert.equal(await page.locator('main section').count(), 6)
+      await page.waitForLoadState('networkidle')
+      assert.equal(await page.evaluate(() => window.homeVisibleFrames), 0)
+      let releaseProfile
+      const profileResponse = new Promise((resolve) => { releaseProfile = resolve })
+      await page.route('**/api/me', async (route) => {
+        await profileResponse
+        await route.fulfill({ json: {
+          configured: true, user: { id: '101', name: 'Captain', username: 'captain' }, team: null,
+        } })
+      })
+      await page.goto(base + 'account', { waitUntil: 'domcontentloaded' })
+      try {
+        await page.waitForTimeout(350)
+        assert(!(await page.locator('.discord-button').isVisible()))
+      } finally {
+        releaseProfile()
+      }
+      await page.locator('#member').waitFor({ state: 'visible' })
       assert.deepEqual(errors, [])
       console.log(mode + ': initial HTML, delayed-JS frames, direct URLs, reload, links, history and schedule passed')
     } finally {
