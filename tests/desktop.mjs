@@ -111,6 +111,7 @@ try {
   await page.fill('input[name="id4"]', 'Player5#RU1')
   await click('form button')
   assert(await page.locator('.success').isVisible())
+  assert.match(await page.locator('.success p').innerText(), /Черновик сохранён в этом браузере.*Организаторы состав не получили.*не зарегистрирована/)
   await page.reload({ waitUntil: 'networkidle' })
   await click('#register')
   assert.equal(await page.locator('.success h3').innerText(), 'Rift Five')
@@ -147,6 +148,7 @@ try {
   await click('header a[href="/account"]')
   await page.waitForFunction(() => document.querySelector('#team-name')?.textContent === 'Rift Five')
   assert.equal(await page.locator('#players li').count(), 5)
+  assert.match(await page.locator('#draft-note').innerText(), /Черновик.*в этом браузере.*не зарегистрирована/)
   await click('[data-editor]')
   assert.equal(await page.inputValue('input[name="team"]'), 'Rift Five')
   await page.keyboard.press('Escape')
@@ -156,6 +158,7 @@ try {
   await page.keyboard.press('Escape')
   await click('.featured [data-register]')
   assert.equal(await page.innerText('.success h3'), 'Rift Five')
+  assert.match(await page.locator('.success p').innerText(), /Черновик.*в этом браузере.*не зарегистрирована/)
   await page.keyboard.press('Escape')
   await click('a[href="/#schedule"]')
   await page.waitForFunction(
@@ -169,6 +172,33 @@ try {
   await jump('faq')
   assert.equal(await page.locator('#faq h2').evaluate((el) => getComputedStyle(el).opacity), '1')
   assert.deepEqual(errors, [])
+  let accountTeam = null
+  let saves = 0
+  await page.route('**/api/me', (route) => route.fulfill({ json: {
+    configured: true, user: { id: '101', name: 'Test captain', username: 'captain' }, team: accountTeam,
+  } }))
+  await page.route('**/api/team', async (route) => {
+    saves++
+    const { owner, ...team } = route.request().postDataJSON()
+    assert.equal(owner, '101')
+    accountTeam = team
+    await route.fulfill({ json: { team } })
+  })
+  await page.goto(server.resolvedUrls.local[0] + 'account', { waitUntil: 'networkidle' })
+  assert.equal(await page.locator('#team-name').innerText(), '')
+  assert.equal(saves, 0)
+  await click('#restore')
+  assert.equal(await page.inputValue('input[name="team"]'), 'Rift Five')
+  assert.equal(saves, 0)
+  await click('form button')
+  await page.waitForFunction(() => !document.querySelector('.success').hidden)
+  assert.equal(saves, 1)
+  assert.match(await page.locator('.success p').innerText(), /Черновик сохранён в аккаунте.*не зарегистрирована/)
+  await page.reload({ waitUntil: 'networkidle' })
+  assert.match(await page.locator('#draft-note').innerText(), /Черновик сохранён в аккаунте.*не зарегистрирована/)
+  await page.goto(server.resolvedUrls.local[0] + 'tournaments', { waitUntil: 'networkidle' })
+  await click('.featured [data-register]')
+  assert.match(await page.locator('.success p').innerText(), /Черновик сохранён в аккаунте.*не зарегистрирована/)
   console.log('All 6 sections passed.')
 } finally {
   await browser.close()
