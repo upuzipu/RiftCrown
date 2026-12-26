@@ -96,8 +96,8 @@
       <div class="wrap">
         <div class="join-copy">
           <h2>Соберите команду</h2>
-          <p class="lead">Подайте заявку до 23:59 12 марта 2027 года по московскому времени.</p>
-          <button class="cta" id="register" data-register><span>Подать заявку<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
+          <p class="lead">Соберите состав команды. Сохранение черновика не регистрирует вас на турнир.</p>
+          <button class="cta" id="register" data-register><span>Сохранить состав<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
         </div>
       </div>
     </div></section>
@@ -160,7 +160,7 @@
           <div><dt>Сервер</dt><dd>RU</dd></div>
         </dl>
         <div class="actions">
-          <button class="cta" data-register><span>Заявка команды<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
+          <button class="cta" data-register><span>Состав команды<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
           <a class="text-link" href="/#schedule">Расписание игр<svg viewBox="0 0 20 20"><use href="#north"/></svg></a>
         </div>
       </div>
@@ -188,17 +188,17 @@
   <dialog id="entry" aria-labelledby="entry-title">
     <button class="close" aria-label="Закрыть">×</button>
 
-    <h2 id="entry-title">Заявка команды</h2>
+    <h2 id="entry-title">Состав команды</h2>
     <form>
       <label>Название команды<input name="team" minlength="2" maxlength="36" required></label>
       <fieldset><legend>Riot ID игроков</legend>
         <div class="roster"></div>
       </fieldset>
-      <p class="hint">Демо-турнир. Заявка сохранится только в этом браузере. Организаторам она не отправляется.</p>
+      <p class="hint">Демо-турнир. Черновик сохранится только в этом браузере. Организаторы его не получат. Команда не зарегистрирована.</p>
       <p class="error" role="alert"></p>
-      <button class="cta"><span>Сохранить заявку<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
+      <button class="cta"><span>Сохранить состав<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
     </form>
-    <div class="success" hidden><h3></h3><p>Заявка сохранена в этом браузере. Её можно изменить до закрытия регистрации.</p><button class="text-link" id="edit">Изменить состав</button></div>
+    <div class="success" role="status" hidden><h3></h3><p>Черновик сохранён в этом браузере. Организаторы состав не получили. Команда не зарегистрирована.</p><button class="text-link" id="edit">Изменить состав</button></div>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
