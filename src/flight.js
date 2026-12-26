@@ -1,8 +1,8 @@
 // Coordinates are in the trophy's local space, with the camera looking down the Z axis.
 const { sin, cos, PI } = Math
 const tau = PI * 2
-const ice = ['#10176c', '#2434b7', '#4358ee', '#798dff', '#abbaFF', '#d2e6ff', '#ffffff']
-const lime = ['#84b742', '#caff52', '#edff9b', '#fcffe9']
+const ice = ['#2b0d08', '#63200f', '#9d3215', '#d84a16', '#f07b3f', '#ffc49e', '#fff4ea']
+const lime = ['#8e2d12', '#e65f25', '#ff9a62', '#fff0df']
 
 function drawObject(ctx, yaw, roll, pitch) {
   const faces = []
