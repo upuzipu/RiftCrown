@@ -168,6 +168,32 @@ try {
   await jump('about')
   await jump('faq')
   assert.equal(await page.locator('#faq h2').evaluate((el) => getComputedStyle(el).opacity), '1')
+  const legacy = {
+    team: 'Legacy Five', id0: 'Rift#RU1', id1: 'Blue Fox #RU1',
+    id2: 'Edge#RU1', id3: 'Bolt#RU1', id4: 'Fish#RU1', id5: '',
+  }
+  const accountUrl = server.resolvedUrls.local[0] + 'account'
+  await page.evaluate((team) => localStorage.setItem('rift-crown-2027', JSON.stringify(team)), legacy)
+  await page.goto(accountUrl, { waitUntil: 'networkidle' })
+  assert.equal(await page.locator('#players li').count(), 5)
+  await click('[data-editor]')
+  assert.equal(await page.inputValue('[name=id1]'), legacy.id1)
+  await page.fill('[name=id1]', legacy.id0)
+  await click('form button')
+  assert.match(await page.locator('.error').innerText(), /дважды/)
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rift-crown-2027'))), legacy)
+  await page.keyboard.press('Escape')
+  await page.route('**/api/me', (route) => route.fulfill({ json: {
+    configured: true, user: { id: '101', name: 'Captain', username: 'captain' }, team: null,
+  } }))
+  const save = page.waitForRequest((request) => request.url().endsWith('/api/team') && request.method() === 'PUT')
+  await page.route('**/api/team', (route) => route.fulfill({ json: { team: route.request().postDataJSON() } }))
+  await page.goto(accountUrl, { waitUntil: 'networkidle' })
+  await click('#restore')
+  assert.equal(await page.inputValue('[name=id1]'), legacy.id1)
+  await page.fill('[name=id1]', 'Blue Fox#RU1')
+  await click('form button')
+  assert.deepEqual((await save).postDataJSON(), { ...legacy, id1: 'Blue Fox#RU1', owner: '101' })
   assert.deepEqual(errors, [])
   console.log('All 6 sections passed.')
 } finally {
