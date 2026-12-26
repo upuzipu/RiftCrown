@@ -5,7 +5,7 @@ const key = 'rift-crown-2027'
 const local = () => {
   try {
     const data = JSON.parse(localStorage.getItem(key))
-    return !validate(data) ? rosterFields(data) : null
+    return !validate(data, { readLegacy: true }) ? rosterFields(data) : null
   } catch {
     return null
   }
