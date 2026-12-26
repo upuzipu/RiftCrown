@@ -1,0 +1,34 @@
+name: Задача
+description: Изменение сайта, кабинета или турниров Rift Crown
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Ожидаемый результат
+      description: Что происходит сейчас и что должно измениться для пользователя?
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Приоритет
+      options:
+        - Высокий
+        - Средний
+        - Низкий
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      placeholder: "- [ ] Пользователь может…"
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Как проверить
+      description: Укажите шаги, ожидаемый результат и подходящие тесты.
+    validations:
+      required: true

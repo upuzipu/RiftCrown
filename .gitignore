@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.blend1
+.local/
+.env
+.env.*
+!.env.example
+
+*.sqlite
+*.sqlite-*
