@@ -64,9 +64,9 @@ export function initAccount(openModal) {
     .then(render)
   function render() {
     el('#entry .hint').textContent =
-      'Демо-турнир. Заявка сохранится ' +
+      'Черновик состава сохранится ' +
       (user ? 'в аккаунте.' : 'только в этом браузере.') +
-      ' Организаторам она не отправляется.'
+      ' Организаторы его не получат. Команда не зарегистрирована.'
     if (!profile) return
     el('#team-name').textContent = team?.team || ''
     const list = el('#players')
@@ -81,7 +81,7 @@ export function initAccount(openModal) {
         list.append(li)
       })
     el('#draft-note').textContent = team
-      ? 'Демо-заявка на Rift Crown сохранена ' + (user ? 'в аккаунте.' : 'в этом браузере.')
+      ? draftStatus()
       : 'Для Rift Crown нужны капитан и ещё четыре игрока. Можно добавить одного запасного.'
     el('[data-editor] span').textContent = team ? 'Изменить состав' : 'Собрать команду'
     el('#restore').hidden = !(user && !team && local())
@@ -92,14 +92,15 @@ export function initAccount(openModal) {
         `<label>${name}<input name="id${i}" placeholder="Имя#RU1" maxlength="22" ${i < 5 ? 'required' : ''}></label>`,
     )
     .join('')
+  function draftStatus() {
+    return 'Черновик сохранён ' + (user ? 'в аккаунте.' : 'в этом браузере.') +
+      ' Организаторы состав не получили. Команда не зарегистрирована.'
+  }
   function confirmation(saved) {
     form.hidden = saved
     el('.success').hidden = !saved
     el('.success h3').textContent = team?.team || ''
-    el('.success p').textContent =
-      'Заявка сохранена ' +
-      (user ? 'в аккаунте.' : 'в этом браузере.') +
-      ' Её можно изменить до закрытия регистрации.'
+    el('.success p').textContent = draftStatus()
   }
   for (const button of document.querySelectorAll('[data-register],#restore'))
     button.onclick = async () => {

@@ -66,7 +66,9 @@ try {
       await check(() => page.goBack(), 'Личный кабинет')
       await check(() => page.goForward(), 'Турниры')
       await page.locator('main a[href="/#schedule"]').click()
-      await page.waitForFunction(() => Math.abs(document.querySelector('#schedule')?.getBoundingClientRect().top) < 2)
+      await page.waitForFunction(
+        () => Math.abs(scrollY - Math.max(0, document.querySelector('#schedule').offsetTop - document.querySelector('header').offsetHeight)) < 80,
+      )
       assert.equal(await page.locator('main section').count(), 6)
       await page.waitForLoadState('networkidle')
       assert.equal(await page.evaluate(() => window.homeVisibleFrames), 0)

@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { validate, rosterFields } from '../src/roster.js'
+import { createDraftApi } from './draft.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('base64url')
@@ -16,8 +17,9 @@ function defaultFile() {
 
 // The Discord access token is used once for identify. Only an opaque local
 // session cookie is issued to the browser. Account drafts live outside Vite's root.
-export function createApi({ clientId, origin, request = fetch, file } = {}) {
+export function createApi({ clientId, origin, request = fetch, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
+  const draft = createDraftApi(db, draftKey, clock)
   db.exec('CREATE TABLE IF NOT EXISTS teams (owner TEXT PRIMARY KEY, roster TEXT NOT NULL)')
   const states = new Map(),
     sessions = new Map()
@@ -43,14 +45,21 @@ export function createApi({ clientId, origin, request = fetch, file } = {}) {
       clean()
       const host = req.headers.host
       const root = origin || 'http://' + host
+      const url = new URL(req.url, root)
+      const publicMatch = req.method === 'GET' && url.pathname.startsWith('/api/public/matches/')
       if (
         (!origin && !/^(127\.0\.0\.1|localhost):\d+$/.test(host)) ||
         new URL(root).host !== host ||
-        (req.headers.origin && req.headers.origin !== root) ||
-        (req.headers['sec-fetch-site'] === 'cross-site' && !req.url.startsWith('/api/discord/callback'))
+        (!publicMatch && req.headers.origin && req.headers.origin !== root) ||
+        (!publicMatch && req.headers['sec-fetch-site'] === 'cross-site' && !req.url.startsWith('/api/discord/callback'))
       )
         return send(403, { error: 'origin' })
-      const url = new URL(req.url, root)
+      if (publicMatch) {
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+      }
+      if (url.pathname.startsWith('/api/draft/') || url.pathname.startsWith('/api/public/matches/'))
+        return draft(req, url, root, send)
       const path = req.method + ' ' + url.pathname
       const cookies = Object.fromEntries((req.headers.cookie || '').split(/;\s*/).map((s) => s.split('=')))
       const cookie = (name, value, ttl) =>
