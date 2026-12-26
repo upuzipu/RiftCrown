@@ -12,6 +12,10 @@ export default defineConfig(({ mode }) => {
     publicDir: false,
     plugins: [{ name: 'rift-account', configureServer: attach, configurePreviewServer: attach }],
     server: { port: 5174, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'] } },
-    appType: 'spa',
+    build: {
+      rollupOptions: {
+        input: ['index.html', 'overlay/index.html', 'overlay/control.html'],
+      },
+    },
   }
 })

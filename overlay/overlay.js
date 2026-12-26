@@ -1,25 +1,31 @@
 const params = new URLSearchParams(location.search)
 const match = params.get('match') || 'demo'
-const delay = Math.max(0, Number(params.get('delay') || 0))
+const delay = Math.min(300000, Math.max(0, Number(params.get('delay')) || 0))
 const root = document.querySelector('.bar')
-const status = document.querySelector('#status')
 let last = ''
+let generation = 0
+
+function showStatus(message) {
+  const status = document.createElement('div')
+  status.id = 'status'
+  status.textContent = message
+  root.replaceChildren(status)
+}
 
 function render(state) {
   if (!state || state.match !== match) return
-  const visible = { ...state, updatedAt: Date.now() }
+  const visible = state
+  const key = JSON.stringify(visible)
+  if (key === last) return
+  last = key
+  const currentGeneration = generation
   setTimeout(() => {
-    const key = JSON.stringify(visible)
-    if (key === last) return
-    last = key
-    root.replaceChildren()
+    if (generation !== currentGeneration) return
     if (visible.phase === 'waiting') {
-      const empty = document.createElement('div')
-      empty.id = 'status'
-      empty.textContent = 'Ожидание матча'
-      root.append(empty)
+      showStatus('Ожидание матча')
       return
     }
+    root.replaceChildren()
     for (const [name, score] of [[visible.blue, visible.blueScore], [visible.red, visible.redScore]]) {
       const team = document.createElement('div')
       team.className = 'team'
@@ -39,11 +45,13 @@ function render(state) {
 
 async function poll() {
   try {
-    const response = await fetch('/api/public/matches/' + encodeURIComponent(match), { cache: 'no-store' })
+    const response = await fetch('/api/public/matches/' + encodeURIComponent(match), { cache: 'no-store', signal: AbortSignal.timeout(5000) })
     if (!response.ok) throw Error()
     render(await response.json())
   } catch {
-    status.textContent = 'Связь потеряна · повторяем подключение'
+    generation++
+    last = ''
+    showStatus('Связь потеряна · повторяем подключение')
   }
   setTimeout(poll, 2000)
 }
