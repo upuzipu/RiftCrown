@@ -112,7 +112,7 @@
       <canvas class="art" data-art="rings" aria-hidden="true"></canvas>
       <div class="profile-intro">
         <h1>Личный кабинет</h1>
-        <div id="visitor">
+        <div id="visitor" hidden>
           <p>Войдите через Discord, чтобы сохранить состав команды в аккаунте.</p>
           <a class="discord-button" href="/api/discord/login">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L9 3l1 2h4l1-2 5 2q3 6 3 12l-5 3-2-2H8l-2 2-5-3Q1 11 4 5Z"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>
@@ -194,6 +194,10 @@
     </form>
     <div class="success" role="status" hidden><h3></h3><p>Черновик сохранён в этом браузере. Организаторы состав не получили. Команда не зарегистрирована.</p><button class="text-link" id="edit">Изменить состав</button></div>
   </dialog>
+  <script>
+    const section = document.getElementById(location.hash.slice(1))
+    if (section?.matches('main > section')) section.scrollIntoView()
+  </script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

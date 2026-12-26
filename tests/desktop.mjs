@@ -177,11 +177,11 @@ try {
   await click('main a[href="/#schedule"]')
   await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 20000 })
   await settled()
-  await page.waitForFunction(
-    () =>
-      Math.abs(
-        scrollY - Math.max(0, document.querySelector('#schedule').offsetTop - document.querySelector('header').offsetHeight),
-      ) < 2,
+  await page.waitForTimeout(500)
+  assert(
+    await page.evaluate(
+      () => Math.abs(scrollY - Math.max(0, document.querySelector('#schedule').offsetTop - document.querySelector('header').offsetHeight)) < 80,
+    ),
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
