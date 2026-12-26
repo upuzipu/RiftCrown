@@ -167,7 +167,8 @@ section {
   padding: 7.3vw var(--pad);
 }
 #space {
-  visibility: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 1px, 0 1px);
+  transform: translateZ(0);
   position: fixed;
   inset: 0;
   width: 100%;

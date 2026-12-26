@@ -176,6 +176,8 @@ try {
   assert.match(await page.locator('.success p').innerText(), /Черновик.*в этом браузере.*не зарегистрирована/)
   await page.keyboard.press('Escape')
   await click('main a[href="/#schedule"]')
+  await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 20000 })
+  await settled()
   await page.waitForFunction(
     () =>
       Math.abs(
@@ -183,7 +185,6 @@ try {
           document.querySelector('header').offsetHeight,
       ) < 2,
   )
-  await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 20000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
   await page.mouse.wheel(0, 260)

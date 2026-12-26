@@ -10,6 +10,7 @@ export const reduced = params.has('reducedMotion') || matchMedia('(prefers-reduc
 
 // A fixed reference grid is exposed along both sides of the moving document.
 function grid(canvas, w, h) {
+  if (canvas.width === w && canvas.height === h) return
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
@@ -61,7 +62,7 @@ function flight() {
     top = header.offsetHeight
     height = Math.max(300, innerHeight - top)
     sections = [...page.querySelectorAll('section')].map((section) => [section.id, section.offsetTop])
-    grid(space, innerWidth, innerHeight)
+    if (!reduced) grid(space, innerWidth, innerHeight)
   }
   measure()
   let current
@@ -102,12 +103,12 @@ function flight() {
     })
   }
   let last = scrollY,
-    amount = 0
+    amount = location.hash ? 0 : 0.0015
   function project(y) {
     if (!amount) {
       page.style.transform = ''
       page.style.transformOrigin = ''
-      space.style.visibility = ''
+      space.style.clipPath = ''
       return
     }
     // Project the whole document from one vanishing point. Pull the pivot
@@ -133,9 +134,10 @@ function flight() {
     }
     space.style.clipPath =
       'polygon(0 0,100% 0,100% 100%,' + sides[1].join(',') + ',' + sides[0].join(',') + ',0 100%)'
-    space.style.visibility = 'visible'
   }
 
+  // Prime the layers with a subpixel tilt. Leave deep links flat for native anchor placement.
+  project(last)
   gsap.ticker.add((seconds, delta) => {
     lenis.raf(seconds * 1000)
     const y = scrollY
@@ -153,10 +155,15 @@ function flight() {
 
 export function start() {
   const draw = animateArt(reduced)
-  if (!reduced)
+  if (!reduced) {
+    // Limit canvas redraws on high refresh displays, independent of scrolling.
+    let lastDraw = 0
     gsap.ticker.add((time) => {
-      if (!document.hidden) draw(time)
+      if (document.hidden || time - lastDraw < 1 / 80) return
+      lastDraw = time
+      draw(time)
     })
+  }
   if (document.querySelector('main section')) flight()
   document.fonts.ready.then(() => {
     ScrollTrigger.refresh()
