@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pretest": "node tests/auth-ui.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",
-    "pretest": "node tests/auth-ui.mjs",
     "test": "node tests/account.mjs && node tests/desktop.mjs"
   },
   "dependencies": {
