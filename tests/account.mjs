@@ -5,9 +5,12 @@ import { createApi } from '../server/api.js'
 
 // Exercise the real redirects, cookie handling and SQLite without external calls.
 let owner = '101',
-  challenge
+  challenge,
+  failure = ''
 async function discord(url, options) {
   if (url.endsWith('/oauth2/token')) {
+    if (failure === 'network') throw new Error('Simulated network failure')
+    if (failure === 'exchange') return Response.json({ error: 'invalid_grant' }, { status: 400 })
     assert.equal(options.body.get('code'), 'receipt')
     assert.equal(
       createHash('sha256').update(options.body.get('code_verifier')).digest('base64url'),
@@ -48,7 +51,27 @@ async function login() {
   assert.match(session, /HttpOnly/)
   return session.split(';')[0]
 }
+async function failedLogin(reason) {
+  const start = await call('discord/login')
+  const url = new URL(start.headers.get('location'))
+  const binding = start.headers.get('set-cookie').split(';')[0]
+  const query = reason === 'cancelled' ? 'error=access_denied' : 'code=receipt'
+  const path = 'discord/callback?' + query + '&state=' + url.searchParams.get('state')
+  failure = reason
+  const result = await call(path, binding)
+  failure = ''
+  assert.equal(result.headers.get('location'), '/account?login=' + (reason === 'cancelled' ? reason : 'failed'))
+  assert(!result.headers.getSetCookie().some((cookie) => cookie.startsWith('rc_session=')))
+  assert.match(result.headers.get('set-cookie'), /rc_login=;.*Max-Age=0/)
+  assert.equal((await profile(binding)).user, null)
+  assert.equal((await profile(binding)).team, null)
+  assert.equal((await call(path, binding)).headers.get('location'), '/account?login=expired')
+  const retry = await login()
+  assert.equal((await profile(retry)).user.id, owner)
+  await call('logout', retry, 'POST')
+}
 try {
+  for (const reason of ['cancelled', 'exchange', 'network']) await failedLogin(reason)
   const team = {
     owner,
     team: 'Team Rift',
@@ -72,6 +95,7 @@ try {
   assert.equal((await call('team', second, 'PUT', team)).status, 409)
   await call('logout', first, 'POST')
   assert.equal((await profile(first)).user, null)
+  assert.equal((await profile(first)).team, null)
   owner = '101'
   assert.equal((await profile(await login())).team.team, team.team)
   console.log('Discord PKCE, account storage, isolation and logout passed with mock provider.')
