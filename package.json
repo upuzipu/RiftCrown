@@ -6,7 +6,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/account.mjs && node tests/desktop.mjs"
+    "test": "node tests/account.mjs && node tests/desktop.mjs",
+    "lint": "eslint . && stylelint \"src/**/*.css\""
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",
@@ -14,7 +15,12 @@
     "lenis": "^1.3.32"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "playwright": "^1.66.1",
+    "stylelint": "^18.3.0",
+    "stylelint-config-standard": "^41.1.0",
     "vite": "^8.4.6"
   }
 }
