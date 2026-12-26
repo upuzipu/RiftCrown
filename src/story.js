@@ -16,7 +16,7 @@ function grid(canvas, w, h) {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#080911'
   ctx.fillRect(0, 0, w, h)
-  ctx.strokeStyle = '#282943'
+  ctx.strokeStyle = '#4b2118'
   ctx.lineWidth = 0.8
   ctx.beginPath()
   for (let i = -42; i <= 42; i++) {
@@ -38,13 +38,13 @@ function grid(canvas, w, h) {
     for (let i = 0; i < 4; i++) {
       const x = w * (0.07 + 0.043 * i),
         y = h * (0.22 + 0.17 * i)
-      ctx.strokeStyle = '#586083'
+      ctx.strokeStyle = '#8d4a2d'
       ctx.beginPath()
       for (let j = 0; j < 7; j++) {
         ctx.ellipse(x, y, 45, 11, (i * 2 - 4) * 0.26 + j * 0.12, 0, Math.PI * 2)
       }
       ctx.stroke()
-      ctx.fillStyle = '#afc2ff'
+      ctx.fillStyle = '#ff9a62'
       ctx.fillRect(x - 5, y - 0.5, 10, 1)
       ctx.fillRect(x - 0.5, y - 5, 1, 10)
     }
@@ -146,9 +146,9 @@ function flight() {
     if (!dy && !amount) return
     const step = Math.max(1, Math.min(delta, 40))
     const speed = Math.min(1, dy / (step * 0.82))
-    const target = document.querySelector('dialog[open]') ? 0 : speed
+    const target = document.querySelector('dialog[open]') ? 0 : (dy ? speed : 0.46)
     amount += (target - amount) * (1 - Math.exp(-step / (target > amount ? 110 : 152)))
-    if (amount < 0.001 && !dy) amount = 0
+    if (amount < 0.001 && !dy && document.querySelector('dialog[open]')) amount = 0
     project(y)
   })
 }
