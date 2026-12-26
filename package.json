@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node tests/account.mjs && node tests/desktop.mjs",
-    "lint": "eslint . && stylelint \"src/**/*.css\""
+    "lint": "eslint src server tests vite.config.js && stylelint \"src/**/*.css\""
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

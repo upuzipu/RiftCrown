@@ -6,8 +6,10 @@ export default [
   js.configs.recommended,
   {
     files: ['src/**/*.js', 'server/**/*.js', 'tests/**/*.mjs', 'vite.config.js'],
-    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.browser, ...globals.node } },
+    languageOptions: { ecmaVersion: 2024, sourceType: 'module' },
     rules: { 'no-unused-vars': ['error', { args: 'none' }] },
   },
+  { files: ['src/**/*.js'], languageOptions: { globals: globals.browser } },
+  { files: ['server/**/*.js', 'vite.config.js'], languageOptions: { globals: globals.node } },
   { files: ['tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ]
