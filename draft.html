@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Драфт · Rift Crown</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/draft.css">
+</head>
+<body>
+  <header><a href="/">Rift Crown</a><span>Турнирный драфт</span></header>
+  <main>
+    <p id="connection" role="status"></p>
+    <p id="error" role="alert"></p>
+    <form id="create" hidden>
+      <h1>Создать комнату</h1>
+      <div class="fields">
+        <label>Турнир <input name="tournament" value="Rift Crown" maxlength="80" required></label>
+        <label>Матч <input name="match" maxlength="80" required></label>
+        <label>Первая команда <input name="team0" maxlength="80" required></label>
+        <label>Вторая команда <input name="team1" maxlength="80" required></label>
+        <label>Формат <select name="bestOf"><option value="1">BO1</option><option value="3">BO3</option><option value="5">BO5</option></select></label>
+        <label>Режим <select name="mode"><option value="classic">Обычный</option><option value="fearless">Fearless</option></select></label>
+        <label>Синяя сторона на первой карте <select name="blue"><option value="0">Первая команда</option><option value="1">Вторая команда</option></select></label>
+        <label>Секунд на ход <input name="seconds" type="number" min="10" max="120" value="30" required></label>
+        <label>По истечении времени <select name="timeout"><option value="pause">Пауза для судьи</option><option value="auto">Первый доступный чемпион из списка</option></select></label>
+        <label>Ключ организатора <input name="organizer" type="password" maxlength="256" required></label>
+      </div>
+      <label>Пул чемпионов, по одному на строку
+        <textarea name="pool" rows="6" required></textarea>
+      </label>
+      <button class="primary">Создать комнату</button>
+    </form>
+    <section id="links" hidden><h1>Ссылки комнаты</h1><p>Передайте каждой роли только её ссылку.</p><div id="room-links"></div></section>
+    <section id="room" hidden>
+      <p class="muted" id="series"></p>
+      <h1 id="match"></h1>
+      <p id="role" class="muted"></p>
+      <div class="scoreboard" id="score"></div>
+      <div class="phase"><strong id="phase" role="status"></strong><time id="timer"></time></div>
+      <div class="board">
+        <section><h2>Очередь ходов</h2><ol id="order"></ol></section>
+        <section id="picker" hidden>
+          <h2>Выбор чемпиона</h2>
+          <label>Поиск <input id="search" type="search" autocomplete="off"></label>
+          <label>Доступные чемпионы <select id="champions" size="8"></select></label>
+          <button id="lock" class="primary" type="button">Подтвердить ход</button>
+        </section>
+        <section id="judge" hidden><h2>Управление серией</h2><div id="judge-controls"></div></section>
+      </div>
+      <section><h2>Карты серии</h2><div id="games"></div></section>
+      <section><h2>Журнал</h2><ol id="events"></ol></section>
+    </section>
+  </main>
+  <script type="module" src="/src/draft-ui.js"></script>
+</body>
+</html>
