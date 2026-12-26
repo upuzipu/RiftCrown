@@ -14,16 +14,20 @@ page.on('console', (message) => {
 })
 page.setDefaultTimeout(7500)
 const click = (selector) => page.locator(selector).first().click()
+const settled = () => page.waitForFunction(() => !document.querySelector('main').style.transform)
 const jump = async (id) => {
   if (id === 'home') await click('header .brand')
-  else if (id === 'join') await click('.flight-bar a[href="#join"]')
-  else await click('header nav a[href="#' + id + '"]')
-  await page.waitForFunction(
-    (id) =>
-      location.hash === '#' + id && Math.abs(document.getElementById(id).getBoundingClientRect().top) < 2,
-    id,
-  )
-  await page.waitForTimeout(500)
+  else if (id === 'join') {
+    await jump('prizes')
+    await click('#prizes .cta')
+  } else await click('header nav a[href="#' + id + '"]')
+  await page.waitForFunction((id) => {
+    const target = document.getElementById(id)
+    const goal = Math.max(0, target.offsetTop - document.querySelector('header').offsetHeight)
+    return location.hash === '#' + id && Math.abs(scrollY - goal) < 2
+  }, id)
+  await settled()
+  console.log('Navigation', id)
 }
 try {
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
@@ -32,53 +36,43 @@ try {
   await page.waitForFunction(() => document.body.dataset.ready === 'true')
   assert.equal(await page.locator('img, picture, audio, video, #sound').count(), 0)
   assert(await page.locator('header a[href="/account"]').isVisible())
-  const canvas = page.locator('#flight')
+  assert.equal(await page.locator('.flight-bar, #arrow, #north, #tunnel, section[inert]').count(), 0)
+  assert.equal(
+    await page.locator('header .brand').evaluate((el) => getComputedStyle(el, '::before').content),
+    'none',
+  )
+  const canvas = page.locator('#home .art')
   assert(await canvas.evaluate((el) => !!el.getContext('2d')))
   const initial = await canvas.screenshot()
   await page.waitForTimeout(300)
   assert(!initial.equals(await canvas.screenshot()))
-  const jumpThrough = async (selector, label) => {
-    await click(selector)
-    await page.waitForFunction(
-      (label) =>
-        location.hash === label && Math.abs(document.querySelector(label).getBoundingClientRect().top) < 2,
-      label,
-    )
-    assert.equal(await page.locator('.frame:not([inert])').count(), 1)
-    assert.equal(await page.locator('section:has(.frame:not([inert]))').getAttribute('id'), label.slice(1))
-  }
-  await jumpThrough('#home .cta', '#join')
-  await jumpThrough('.next', '#home')
-  await page.mouse.wheel(0, 110)
-  await page.waitForFunction(() => Math.abs(document.getElementById('about').getBoundingClientRect().top) < 2)
-  await jump('home')
-  await page.evaluate(() => {
-    window.wheelTimes = []
-    requestAnimationFrame(function tick(t) {
-      window.wheelTimes.push(t)
-      if (scrollY < 410 && t - window.wheelTimes[0] < 4000) requestAnimationFrame(tick)
-    })
-  })
-  await page.mouse.wheel(0, 540)
-  await page.waitForFunction(() => scrollY >= 410)
-  const intervals = await page.evaluate(() =>
-    window.wheelTimes.slice(1).map((t, i) => Math.round(t - window.wheelTimes[i])),
-  )
-  console.log('Wheel tilt, peak frame (ms)', Math.max(...intervals))
-  const tilt = await page.evaluate(() => {
-    const frame = document.querySelector('.frame:not([inert])')
-    return [frame.style.transform, document.querySelector('#flight').style.transform]
-  })
-  assert.match(tilt[0], /rotateX/)
-  assert.equal(tilt[0], tilt[1])
-  await page.mouse.wheel(0, -630)
+  await page.mouse.wheel(0, 144)
+  await page.waitForFunction(() => document.querySelector('main').style.transform.includes('rotateX'))
+  await settled()
+  const stop = await page.evaluate(() => scrollY)
+  assert(Math.abs(stop - 144) < 2, 'Small scroll must not snap to another section')
+  await page.waitForTimeout(240)
+  assert.equal(await page.evaluate(() => scrollY), stop)
+  await page.mouse.wheel(0, 450)
+  await page.waitForTimeout(90)
+  await page.mouse.wheel(0, -700)
   await page.waitForFunction(() => scrollY < 2)
-  await click('.rules-link')
+  await settled()
+  await click('#home .rules-link')
   assert(await page.locator('#rules-modal').isVisible())
   await page.keyboard.press('Escape')
+  assert(await page.locator('#home .rules-link').evaluate((el) => document.activeElement === el))
+  await page.keyboard.press('PageDown')
+  await page.waitForFunction(() => scrollY > 250)
+  await settled()
+  await jump('home')
+  await click('#home .cta')
+  await page.waitForFunction(() => location.hash === '#join' && scrollY > 3000)
+  await settled()
+  await jump('home')
 
   await jump('about')
-  assert.equal(await page.innerText('.current'), '02')
+  assert.equal(await page.getByText('Отборочные', { exact: true }).isVisible(), true)
   await jump('schedule')
   await click('.days button:last-of-type')
   assert.match(await page.locator('#events').innerText(), /Гранд-финал/)
@@ -87,7 +81,7 @@ try {
   assert.equal(text.match(/BEGIN:VEVENT/g)?.length, 8)
   assert.match(text, /DTSTART:20270314T160000Z/)
   await jump('prizes')
-  const crown = page.locator('#flight')
+  const crown = page.locator('#prizes .art')
   assert(
     await crown.evaluate(
       (c) =>
@@ -111,8 +105,12 @@ try {
   await page.fill('input[name="id4"]', 'Player5#RU1')
   await click('form button')
   assert(await page.locator('.success').isVisible())
-  assert.match(await page.locator('.success p').innerText(), /Черновик сохранён в этом браузере.*Организаторы состав не получили.*не зарегистрирована/)
+  assert.match(
+    await page.locator('.success p').innerText(),
+    /Черновик сохранён в этом браузере.*Организаторы состав не получили.*не зарегистрирована/,
+  )
   await page.reload({ waitUntil: 'networkidle' })
+  await settled()
   await click('#register')
   assert.equal(await page.locator('.success h3').innerText(), 'Rift Five')
   await click('#edit')
@@ -122,12 +120,23 @@ try {
   assert(await page.locator('header a[href="/account"]').isVisible())
   const frames = await page.evaluate(async () => {
     const times = []
+    const seams = new Set()
+    const sections = [...document.querySelectorAll('main section')]
     let start
     const distance = document.documentElement.scrollHeight - innerHeight
     await new Promise((resolve) =>
       requestAnimationFrame(function tick(t) {
         start ??= t
         times.push(t)
+        for (const section of sections.slice(1)) {
+          const box = section.getBoundingClientRect()
+          if (
+            box.top > 160 &&
+            box.top < innerHeight - 120 &&
+            Math.abs(section.previousElementSibling.getBoundingClientRect().bottom - box.top) < 1
+          )
+            seams.add(section.id)
+        }
         const progress = Math.min(1, (t - start) / 5800)
         scrollTo(0, distance * progress)
         if (progress === 1) resolve()
@@ -139,16 +148,22 @@ try {
       .map((t, i) => t - times[i])
       .sort((a, b) => a - b)
     return {
+      seams: [...seams],
       fps: Math.round((1000 * dt.length) / (times.at(-1) - start)),
       p95: dt[Math.floor(dt.length * 0.95)],
       max: dt.at(-1),
     }
   })
   console.log('Scroll at 1512x945', frames)
+  assert.equal(frames.seams.length, 5)
+  await settled()
   await click('header a[href="/account"]')
   await page.waitForFunction(() => document.querySelector('#team-name')?.textContent === 'Rift Five')
   assert.equal(await page.locator('#players li').count(), 5)
-  assert.match(await page.locator('#draft-note').innerText(), /Черновик.*в этом браузере.*не зарегистрирована/)
+  assert.match(
+    await page.locator('#draft-note').innerText(),
+    /Черновик.*в этом браузере.*не зарегистрирована/,
+  )
   await click('[data-editor]')
   assert.equal(await page.inputValue('input[name="team"]'), 'Rift Five')
   await page.keyboard.press('Escape')
@@ -160,23 +175,34 @@ try {
   assert.equal(await page.innerText('.success h3'), 'Rift Five')
   assert.match(await page.locator('.success p').innerText(), /Черновик.*в этом браузере.*не зарегистрирована/)
   await page.keyboard.press('Escape')
-  await click('a[href="/#schedule"]')
+  await click('main a[href="/#schedule"]')
   await page.waitForFunction(
-    () => Math.abs(document.querySelector('#schedule').getBoundingClientRect().top) < 2,
+    () =>
+      Math.abs(
+        document.querySelector('#schedule').getBoundingClientRect().top -
+          document.querySelector('header').offsetHeight,
+      ) < 2,
   )
   await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 20000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
-  assert(!(await page.locator('body').evaluate((el) => el.classList.contains('stage'))))
+  await page.mouse.wheel(0, 260)
+  await page.waitForTimeout(140)
+  assert.equal(await page.locator('main').evaluate((el) => getComputedStyle(el).transform), 'none')
   await jump('about')
   await jump('faq')
   assert.equal(await page.locator('#faq h2').evaluate((el) => getComputedStyle(el).opacity), '1')
-  assert.deepEqual(errors, [])
   let accountTeam = null
   let saves = 0
-  await page.route('**/api/me', (route) => route.fulfill({ json: {
-    configured: true, user: { id: '101', name: 'Test captain', username: 'captain' }, team: accountTeam,
-  } }))
+  await page.route('**/api/me', (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        user: { id: '101', name: 'Test captain', username: 'captain' },
+        team: accountTeam,
+      },
+    }),
+  )
   await page.route('**/api/team', async (route) => {
     saves++
     const { owner, ...team } = route.request().postDataJSON()
@@ -193,12 +219,22 @@ try {
   await click('form button')
   await page.waitForFunction(() => !document.querySelector('.success').hidden)
   assert.equal(saves, 1)
-  assert.match(await page.locator('.success p').innerText(), /Черновик сохранён в аккаунте.*не зарегистрирована/)
+  assert.match(
+    await page.locator('.success p').innerText(),
+    /Черновик сохранён в аккаунте.*не зарегистрирована/,
+  )
   await page.reload({ waitUntil: 'networkidle' })
-  assert.match(await page.locator('#draft-note').innerText(), /Черновик сохранён в аккаунте.*не зарегистрирована/)
+  assert.match(
+    await page.locator('#draft-note').innerText(),
+    /Черновик сохранён в аккаунте.*не зарегистрирована/,
+  )
   await page.goto(server.resolvedUrls.local[0] + 'tournaments', { waitUntil: 'networkidle' })
   await click('.featured [data-register]')
-  assert.match(await page.locator('.success p').innerText(), /Черновик сохранён в аккаунте.*не зарегистрирована/)
+  assert.match(
+    await page.locator('.success p').innerText(),
+    /Черновик сохранён в аккаунте.*не зарегистрирована/,
+  )
+  assert.deepEqual(errors, [])
   console.log('All 6 sections passed.')
 } finally {
   await browser.close()
