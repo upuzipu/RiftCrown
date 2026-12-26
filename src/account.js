@@ -25,6 +25,7 @@ export function initAccount(openModal) {
       user = data.user
       if (user) team = data.team
       if (profile) {
+        el('#visitor').hidden = !!user
         const result = new URLSearchParams(location.search).get('login')
         const messages = {
           expired: 'Ссылка для входа устарела. Попробуйте ещё раз.',
@@ -40,7 +41,6 @@ export function initAccount(openModal) {
         } else if (result && Object.hasOwn(messages, result)) status.textContent = messages[result]
         if (result) history.replaceState(null, '', '/account')
         if (user) {
-          el('#visitor').hidden = true
           el('#member').hidden = false
           el('#member h2').textContent = user.name
           el('#member p').textContent = '@' + user.username
