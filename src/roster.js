@@ -9,6 +9,8 @@ export function validate(data) {
     if (i === 5 && (id === undefined || id === '')) continue
     if (typeof id !== 'string' || !/^[^#\p{C}]{3,16}#[\p{L}\d]{3,5}$/u.test(id) || id.trim() !== id)
       return label + ' — укажите Riot ID в формате Имя#RU1.'
+    const name = id.split('#')[0]
+    if (name.trim() !== name) return label + ' — уберите пробелы по краям имени перед #.'
     const key = id.normalize().toLowerCase()
     if (players.has(key)) return 'Один и тот же игрок указан дважды.'
     players.add(key)

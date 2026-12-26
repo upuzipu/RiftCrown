@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createHash } from 'node:crypto'
 import { createApi } from '../server/api.js'
+import { validate } from '../src/roster.js'
 
 // Exercise the real redirects, cookie handling and SQLite without external calls.
 let owner = '101',
@@ -66,6 +67,16 @@ try {
   assert.equal((await call('team', first, 'PUT', { ...team, id3: team.id0 })).status, 422)
   assert.equal((await call('team', first, 'PUT', team)).status, 200)
   assert.equal((await profile(first)).team.team, team.team)
+  for (const field of ['id1', 'id5']) {
+    const invalid = { ...team, [field]: 'Rift #001' }
+    assert.match(validate(invalid), /пробелы/)
+    assert.equal((await call('team', first, 'PUT', invalid)).status, 422)
+    assert.equal((await profile(first)).team[field], team[field])
+  }
+  const spaced = { ...team, id1: 'Blue Fox#RU1' }
+  assert.equal(validate(spaced), '')
+  assert.equal((await call('team', first, 'PUT', spaced)).status, 200)
+  assert.equal((await profile(first)).team.id1, spaced.id1)
   owner = '102'
   const second = await login()
   assert.equal((await profile(second)).team, null)
