@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta name="robots" content="noindex,nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1512">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="Rift Crown – открытый онлайн-турнир по League of Legends. 32 команды, 5 на 5. Формат, расписание и регистрация.">
+  <link rel="icon" href="data:,">
+  <title>Личный кабинет · Rift Crown</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-CDNkdVLS.js"></script>
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-Y_hAjkDc.css">
+</head>
+<body class="hub account" data-route="/account">
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 32 20"><path d="M1 10h29M21 2l9 8-9 8"/></symbol>
+    <symbol id="north" viewBox="0 0 20 20"><path d="M3 17 17 3M5 3h12v12"/></symbol>
+    <symbol id="calendar" viewBox="0 0 28 28"><path d="M3 5.5h22v19H3ZM3 11h22M8 3v5m12-5v5M7 15h3m2.5 0h3m2.5 0h3M7 20h3m2.5 0h3"/></symbol>
+    <symbol id="rules" viewBox="0 0 24 24"><path d="M6 2h13v17m-13-4V3m0-1Q3 2 3 5v2h3m0 8v4a3 3 0 0 0 3 3h9a3 3 0 0 1-3-3v-2h7v2a3 3 0 0 1-3 3h-1M9 7h7m-7 4h6"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="/RiftCrown/#home" aria-label="Rift Crown, на главную"><span>Rift<br>Crown</span></a>
+    <nav aria-label="Разделы турнира">
+      <a href="/RiftCrown/#about">О турнире</a>
+      <a href="/RiftCrown/#schedule">Расписание</a>
+      <a href="/RiftCrown/#prizes">Призы</a>
+      <a href="/RiftCrown/#faq">FAQ</a>
+    </nav>
+    <div class="tools">
+      <a href="/RiftCrown/tournaments/">Турниры<svg viewBox="0 0 20 20"><use href="#north"/></svg></a>
+      <a class="outline" href="/RiftCrown/account/" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+    </div>
+  </header>
+  <canvas id="tunnel" aria-hidden="true"></canvas>
+  <canvas id="flight" aria-hidden="true"></canvas>
+  <main>
+    <article class="profile-page">
+      <div class="profile-intro">
+        <h1>Личный кабинет</h1>
+        <p id="login-note" role="status">В демоверсии состав сохраняется только в этом браузере. Вход через Discord недоступен.</p>
+      </div>
+      <div class="lineup">
+        <h2>Моя команда</h2>
+        <h3 id="team-name"></h3>
+        <ol id="players"></ol>
+        <p id="draft-note"></p>
+        <div class="actions">
+          <button data-register data-editor class="cta"><span>Собрать команду</span></button>
+          <button id="restore" class="text-link" hidden>Загрузить состав из браузера</button>
+          <a class="text-link" href="/RiftCrown/tournaments/">К турнирам<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </article>
+  </main>
+  <div class="flight-bar">
+    <a class="next" href="#about"><svg viewBox="0 0 32 20"><use href="#arrow"/></svg><span>Листайте вниз</span></a>
+    <p class="copyright">© 2027 Rift Crown · Независимый фан-турнир по League of Legends</p>
+    <nav aria-label="Переход по разделам">
+      <span class="current">01</span>
+      <a href="/RiftCrown/#home" aria-label="Главная" aria-current="location"></a>
+      <a href="/RiftCrown/#about" aria-label="О турнире"></a>
+      <a href="/RiftCrown/#schedule" aria-label="Расписание"></a>
+      <a href="/RiftCrown/#prizes" aria-label="Призы"></a>
+      <a href="/RiftCrown/#faq" aria-label="Частые вопросы"></a>
+      <a href="/RiftCrown/#join" aria-label="Регистрация"></a>
+      <span>06</span>
+    </nav>
+  </div>
+  
+  
+  <dialog id="rules-modal" aria-labelledby="rules-title">
+    <button class="close" aria-label="Закрыть">×</button>
+
+    <h2 id="rules-title">Регламент</h2>
+    <h3>Состав и заявки</h3>
+    <p>В составе пять игроков и один запасной по желанию. Лимит турнира – 32 команды. Участие бесплатное. Аккаунты должны быть на сервере RU. Ограничений по рангу нет.</p>
+    <h3>Игры</h3>
+    <p>Ущелье призывателей, турнирный выбор. Сетка на вылет. В первых двух раундах играют до одной победы, в плей-офф и матче за третье место до двух. Для победы в финале нужно выиграть три игры.</p>
+    <h3>Явка и паузы</h3>
+    <p>Капитан подтверждает состав 13 марта до 11:45 МСК. Опоздание на матч более чем на 10 минут означает техническое поражение. На команду даётся 10 минут паузы в каждой игре.</p>
+    <h3>Честная игра</h3>
+    <p>Подмена игрока, читы и договорные матчи ведут к дисквалификации. Спорные эпизоды передаются судье со скриншотом до начала следующей игры.</p>
+  </dialog>
+  <dialog id="entry" aria-labelledby="entry-title">
+    <button class="close" aria-label="Закрыть">×</button>
+
+    <h2 id="entry-title">Состав команды</h2>
+    <form>
+      <label>Название команды<input name="team" minlength="2" maxlength="36" required></label>
+      <fieldset><legend>Riot ID игроков</legend>
+        <div class="roster"></div>
+      </fieldset>
+      <p class="hint">Демо-турнир. Черновик сохранится только в этом браузере. Организаторы его не получат. Команда не зарегистрирована.</p>
+      <p class="error" role="alert"></p>
+      <button class="cta"><span>Сохранить состав<svg viewBox="0 0 32 20"><use href="#arrow"/></svg></span></button>
+    </form>
+    <div class="success" role="status" hidden><h3></h3><p>Черновик сохранён в этом браузере. Организаторы состав не получили. Команда не зарегистрирована.</p><button class="text-link" id="edit">Изменить состав</button></div>
+  </dialog>
+</body>
+</html>
