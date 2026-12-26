@@ -177,7 +177,8 @@ export function createDraftApi(db, organizerKey, clock = Date.now) {
         state.revision++
         save.run(JSON.stringify(state), id)
       }
-      const { pool, ...publicState } = state
+      const publicState = { ...state }
+      delete publicState.pool
       const [blue, red] = [state.blue, 1 - state.blue]
       return send(200, {
         ...publicState, id, stage: state.match, blueSide: blue, blue: state.teams[blue], red: state.teams[red],

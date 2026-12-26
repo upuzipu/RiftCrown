@@ -1,0 +1,15 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "ignoreFiles": ["dist/**", ".local/**", "node_modules/**"],
+  "rules": {
+    "import-notation": null,
+    "custom-property-empty-line-before": null,
+    "rule-empty-line-before": null,
+    "at-rule-empty-line-before": null,
+    "no-descending-specificity": null,
+    "value-keyword-case": null,
+    "media-feature-range-notation": null,
+    "no-duplicate-selectors": null,
+    "font-family-no-missing-generic-family-keyword": null
+  }
+}
