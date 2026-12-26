@@ -34,7 +34,7 @@ function displayDay(index, animate) {
   if (animate && !reduced) gsap.from('#events div', { opacity: 0, x: 20, duration: 0.35, stagger: 0.04 })
 }
 buttons.forEach((btn, i) => (btn.onclick = () => displayDay(i, true)))
-displayDay(0)
+if (!hub) displayDay(0)
 const events = days.flatMap((list, d) =>
   list.map(([time, name, , , minutes], i) => {
     const hour = String(Number(time.slice(0, 2)) - 3).padStart(2, '0')
@@ -57,17 +57,11 @@ const calendar = [
   'END:VCALENDAR',
   '',
 ].join('\r\n')
-el('#calendar-link').href = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar' }))
+const calendarUrl = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar' }))
+if (el('#calendar-link')) el('#calendar-link').href = calendarUrl
 
 if (hub) {
-  const page = route.slice(1)
-  document.body.classList.add('hub', page)
-  const calendarUrl = el('#calendar-link').href
-  el('main').replaceChildren(el('#' + page + '-page').content.cloneNode(true))
   if (el('#download')) el('#download').href = calendarUrl
-  document.title = el('h1').textContent + ' · Rift Crown'
-  for (const a of all('a[href^="#"]')) a.href = '/' + a.hash
-  el('header a[href="' + route + '"]').setAttribute('aria-current', 'page')
 }
 for (const detail of all('details')) {
   detail.ontoggle = () => {
