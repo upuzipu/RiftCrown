@@ -58,6 +58,7 @@ try {
   assert(!(await viewer.locator('#picker').isVisible()))
   assert(!(await viewer.locator('#judge').isVisible()))
   assert(await viewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await judge.locator('#order').getByText('Бан · Rift — Champion 12').waitFor()
   await judge.getByRole('button', { name: 'Пауза', exact: true }).click()
   await judge.getByRole('button', { name: 'Отменить последний ход' }).click()
   await judge.getByRole('button', { name: 'Продолжить' }).click()
