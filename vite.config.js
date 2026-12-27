@@ -60,6 +60,8 @@ export default defineConfig(({ mode }) => {
         await mkdir(join(dir, 'tournaments'), { recursive: true })
         await copyFile(join(dir, 'index.html'), join(dir, 'tournaments/index.html'))
         await copyFile('THIRD_PARTY.txt', join(dir, 'THIRD_PARTY.txt'))
+        // Riot Developer Portal checks this file at the site root.
+        await copyFile('riot.txt', join(dir, 'riot.txt'))
       },
     }],
     server: { port: 5174, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'] } },
