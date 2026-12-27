@@ -3,8 +3,8 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import {
-  accept, averageRank, bookings, cancel, captain, commonHours, finished, home, initialState, isSearching, listing, multisearch,
-  notesFor, nowSlot, readiness, refusal, restore, setSearching, slot, teamById, teams, toggleHours, viewers,
+  accept, averageRank, bookings, cancel, captain, commonHours, finished, home, initialState, listing, lots, multisearch,
+  notesFor, nowSlot, postLot, readiness, refusal, restore, slot, teamById, teams, toggleHours, viewers,
 } from '../src/scrims.js'
 import { history, match, rate } from '../src/matches.js'
 
@@ -17,12 +17,13 @@ const foxes = teamById('foxes').players[0].id
 const free = (state, viewer = captain) => listing(state, viewer, now).filter(item => item.status === 'free')
 
 let state = initialState()
-assert(readiness(state, now).ready)
+assert.equal(readiness(state, now).missing.length, 0)
 assert.deepEqual(commonHours(state, now).slice(0, 3), hoursOf('04', 19, 20, 21))
 const empty = { ...state, hours: { [captain]: [] } }
 assert.deepEqual(readiness(empty, now).missing.map(item => item.id), [captain])
-assert.equal(setSearching(empty, captain, true, now).searching, false)
-assert.equal(setSearching(state, home.players[1].id, true, now).searching, false)
+assert.deepEqual(lots(empty, now), [])
+assert.equal(postLot(empty, captain, hoursOf('04', 19, 20, 21), true, now), empty)
+assert.equal(postLot(state, home.players[1].id, hoursOf('04', 19, 20, 21), true, now), state)
 assert.deepEqual(toggleHours(empty, captain, [...hoursOf('04', 10, 19), slot('2027-03-13', 12)], true, now).hours[captain], hoursOf('04', 19))
 
 // Free offers come first, running and booked ones follow.
@@ -53,11 +54,20 @@ assert.equal(cancel(state, home.players[1].id, offer.id, now), state)
 assert(free(cancel(state, foxes, offer.id, now)).some(item => item.id === offer.id))
 
 // The other direction: a rival accepts our own offer.
-const posted = setSearching(initialState(), captain, true, now)
-assert(isSearching(posted, now))
+const [first, second] = lots(initialState(), now)
+assert.deepEqual(first, { slots: hoursOf('04', 19, 20, 21), posted: false })
+const posted = postLot(postLot(initialState(), captain, first.slots, true, now), captain, second.slots, true, now)
+assert.deepEqual(lots(posted, now).filter(item => item.posted).map(item => item.slots), [first.slots, second.slots])
+assert.equal(free(posted).filter(item => item.own).length, 2)
+assert.deepEqual(postLot(posted, captain, second.slots, false, now).lots, [first.slots])
+// A lot leaves the list when one of the players is busy again.
+const changed = toggleHours(posted, home.players[2].id, [first.slots[1]], false, now)
+assert.deepEqual(free(changed).filter(item => item.own).map(item => item.slots), [second.slots])
+assert.deepEqual(lots(changed, now).slice(0, 2).map(item => item.slots), [[first.slots[0]], [first.slots[2]]])
 const ours = free(posted, foxes).find(item => item.team === home.id && item.shared.length)
 const reply = accept(posted, foxes, ours.id, now).state
 assert.deepEqual(notesFor(reply, captain).map(item => item.title), ['Противник найден', 'Скрим состоится'])
+assert(!lots(reply, now).some(item => item.slots.some(value => first.slots.includes(value))), 'booked hours are not offered again')
 
 let full = state
 for (const item of free(full).filter(item => !refusal(full, captain, item, now)).slice(0, 2)) full = accept(full, captain, item.id, now).state
@@ -65,7 +75,7 @@ assert.equal(full.bookings.length, 3)
 assert(free(full).every(item => refusal(full, captain, item, now)), 'three scrims at most')
 const hours = bookings(full, now).flatMap(item => [item.from, item.to].flatMap(team => item.slots.map(value => team + value)))
 assert.equal(new Set(hours).size, hours.length, 'no team plays twice in one hour')
-assert.deepEqual(restore({ hours: { north0: ['bad'] }, bookings: [{ team: 'none' }, null], notes: [{}] }), initialState())
+assert.deepEqual(restore({ searching: true, lots: [['bad'], [], null], hours: { north0: ['bad'] }, bookings: [{ team: 'none' }, null], notes: [{}] }), initialState())
 assert.deepEqual(restore(JSON.parse(JSON.stringify(full))), full)
 assert.equal(listing(initialState(), captain, '2027-03-13T00').length, 0)
 assert.equal(averageRank(teamById('anvil')), 'Изумруд III')
@@ -122,10 +132,11 @@ try {
   const shot = name => page.screenshot({ path: '.local/scrims/' + name + '.png', fullPage: true })
   const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow')
 
-  // Calendar and search.
+  // The team page keeps only the calendar, the roster is under it.
   await page.goto(root + 'team')
-  const search = page.getByRole('button', { name: 'Искать скримы' })
-  assert(await search.isEnabled())
+  await page.getByRole('heading', { name: 'Моё свободное время' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Искать скримы' }).count(), 0)
+  assert(await page.evaluate(() => document.querySelector('.availability').getBoundingClientRect().bottom <= document.querySelector('.roster').getBoundingClientRect().top))
   assert.equal(await page.getByText('13 марта начинается турнир').count(), 0)
   const hour = page.getByRole('button', { name: '19:00, остальные свободны' })
   await hour.press('Enter')
@@ -135,11 +146,30 @@ try {
   assert(await page.getByRole('button', { name: /13 марта, старт турнира/ }).isDisabled())
   await shot('team')
   await page.getByLabel('Смотреть как').selectOption(home.players[1].id)
-  assert.equal(await search.count(), 0)
+  await page.goto(root + 'scrims')
+  const add = page.getByRole('button', { name: 'Добавить лот' })
+  await page.locator('.offer').first().waitFor()
+  assert.equal(await add.count(), 0, 'only the captain adds lots')
   await page.getByLabel('Смотреть как').selectOption(captain)
-  await search.click()
-  await page.getByRole('link', { name: 'Открыть список' }).click()
-  await page.getByText('Ваш оффер').first().waitFor()
+
+  // The panel opens to the right of the button, scrolls inside and posts the chosen time.
+  await add.click()
+  const panel = page.getByRole('dialog', { name: 'Когда может вся команда' })
+  const [button, box] = await Promise.all([add.boundingBox(), panel.boundingBox()])
+  assert(box.x >= button.x + button.width)
+  assert(await panel.locator('ul').evaluate(list => list.scrollHeight > list.clientHeight && list.offsetWidth === list.clientWidth))
+  const lot = panel.getByRole('button').first()
+  const own = page.locator('.offer', { hasText: 'Ваш лот' })
+  await lot.press('Enter')
+  assert.equal(await lot.getAttribute('aria-pressed'), 'true')
+  await panel.getByRole('button').nth(1).click()
+  assert.equal(await own.count(), 2)
+  await shot('lots')
+  await page.keyboard.press('Escape')
+  assert(await add.evaluate(element => element === document.activeElement))
+  await own.nth(1).getByRole('button', { name: /Снять лот/ }).click()
+  await page.waitForFunction(() => document.querySelectorAll('.offer .text-link').length === 1)
+  assert.equal(await page.getByRole('button', { name: 'Показать ещё неделю' }).count(), 0)
 
   // Three sections, each with its own cards.
   const outline = () => page.locator('.offers').evaluate(grid => [...grid.children].reduce((result, item) => {
@@ -180,7 +210,19 @@ try {
   await opener.click()
   const dialog = page.getByRole('dialog')
   await dialog.getByText('Ваш текущий скрим').waitFor()
-  assert.equal(await dialog.locator('.players > li').count(), 5)
+  assert.equal(await dialog.locator('.lineup').count(), 2)
+  // The line between the rosters moves with the keyboard and the pointer.
+  const line = dialog.getByRole('slider', { name: 'Сравнение составов' })
+  await line.press('End')
+  assert.equal(await line.getAttribute('aria-valuenow'), '100')
+  const area = await dialog.locator('.compare').boundingBox()
+  await page.mouse.move(area.x + area.width * 0.9, area.y + 200)
+  await page.mouse.down()
+  await page.mouse.move(area.x + area.width * 0.25, area.y + 200, { steps: 4 })
+  await page.waitForTimeout(150)
+  await page.mouse.up()
+  assert.equal(await line.getAttribute('aria-valuenow'), '25')
+  await shot('compare')
   assert.match(await dialog.getByRole('link').getAttribute('href'), /^https:\/\/op\.gg\/ru\/lol\/multisearch\/ru\?summoners=/)
   await page.keyboard.press('Escape')
   assert(await opener.evaluate(element => element === document.activeElement))
@@ -231,7 +273,7 @@ try {
   await page.goto(root + 'team/')
   await page.getByText(/Турнир начался/).waitFor()
   assert.deepEqual(errors, [])
-  console.log('Scrims: calendar, offers, both captains, notifications, pinned card, history and mobile passed')
+  console.log('Scrims: calendar, lots, offers, both captains, notifications, pinned card, history and mobile passed')
 } finally {
   await browser.close()
   await server.close()

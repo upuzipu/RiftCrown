@@ -1,0 +1,109 @@
+.lots {
+  --out: inset(0 100% 0 0 round 18px);
+  --from: -28px 0;
+
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(372px, calc(100vw - 24px));
+  max-height: min(430px, var(--radix-popover-content-available-height));
+  overflow: hidden;
+  color: var(--ink);
+  background: #202024;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  outline: none;
+  animation: lots-in 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.lots[data-side='bottom'] {
+  --out: inset(0 0 100% round 18px);
+  --from: 0 -20px;
+}
+.lots[data-state='closed'] {
+  animation: lots-in 180ms cubic-bezier(0.55, 0, 1, 0.45) reverse forwards;
+}
+@keyframes lots-in {
+  from {
+    clip-path: var(--out);
+    translate: var(--from);
+  }
+  to {
+    clip-path: inset(0 round 18px);
+    translate: 0 0;
+  }
+}
+.lots-head {
+  padding: 18px 20px 12px;
+}
+.hub .lots h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.lots p {
+  color: #c5c3c9;
+  font-size: 15px;
+}
+.lots > .text-link {
+  align-self: start;
+  margin: 0 20px 16px;
+}
+.lots ul {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: none;
+  mask: linear-gradient(#000 calc(100% - 34px), #0000);
+}
+.lots li button {
+  display: grid;
+  grid-template-columns: 1fr auto 28px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 8px 0 12px;
+  text-align: left;
+  font-size: 16px;
+  border-radius: 10px;
+  transition: background-color 160ms, color 160ms;
+}
+.lots li button:hover {
+  color: var(--ink);
+  background: #ffffff14;
+}
+.lots li button:focus-visible {
+  outline-offset: -3px;
+}
+.lots li strong {
+  font-variant-numeric: tabular-nums;
+}
+.hub .lots li svg {
+  width: 20px;
+  height: 20px;
+  justify-self: center;
+  transition: rotate 240ms;
+}
+.lots li button:hover .lucide-plus {
+  rotate: 90deg;
+}
+.lots li + li {
+  margin-top: 2px;
+}
+.lots li [aria-pressed='true'],
+.lots li [aria-pressed='true']:hover {
+  color: var(--bg);
+  background: var(--swatch);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lots,
+  .lots[data-state='closed'] {
+    animation: none;
+  }
+  .hub .lots li svg {
+    transition: none;
+  }
+}

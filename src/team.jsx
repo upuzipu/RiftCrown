@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Clock3, Search, Swords, Trophy } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Clock3, Swords, Trophy } from 'lucide-react'
 import {
-  addDays, bookings, cancel, canCancel, captain, commonHours, home, hours, isSearching, longDay, memberHours, readiness,
-  setSearching, shortDay, slot, teamById, teamOf, timeRange, toggleHours, tournamentStart, weekday,
+  addDays, bookings, cancel, canCancel, commonHours, home, hours, longDay, memberHours, readiness, shortDay, slot,
+  teamById, teamOf, timeRange, toggleHours, tournamentStart, weekday,
 } from './scrims.js'
 import { update } from './scrims-store.js'
 import { DemoBar, Emblem, useScrims } from './scrims-ui.jsx'
@@ -102,42 +102,14 @@ function Calendar() {
 
 function Team() {
   const { state, viewer, now } = useScrims()
-  const { missing, common, ready } = readiness(state, now)
-  const searching = isSearching(state, now)
-  const isCaptain = viewer === captain
+  const { missing } = readiness(state, now)
   const upcoming = bookings(state, now).filter(item => [item.from, item.to].includes(home.id)).sort((a, b) => a.slots[0].localeCompare(b.slots[0]))
-  const reason = missing.length
-    ? 'Календарь не заполнен: ' + missing.map(item => item.riotId.split('#')[0]).join(', ') + '.'
-    : common.length ? '' : 'У состава нет общего свободного времени.'
   if (teamOf(viewer) !== home) return <>
     <DemoBar/>
     <p>В демо календарь есть только у команды «{home.name}». Выберите её участника в списке «Смотреть как».</p>
   </>
   return <>
     <DemoBar/>
-    <div className="team-top">
-      <div className="team-title"><Emblem team={home}/><h2>{home.name}</h2></div>
-      <div className="search-action">
-        {isCaptain && (searching
-          ? <button type="button" className="outline-action" onClick={() => update(value => setSearching(value, viewer, false, now))}>Остановить поиск</button>
-          : <button type="button" className="cta" disabled={!ready} aria-describedby="search-note"
-            onClick={() => update(value => setSearching(value, viewer, true, now))}><Search/>Искать скримы</button>)}
-        <p id="search-note" role="status">
-          {searching ? <>Команда ищет скримы. <a className="text-link" href={import.meta.env.BASE_URL + 'tournaments/rift-crown/scrims/'}>Открыть список</a></>
-            : reason || (isCaptain ? 'Все заполнили календарь. Можно искать соперника.' : 'Все заполнили календарь. Поиск запускает капитан.')}
-        </p>
-      </div>
-    </div>
-    <ul className="roster" aria-label="Состав команды">
-      {home.players.map((item, index) => {
-        const filled = !missing.includes(item)
-        return <li key={item.id} data-me={item.id === viewer || undefined}>
-          <strong>{item.riotId.split('#')[0]}</strong>
-          <span>{item.role}{index ? '' : ' · капитан'}</span>
-          <p data-filled={filled}>{filled ? <Check/> : <CircleAlert/>}{filled ? 'Время указано' : 'Нет времени'}</p>
-        </li>
-      })}
-    </ul>
     {upcoming.length > 0 && <section className="upcoming" aria-labelledby="upcoming-title">
       <h2 id="upcoming-title">Назначенные скримы</h2>
       <ul>{upcoming.map(item => <li key={item.id}>
@@ -147,6 +119,19 @@ function Team() {
       </li>)}</ul>
     </section>}
     <Calendar key={viewer}/>
+    <section aria-labelledby="roster-title">
+      <div className="team-title"><Emblem team={home}/><h2 id="roster-title">{home.name}</h2></div>
+      <ul className="roster" aria-label="Состав команды">
+        {home.players.map((item, index) => {
+          const filled = !missing.includes(item)
+          return <li key={item.id} data-me={item.id === viewer || undefined}>
+            <strong>{item.riotId.split('#')[0]}</strong>
+            <span>{item.role}{index ? '' : ' · капитан'}</span>
+            <p data-filled={filled}>{filled ? <Check/> : <CircleAlert/>}{filled ? 'Время указано' : 'Нет времени'}</p>
+          </li>
+        })}
+      </ul>
+    </section>
   </>
 }
 

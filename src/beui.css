@@ -90,3 +90,50 @@
 .check-button[data-on] svg {
   color: var(--bg);
 }
+
+.arrow-button {
+  position: relative;
+  min-width: 246px;
+  height: 60px;
+  overflow: hidden;
+  color: var(--bg);
+  background: var(--swatch);
+  border-radius: 30px;
+}
+.hub .arrow-button:hover {
+  color: var(--bg);
+}
+.arrow-tile {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--swatch);
+  background: var(--bg);
+}
+.arrow-still,
+.arrow-trail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.arrow-trail {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-inline: 12px;
+}
+.hub .arrow-button svg {
+  width: 17px;
+  height: 24px;
+  fill: currentcolor;
+  stroke: none;
+}
+.arrow-label {
+  margin: 0 24px 0 70px;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}

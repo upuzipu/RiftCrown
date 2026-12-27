@@ -16,10 +16,15 @@ Bencho (Tilt card: shading and pointer springs, without the rotation)
 https://bencho.dev/blocks/tilt
 Copyright (c) 2026 Lorenzo Cabra
 
-beUI (animated badge, task check and metallic button rim)
+Bencho (Image Compare: the line, its spring and the flick)
+https://bencho.dev/blocks/image-compare
+Copyright (c) 2026 Lorenzo Cabra
+
+beUI (animated badge, task check, expanding arrow button and metallic button rim)
 https://beui.dev/components/motion/animated-badge
 https://beui.dev/micro-interactions/task-check
 https://beui.dev/components/motion/button/metallic
+https://beui.dev/components/motion/expanding-arrow-button
 https://github.com/starc007/ui-components
 Copyright (c) 2026 Saurabh Chauhan
 
@@ -27,7 +32,7 @@ Transitions.dev (accordion, free snippet used within this project)
 https://transitions.dev/transitions/accordion
 Terms: https://transitions.dev/terms
 
-The MIT License below covers Arc UI, Evil Charts, Bencho Tilt card and beUI.
+The MIT License below covers Arc UI, Evil Charts, the Bencho Tilt card and Image Compare, and beUI.
 
 MIT License
 

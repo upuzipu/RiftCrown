@@ -95,14 +95,15 @@ function weekly(pattern, now) {
 }
 
 // Bookings keep the accepting team in `from` and the offering team in `to`.
-export const initialState = () => ({ searching: false, hours: {}, bookings: [], notes: [] })
+// `lots` are the hours our captain offers to other teams, one list of slots for each offer.
+export const initialState = () => ({ lots: [], hours: {}, bookings: [], notes: [] })
 
 const validSlots = list => Array.isArray(list) && list.every(item => /^\d{4}-\d\d-\d\dT\d\d$/.test(item))
 // Unknown or damaged browser data falls back to the example.
 export function restore(value) {
   const state = initialState()
   if (!value || typeof value !== 'object') return state
-  state.searching = value.searching === true
+  if (Array.isArray(value.lots)) state.lots = value.lots.filter(item => validSlots(item) && item.length)
   for (const { id } of home.players) if (validSlots(value.hours?.[id])) state.hours[id] = value.hours[id]
   if (Array.isArray(value.bookings))
     state.bookings = value.bookings.filter(item => item && item.from !== item.to && teamById(item.from) && teamById(item.to) &&
@@ -140,10 +141,8 @@ export function freeHours(state, id, now) {
 
 export function readiness(state, now) {
   const missing = home.players.filter(({ id }) => !memberHours(state, id, now).length)
-  const common = commonHours(state, now)
-  return { missing, common, ready: !missing.length && common.length > 0 }
+  return { missing, common: commonHours(state, now) }
 }
-export const isSearching = (state, now) => state.searching && readiness(state, now).ready
 
 // Consecutive hours of one day become one range.
 export function ranges(slots) {
@@ -157,7 +156,27 @@ export function ranges(slots) {
   return result
 }
 
-// Own scrims are pinned first, then free offers, then running and booked ones.
+// Offers stay while the whole team is free at that time.
+function postedLots(state, now) {
+  const open = freeHours(state, home.id, now)
+  return state.lots.filter(slots => slots.every(item => open.includes(item)))
+}
+// Times when the whole team can play. The posted ones are already in the scrim list.
+export function lots(state, now) {
+  const posted = postedLots(state, now)
+  const rest = freeHours(state, home.id, now).filter(item => !posted.flat().includes(item))
+  return [...posted.map(slots => ({ slots, posted: true })), ...ranges(rest).map(slots => ({ slots, posted: false }))]
+    .sort((a, b) => a.slots[0].localeCompare(b.slots[0]))
+}
+export function postLot(state, viewer, slots, on, now) {
+  if (viewer !== captain) return state
+  const others = state.lots.filter(item => !item.some(value => slots.includes(value)))
+  const open = freeHours(state, home.id, now)
+  if (on && !slots.every(item => open.includes(item))) return state
+  return { ...state, lots: on ? [...others, slots] : others }
+}
+
+// Own scrims are pinned first, then own and other free offers, then running and booked ones.
 export function listing(state, viewer, now) {
   const own = teamOf(viewer).id
   const mine = freeHours(state, own, now)
@@ -166,15 +185,17 @@ export function listing(state, viewer, now) {
     ...item, team: item.to, opponent: item.from, status: item.slots[0] <= now ? 'live' : 'busy',
     current: [item.from, item.to].includes(own),
   }))
-  const free = teams.filter(team => team.id !== home.id || isSearching(state, now)).flatMap(team => {
+  const free = teams.flatMap(team => {
     const busy = busyHours(all, team.id)
     // An accepted offer is taken as a whole, also when the scrim is shorter.
-    return ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item))).map(slots => ({
+    const open = team.id === home.id ? postedLots(state, now)
+      : ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item)))
+    return open.map(slots => ({
       id: team.id + slots[0], team: team.id, slots, status: 'free', own: team.id === own,
       shared: team.id === own ? [] : ranges(slots.filter(item => mine.includes(item))).sort((a, b) => b.length - a.length)[0] || [],
     }))
   })
-  const order = item => item.current ? 0 : ['free', 'live', 'busy'].indexOf(item.status) + 1
+  const order = item => item.current ? 0 : item.own ? 1 : ['free', 'live', 'busy'].indexOf(item.status) + 2
   return [...booked, ...free].sort((a, b) => order(a) - order(b) || a.slots[0].localeCompare(b.slots[0]))
 }
 
@@ -187,11 +208,6 @@ export function toggleHours(state, id, slots, on, now) {
     else next.delete(item)
   }
   return { ...state, hours: { ...state.hours, [id]: [...next].sort() } }
-}
-
-export function setSearching(state, viewer, searching, now) {
-  if (viewer !== captain || (searching && !readiness(state, now).ready)) return state
-  return { ...state, searching }
 }
 
 function notify(state, notes, at) {
