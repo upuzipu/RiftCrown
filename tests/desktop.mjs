@@ -269,6 +269,12 @@ try {
   await page.goto(base + 'account?login=cancelled', { waitUntil: 'networkidle' })
   assert.equal(await page.innerText('#login-note'), 'Вход отменён.')
   assert(!page.url().includes('login='))
+  await click('a[href="/account/?demo"]')
+  await page.waitForSelector('#reset-demo')
+  assert.equal(await page.inputValue('#riot-id'), 'Вега#RU1')
+  await click('#demo-tools a')
+  await page.waitForSelector('.discord-button')
+  assert(!await page.isVisible('#riot-profile'))
   assert.deepEqual(errors, [])
   console.log('All 6 sections, catalog and player profile passed.')
 } finally {

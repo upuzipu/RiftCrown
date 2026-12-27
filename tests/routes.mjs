@@ -3,6 +3,54 @@ import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
 import { mkdir } from 'node:fs/promises'
 
+async function checkPagesDemo(browser) {
+  const options = { mode: 'pages', build: { outDir: '.local/pages-build' } }
+  await build(options)
+  const server = await preview({ ...options, preview: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage({ viewport: { width: 1512, height: 945 } })
+  const apiCalls = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) apiCalls.push(request.url())
+  })
+  try {
+    await page.goto(server.resolvedUrls.local[0])
+    await page.click('header .outline')
+    await page.waitForSelector('#reset-demo')
+    assert.equal(await page.textContent('.identity .label'), 'Демопрофиль')
+    assert.equal(await page.locator('#logout:visible, .discord-button:visible, #demo-tools a:visible').count(), 0)
+    const field = page.locator('#riot-id')
+    assert.equal(await field.inputValue(), 'Вега#RU1')
+    await field.fill('Demo #RU1')
+    await field.press('Enter')
+    assert.equal(await field.getAttribute('aria-invalid'), 'true')
+    await field.fill('Игрок#EUW')
+    await field.press('Enter')
+    await page.reload()
+    assert.equal(await field.inputValue(), 'Игрок#EUW')
+    const other = await browser.newPage()
+    await other.goto(page.url())
+    assert.equal(await other.inputValue('#riot-id'), 'Вега#RU1')
+    await other.close()
+    await page.click('#reset-demo')
+    await page.reload()
+    assert.equal(await field.inputValue(), 'Вега#RU1')
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } })
+    })
+    await page.reload()
+    assert.equal(await field.inputValue(), 'Вега#RU1')
+    await field.fill('Другой#RU1')
+    await page.click('#riot-profile button')
+    assert.match(await page.innerText('#save-note'), /заблокировал/)
+    assert.equal(await field.inputValue(), 'Другой#RU1')
+    assert.deepEqual(apiCalls, [])
+    console.log('Pages demo: validation, local save, isolation, reset and blocked storage passed')
+  } finally {
+    await page.close()
+    await server.close()
+  }
+}
+
 await build()
 await mkdir('.local/route-checks', { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -96,6 +144,7 @@ try {
       else await new Promise((resolve, reject) => server.httpServer.close((error) => error ? reject(error) : resolve()))
     }
   }
+  await checkPagesDemo(browser)
 } finally {
   await browser.close()
 }
