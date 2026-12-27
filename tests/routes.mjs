@@ -27,7 +27,7 @@ try {
       window.homeVisibleFrames = 0
       requestAnimationFrame(function tick() {
         if (location.hash === '#schedule') {
-          const home = document.querySelector('#home .frame')
+          const home = document.querySelector('#home')
           const rect = home?.getBoundingClientRect()
           if (rect?.bottom > 1 && rect.top < innerHeight && getComputedStyle(home).visibility === 'visible')
             window.homeVisibleFrames++
@@ -67,7 +67,7 @@ try {
       await check(() => page.goForward(), 'Турниры')
       await page.locator('main a[href="/#schedule"]').click()
       await page.waitForFunction(
-        () => Math.abs(scrollY - Math.max(0, document.querySelector('#schedule').offsetTop - document.querySelector('header').offsetHeight)) < 80,
+        () => Math.abs(document.getElementById('schedule').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 2,
       )
       assert.equal(await page.locator('main section').count(), 6)
       await page.waitForLoadState('networkidle')

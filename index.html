@@ -28,6 +28,32 @@
     </div>
   </header>
   <canvas id="space" aria-hidden="true"></canvas>
+  <aside class="briefing" aria-hidden="true">
+    <div data-section="home" hidden>
+      <p>Турнир 5 на 5<strong>13–14 марта 2027</strong></p>
+      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+    </div>
+    <div data-section="about" hidden>
+      <p>Этапы<strong>Отборочные</strong><strong>Плей-офф</strong><strong>Гранд-финал</strong></p>
+      <p>Формат серии<strong>BO1</strong><strong>BO3</strong><strong>BO5</strong></p>
+    </div>
+    <div data-section="schedule" hidden>
+      <p>День турнира<strong id="brief-date"></strong></p>
+      <p>Начало матчей · МСК<strong id="brief-times"></strong></p>
+    </div>
+    <div data-section="prizes" hidden>
+      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+      <p>Победителю<strong>300 000 ₽</strong></p>
+    </div>
+    <div data-section="faq" hidden>
+      <p>Участие<strong>Бесплатно</strong></p>
+      <p>Подтверждение · МСК<strong>11:00–11:45</strong></p>
+    </div>
+    <div data-section="join" hidden>
+      <p>Состав команды<strong>5 + 1 запасной</strong></p>
+      <p>Срок подачи · МСК<strong>12 марта, 23:59</strong></p>
+    </div>
+  </aside>
   <div class="paper">
     <main>
       <section id="home">
@@ -57,8 +83,8 @@
         <div class="wrap">
           <div class="split"><h2>Расписание игр</h2><a id="calendar-link" class="text-link" download="Rift-Crown.ics"><svg viewBox="0 0 28 28"><use href="#calendar"/></svg>В календарь</a></div>
           <div class="days" role="group" aria-label="День турнира">
-            <button aria-pressed="true">13 марта <small>Суббота</small></button>
-            <button aria-pressed="false">14 марта <small>Воскресенье</small></button>
+            <button aria-pressed="true"><span>13 марта</span> <small>Суббота</small></button>
+            <button aria-pressed="false"><span>14 марта</span> <small>Воскресенье</small></button>
             <span>Март 2027 · Московское время</span>
           </div>
           <div id="events" aria-live="polite"></div>

@@ -14,7 +14,8 @@ page.on('console', (message) => {
 })
 page.setDefaultTimeout(7500)
 const click = (selector) => page.locator(selector).first().click()
-const settled = () => page.waitForTimeout(300)
+const settled = () => page.waitForFunction(() => !document.documentElement.classList.contains('lenis-scrolling'))
+const note = page.locator('.briefing > div:not([hidden])')
 const jump = async (id) => {
   if (id === 'home') await click('header .brand')
   else if (id === 'join') {
@@ -27,6 +28,9 @@ const jump = async (id) => {
     return location.hash === '#' + id && Math.abs(scrollY - goal) < 2
   }, id)
   await settled()
+  if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+    assert.equal(await note.getAttribute('data-section'), id)
+  }
   console.log('Navigation', id)
 }
 try {
@@ -43,15 +47,32 @@ try {
   )
   const canvas = page.locator('#home .art')
   assert(await canvas.evaluate((el) => !!el.getContext('2d')))
-  const initial = await canvas.screenshot()
+  // Capture the visible artwork without scrollIntoView moving the tilted surface.
+  const captureArt = () => page.screenshot({ clip: { x: 810, y: 170, width: 470, height: 610 } })
+  const initial = await captureArt()
   await page.waitForTimeout(300)
-  assert(!initial.equals(await canvas.screenshot()))
+  assert(!initial.equals(await captureArt()))
+  assert.equal(await page.evaluate(() => scrollY), 0)
+  assert.match(await note.innerText(), /13–14 марта 2027/)
+  assert.match(await note.innerText(), /500 000 ₽/)
+  const projection = await page.locator('main').evaluate((el) => el.style.transform)
+  assert.match(projection, /rotateX\(49deg\)/)
   await page.mouse.wheel(0, 144)
-  await page.waitForFunction(() => document.querySelector('main').style.transform.includes('rotateX'))
-  await settled()
-  await page.waitForTimeout(240)
-  const settledScroll = await page.evaluate(() => scrollY)
-  assert(settledScroll > 0 && settledScroll < 600, 'Small scroll must not snap to another section')
+  await page.waitForFunction(() => scrollY > 0)
+  const motion = await page.evaluate(async () => {
+    const main = document.querySelector('main')
+    const seam = document.getElementById('about')
+    const frames = []
+    const start = performance.now()
+    do {
+      await new Promise(requestAnimationFrame)
+      frames.push({ y: scrollY, top: seam.getBoundingClientRect().top, transform: main.style.transform })
+    } while (performance.now() - start < 1450)
+    return frames
+  })
+  assert(motion.every((frame) => frame.transform === projection))
+  assert(Math.abs(motion.at(-1).y - 144) < 2)
+  assert(motion.slice(-8).every((frame) => frame.y === motion.at(-1).y && frame.top === motion.at(-1).top))
   await page.mouse.wheel(0, 450)
   await page.waitForTimeout(90)
   await page.mouse.wheel(0, -700)
@@ -61,6 +82,14 @@ try {
   assert(await page.locator('#rules-modal').isVisible())
   await page.keyboard.press('Escape')
   assert(await page.locator('#home .rules-link').evaluate((el) => document.activeElement === el))
+  assert.equal(await page.locator('main').evaluate((el) => el.style.transform), projection)
+  await page.keyboard.press('Tab')
+  await page.waitForFunction(() => {
+    const el = document.getElementById('calendar-link')
+    const box = el.getBoundingClientRect()
+    return document.activeElement === el && box.top > document.querySelector('header').offsetHeight && box.bottom < innerHeight
+  })
+  await jump('home')
   await page.keyboard.press('PageDown')
   await page.waitForFunction(() => scrollY > 250)
   await settled()
@@ -71,9 +100,20 @@ try {
   await jump('home')
 
   await jump('about')
-  assert.equal(await page.getByText('Отборочные', { exact: true }).isVisible(), true)
+  assert.match(await note.innerText(), /Отборочные[\s\S]*Плей-офф[\s\S]*Гранд-финал/)
+  assert(await page.getByRole('heading', { name: 'Отборочные' }).isVisible())
+  await page.mouse.wheel(0, 250)
+  await page.waitForFunction(() => {
+    const stages = document.querySelectorAll('.rounds li')
+    return new DOMMatrix(getComputedStyle(stages[0]).transform).a <
+      new DOMMatrix(getComputedStyle(stages[2]).transform).a
+  })
+  await settled()
   await jump('schedule')
+  assert.match(await note.innerText(), /13 марта/)
   await click('.days button:last-of-type')
+  assert.match(await note.innerText(), /14 марта/)
+  assert.match(await note.innerText(), /19:00/)
   assert.match(await page.locator('#events').innerText(), /Гранд-финал/)
   const [file] = await Promise.all([page.waitForEvent('download'), click('#calendar-link')])
   const text = await readFile(await file.path(), 'utf8')
@@ -177,17 +217,15 @@ try {
   await click('main a[href="/#schedule"]')
   await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 20000 })
   await settled()
-  await page.waitForTimeout(500)
-  assert(
-    await page.evaluate(
-      () => Math.abs(scrollY - Math.max(0, document.querySelector('#schedule').offsetTop - document.querySelector('header').offsetHeight)) < 80,
-    ),
+  await page.waitForFunction(
+    () => Math.abs(document.getElementById('schedule').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 2,
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
   await page.mouse.wheel(0, 260)
   await page.waitForTimeout(140)
   assert.equal(await page.locator('main').evaluate((el) => getComputedStyle(el).transform), 'none')
+  assert.equal(await note.count(), 0)
   await jump('about')
   await jump('faq')
   assert.equal(await page.locator('#faq h2').evaluate((el) => getComputedStyle(el).opacity), '1')
