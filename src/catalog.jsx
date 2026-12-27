@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { motionOff, subscribeMotion } from './motion.js'
+import { useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as Tabs from '@radix-ui/react-tabs'
 import { CalendarDays, Clock3, UsersRound, Swords, Trophy } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { days } from './schedule.js'
 import './bell.js'
 import { animateArt } from './flight.js'
@@ -13,7 +14,7 @@ const dates = ['13 марта', '14 марта']
 
 function Program() {
   const [day, select] = useState('0')
-  const reduced = useReducedMotion()
+  const reduced = useSyncExternalStore(subscribeMotion, motionOff)
   return <>
     <Tabs.Root value={day} onValueChange={select} className="program">
       <div className="row-head">
@@ -50,8 +51,8 @@ function Program() {
 }
 
 setupHub()
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const render = animateArt(false)
+
+const render = animateArt()
 tilt(document.querySelector('.event-art'))
 let frame, last = 0
 function paint(time) {
@@ -63,10 +64,10 @@ function paint(time) {
 }
 function playback() {
   cancelAnimationFrame(frame)
-  if (reduced.matches) render(0)
+  if (motionOff()) render(0)
   else if (!document.hidden) frame = requestAnimationFrame(paint)
 }
-reduced.addEventListener('change', playback)
+subscribeMotion(playback)
 document.addEventListener('visibilitychange', playback)
 playback()
 createRoot(document.querySelector('#program')).render(<Program/>)

@@ -1,13 +1,6 @@
-@property --swatch {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ff5728;
-}
 :root {
+  --swatch: #ff5728;
   --bright: color-mix(in srgb, var(--swatch) 74%, white);
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root { transition: --swatch 620ms cubic-bezier(.22,.7,.25,1); }
 }
 :root:is([data-theme="cloud"], [data-theme="peach"], [data-theme="mocha"]) {
   --third-series: #7bc6da;

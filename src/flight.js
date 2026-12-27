@@ -1,3 +1,4 @@
+import { motionOff } from './motion.js'
 import { currentTheme } from './theme.js'
 import { themes, mix } from './themes.js'
 
@@ -245,12 +246,12 @@ function scene(ctx, type, t) {
   }
 }
 
-export function animateArt(reduced) {
+export function animateArt() {
   const canvases = [...document.querySelectorAll('.art')]
   const visible = new Set()
   window.addEventListener('themechange', () => {
     tintScene()
-    if (reduced) for (const canvas of canvases) render(canvas, 0)
+    if (motionOff()) for (const canvas of canvases) render(canvas, 0)
   })
   const observer = new IntersectionObserver(
     (entries) => {
@@ -263,7 +264,7 @@ export function animateArt(reduced) {
   )
   const size = new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) {
-      const ratio = Math.min(devicePixelRatio, 1.5)
+      const ratio = Math.min(devicePixelRatio, 1.5, 1440 / Math.max(1, contentRect.width))
       target.width = Math.round(contentRect.width * ratio)
       target.height = Math.round(contentRect.height * ratio)
       render(target, 0)
@@ -281,9 +282,9 @@ export function animateArt(reduced) {
   }
   for (const canvas of canvases) {
     size.observe(canvas)
-    if (!reduced) observer.observe(canvas)
+    observer.observe(canvas)
   }
   return (time) => {
-    for (const canvas of visible) render(canvas, time)
+    for (const canvas of time ? visible : canvases) render(canvas, time)
   }
 }
