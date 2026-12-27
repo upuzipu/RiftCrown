@@ -54,6 +54,10 @@ API подключён к локальным серверам Vite для раз
 
 Уведомления об авторстве находятся в [THIRD_PARTY.txt](THIRD_PARTY.txt). В сборку также попадает `dependencies.txt` с лицензиями зависимостей.
 
+## Навыки для агентов
+
+В [.agents/skills](.agents/skills) лежат пять навыков проекта: `ponytail`, `ui-ux-pro-max`, `ui-libraries`, `unslop` и `logo-design`. Codex находит их там сам. Для Claude Code в `.claude/skills` сделаны символические ссылки. В Windows они работают после `git config core.symlinks true` при включённом режиме разработчика. Для поиска в `ui-ux-pro-max` нужен Python 3.
+
 ## Комната драфта
 
 Задайте случайный приватный `RIFT_DRAFT_KEY` в `.env.local` и перезапустите Vite. В каталоге откройте «Драфт чемпионов» или перейдите на `/draft.html`. Организатор вручную задаёт команды, матч, формат BO1/BO3/BO5, режим и пул чемпионов для текущего патча. Для обычного драфта нужно не менее 20 имён, для Fearless BO3 — 40, для Fearless BO5 — 60. Порядок фаз соответствует [турнирной схеме Riot MSI](https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/53e33fce18c6b894749de07156d6bb518d1487fc.pdf#page=52).
