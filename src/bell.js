@@ -1,0 +1,104 @@
+import './bell.css'
+import { notesFor } from './scrims.js'
+import { current, subscribe } from './scrims-store.js'
+
+// One notification centre for every page. It works without React on the landing page.
+const time = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const node = (tag, className, text) => {
+  const element = document.createElement(tag)
+  if (className) element.className = className
+  if (text) element.textContent = text
+  return element
+}
+
+// Kept apart from the scrims: a tab that shows a toast must not write over another tab's booking.
+const seen = {}
+function marks(viewer) {
+  let saved
+  try { saved = JSON.parse(localStorage.getItem('rift-crown:bell:' + viewer)) } catch { /* Storage is disabled. */ }
+  const known = seen[viewer] ??= { read: 0, toasted: 0 }
+  for (const field of ['read', 'toasted']) if (saved?.[field] > known[field]) known[field] = saved[field]
+  return known
+}
+function mark(viewer, field, id) {
+  marks(viewer)[field] = id
+  try { localStorage.setItem('rift-crown:bell:' + viewer, JSON.stringify(seen[viewer])) } catch { /* Storage is disabled. */ }
+}
+
+const root = node('div', 'bell')
+root.innerHTML = `<button type="button" class="bell-button" aria-expanded="false" aria-controls="bell-panel">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b>
+</button>
+<div id="bell-panel" class="bell-panel" role="region" aria-label="Уведомления" hidden><p class="bell-title">Уведомления <span>Демо</span></p><ul></ul></div>`
+document.querySelector('header .outline').before(root)
+const [button, panel] = root.children
+const badge = button.querySelector('b')
+const list = panel.querySelector('ul')
+const toasts = node('div', 'toasts')
+toasts.setAttribute('role', 'status')
+document.body.append(toasts)
+
+function toast({ title, text }) {
+  const item = node('div', 'toast')
+  const copy = node('div')
+  copy.append(node('strong', '', title), node('p', '', text))
+  const close = node('button', '', '×')
+  close.type = 'button'
+  close.setAttribute('aria-label', 'Закрыть уведомление')
+  item.append(copy, close)
+  let timer
+  const hide = () => {
+    clearTimeout(timer)
+    item.classList.add('leaving')
+    setTimeout(() => item.remove(), 200)
+  }
+  const wait = () => { timer = setTimeout(hide, 8000) }
+  close.onclick = hide
+  item.onpointerenter = item.onfocusin = () => clearTimeout(timer)
+  item.onpointerleave = item.onfocusout = wait
+  wait()
+  toasts.append(item)
+}
+
+function render() {
+  const { state, viewer } = current()
+  const notes = notesFor(state, viewer)
+  const latest = notes.at(-1)?.id ?? 0
+  const { toasted } = marks(viewer)
+  if (latest > toasted && !document.hidden) {
+    mark(viewer, 'toasted', latest)
+    notes.filter(item => item.id > toasted).slice(-3).forEach(toast)
+  }
+  if (!panel.hidden && latest > marks(viewer).read) mark(viewer, 'read', latest)
+  const unread = notes.filter(item => item.id > marks(viewer).read).length
+  badge.hidden = !unread
+  badge.textContent = unread > 9 ? '9+' : unread
+  button.setAttribute('aria-label', unread ? 'Уведомления, непрочитанных: ' + unread : 'Уведомления')
+  list.replaceChildren(...notes.toReversed().map(item => {
+    const row = node('li')
+    row.append(node('strong', '', item.title), node('p', '', item.text), node('time', '', time.format(item.at)))
+    return row
+  }))
+  if (!notes.length) list.append(node('li', 'bell-empty', 'Уведомлений пока нет.'))
+}
+
+function open(value) {
+  panel.hidden = !value
+  button.setAttribute('aria-expanded', String(value))
+  render()
+}
+button.onclick = () => open(panel.hidden)
+document.addEventListener('pointerdown', event => {
+  if (!panel.hidden && !root.contains(event.target)) open(false)
+})
+root.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || panel.hidden) return
+  open(false)
+  button.focus()
+})
+document.addEventListener('visibilitychange', render)
+subscribe(render)
+window.addEventListener('storage', event => {
+  if (event.key?.startsWith('rift-crown:bell:')) render()
+})
+render()

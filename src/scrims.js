@@ -20,44 +20,48 @@ export const teams = [
     player('Центр', 'Полночь#FOX', 'Мастер', ['Азир', 72], ['Ари', 40], ['Виктор', 25]),
     player('Низ', 'След#FOX', 'Алмаз IV', ['Эш', 33], ['Джин', 28], ['Варус', 20]),
     player('Поддержка', 'Хвост#FOX', 'Изумруд III', ['Ракан', 49], ['Рэлл', 23], ['Браум', 14]),
-  ], free: { 1: [19, 20, 21], 3: [18, 19, 20], 5: [20, 21, 22], 6: [14, 15, 16, 17] } },
+  ], free: { 1: [19, 20, 21], 5: [20, 21, 22], 6: [17] } },
   { id: 'anvil', name: 'Наковальня', emblem: 'Hammer', color: '#c49b86', players: [
     player('Верх', 'Горн#OVK', 'Платина I', ['Орн', 80], ['Сион', 34], ['Мальфит', 19]),
     player('Лес', 'Искра#OVK', 'Изумруд IV', ['Зак', 42], ['Амуму', 29], ['Вай', 17]),
     player('Центр', 'Клещи#OVK', 'Изумруд II', ['Галио', 39], ['Орианна', 28], ['Анивия', 26]),
     player('Низ', 'Молот#OVK', 'Изумруд III', ['Дрейвен', 45], ['Тристана', 32], ['Сивир', 15]),
     player('Поддержка', 'Щит#OVK', null, ['Леона', 21], ['Браум', 13], ['Алистар', 9]),
-  ], free: { 2: [19, 20, 21, 22], 4: [18, 19, 20], 6: [15, 16, 17], 0: [16, 17, 18] } },
+  ], free: { 2: [19, 20], 4: [18, 19, 20], 0: [15, 16, 17] } },
   { id: 'signal', name: 'Чистый сигнал', emblem: 'RadioTower', color: '#999afb', players: [
     player('Верх', 'Волна#SIG', 'Алмаз I', ['Гнар', 36], ['Рамбл', 31], ['Кеннен', 27]),
     player('Лес', 'Частота#SIG', 'Алмаз II', ['Ли Син', 63], ['Вьего', 34], ['Грейвз', 20]),
     player('Центр', 'Антенна#SIG', 'Алмаз II', ['Сильас', 48], ['Акали', 41], ['Леблан', 23]),
     player('Низ', 'Помеха#SIG', 'Мастер', ['Кай’Са', 66], ['Эзреаль', 51], ['Зери', 18]),
     player('Поддержка', 'Эхо#SIG', 'Алмаз III', ['Лулу', 43], ['Нами', 37], ['Карма', 19]),
-  ], free: { 1: [18, 19, 20], 3: [20, 21, 22], 5: [18, 19, 20], 0: [14, 15, 16] } },
+  ], free: { 3: [19, 20, 21], 5: [20, 21, 22] } },
   { id: 'thorn', name: 'Шипы', emblem: 'Flower2', color: '#f55d80', players: [
     player('Верх', 'Плющ#THR', 'Изумруд III', ['Иллаой', 38], ['Дариус', 36], ['Гарен', 14]),
     player('Лес', 'Роза#THR', 'Изумруд II', ['Зайра', 44], ['Фиддлстикс', 25], ['Лиллия', 22]),
     player('Центр', 'Терновник#THR', 'Платина II', ['Моргана', 31], ['Вейгар', 30], ['Люкс', 27]),
     player('Низ', 'Колючка#THR', 'Изумруд IV', ['Кейтлин', 50], ['Мисс Фортуна', 29], ['Эш', 24]),
     player('Поддержка', 'Стебель#THR', 'Изумруд I', ['Нами', 35], ['Сона', 26], ['Жанна', 20]),
-  ], free: { 2: [18, 19, 20], 4: [20, 21, 22], 5: [19, 20, 21], 0: [18, 19, 20] } },
+  ], free: { 2: [19, 20], 5: [19, 20, 21] } },
   { id: 'tide', name: 'Прилив', emblem: 'Waves', color: '#7bc6da', players: [
     player('Верх', 'Риф#SEA', 'Алмаз IV', ['Гангпланк', 77], ['Камилла', 22], ['Орн', 16]),
     player('Лес', 'Шторм#SEA', 'Алмаз III', ['Диана', 45], ['Вьего', 33], ['Экко', 21]),
     player('Центр', 'Отлив#SEA', 'Изумруд I', ['Физз', 54], ['Талия', 28], ['Твистед Фэйт', 17]),
     player('Низ', 'Якорь#SEA', 'Алмаз IV', ['Афелий', 40], ['Джинкс', 37], ['Люциан', 26]),
     player('Поддержка', 'Штиль#SEA', 'Изумруд II', ['Пайк', 48], ['Наутилус', 39], ['Треш', 23]),
-  ], free: { 1: [20, 21, 22], 3: [18, 19, 20, 21], 6: [17, 18, 19], 0: [15, 16, 17] } },
+  ], free: { 1: [20, 21, 22], 2: [19, 20, 21], 6: [17] } },
 ].map(team => ({ ...team, players: team.players.map((item, index) => ({ ...item, id: team.id + index })) }))
 
 export const home = teams[0]
 export const captain = home.players[0].id
 export const teamById = id => teams.find(team => team.id === id)
 
-// Four teammates have filled in their week. The captain starts empty.
+const isCaptain = viewer => teams.some(team => team.players[0].id === viewer)
+export const teamOf = viewer => teams.find(team => team.players.some(item => item.id === viewer))
+// The demo can be viewed as our whole roster and as the other captains.
+export const viewers = [...home.players, ...teams.slice(1).map(team => team.players[0])].map(item => item.id)
+
 const habits = [
-  {},
+  { 1: [19, 20, 21], 2: [19, 20, 21], 3: [18, 19, 20, 21], 4: [18, 19, 20], 5: [19, 20, 21], 6: [15, 16, 17], 0: [15, 16, 17] },
   { 1: [18, 19, 20, 21], 2: [19, 20, 21], 3: [18, 19, 20, 21], 4: [19, 20], 5: [18, 19, 20, 21], 6: [14, 15, 16, 17, 18], 0: [15, 16, 17, 18] },
   { 1: [19, 20, 21, 22], 2: [18, 19, 20, 21], 3: [18, 19, 20, 21], 4: [18, 19, 20], 5: [19, 20, 21, 22], 6: [14, 15, 16, 17], 0: [14, 15, 16, 17] },
   { 1: [18, 19, 20, 21], 2: [19, 20, 21, 22], 3: [19, 20, 21, 22], 4: [19, 20, 21], 5: [18, 19, 20, 21], 6: [15, 16, 17, 18], 0: [15, 16, 17, 18] },
@@ -65,15 +69,23 @@ const habits = [
 ]
 // Demo teams that have already agreed to play each other every week.
 const agreed = [
-  { teams: ['foxes', 'signal'], day: 5, hours: [20] },
-  { teams: ['anvil', 'thorn'], day: 2, hours: [19, 20] },
-  { teams: ['tide', 'foxes'], day: 6, hours: [17] },
+  { from: 'foxes', to: 'signal', day: 5, hours: [20, 21, 22] },
+  { from: 'anvil', to: 'thorn', day: 2, hours: [19, 20] },
+  { from: 'tide', to: 'foxes', day: 6, hours: [17] },
 ]
 
 export const nowSlot = (date = Date.now()) => new Date(date + 3 * 3600000).toISOString().slice(0, 13)
 export const slot = (day, hour) => day + 'T' + String(hour).padStart(2, '0')
 export const addDays = (day, count) => new Date(Date.parse(day) + count * 86400000).toISOString().slice(0, 10)
 export const weekday = day => new Date(day).getUTCDay()
+const format = options => {
+  const formatter = new Intl.DateTimeFormat('ru', { ...options, timeZone: 'UTC' })
+  return day => formatter.format(new Date(day.slice(0, 10)))
+}
+export const longDay = format({ weekday: 'long', day: 'numeric', month: 'long' })
+export const shortDay = format({ weekday: 'short', day: 'numeric', month: 'long' })
+export const timeRange = slots =>
+  slots[0].slice(11) + ':00–' + String(Number(slots.at(-1).slice(11)) + 1).padStart(2, '0') + ':00'
 
 function weekly(pattern, now) {
   const result = []
@@ -82,19 +94,22 @@ function weekly(pattern, now) {
   return result.filter(item => item > now)
 }
 
-export const initialState = () => ({ viewer: captain, searching: false, hours: {}, bookings: [] })
+// Bookings keep the accepting team in `from` and the offering team in `to`.
+export const initialState = () => ({ searching: false, hours: {}, bookings: [], notes: [] })
 
+const validSlots = list => Array.isArray(list) && list.every(item => /^\d{4}-\d\d-\d\dT\d\d$/.test(item))
 // Unknown or damaged browser data falls back to the example.
 export function restore(value) {
   const state = initialState()
   if (!value || typeof value !== 'object') return state
-  if (home.players.some(item => item.id === value.viewer)) state.viewer = value.viewer
   state.searching = value.searching === true
-  const valid = list => Array.isArray(list) && list.every(item => /^\d{4}-\d\d-\d\dT\d\d$/.test(item))
-  for (const { id } of home.players) if (valid(value.hours?.[id])) state.hours[id] = value.hours[id]
+  for (const { id } of home.players) if (validSlots(value.hours?.[id])) state.hours[id] = value.hours[id]
   if (Array.isArray(value.bookings))
-    state.bookings = value.bookings.filter(item => item && item.team !== home.id && teamById(item.team) && valid(item.slots) && item.slots.length)
-      .map(({ team, slots }) => ({ team, slots }))
+    state.bookings = value.bookings.filter(item => item && item.from !== item.to && teamById(item.from) && teamById(item.to) &&
+      typeof item.id === 'string' && validSlots(item.slots) && item.slots.length)
+  if (Array.isArray(value.notes))
+    state.notes = value.notes.filter(item => item && Number.isInteger(item.id) && Number.isFinite(item.at) && Array.isArray(item.teams) &&
+      typeof item.title === 'string' && typeof item.text === 'string')
   return state
 }
 
@@ -106,21 +121,21 @@ export function commonHours(state, now, except) {
   return first.filter(item => rest.every(list => list.includes(item))).sort()
 }
 
+// A scrim stays visible until its last hour ends. Later it belongs to the match history.
 export function bookings(state, now) {
-  const demo = []
-  for (const { teams: pair, day, hours: time } of agreed)
-    for (const first of weekly({ [day]: [time[0]] }, now))
-      demo.push({ teams: pair, slots: time.map(hour => slot(first.slice(0, 10), hour)) })
-  // Keep a running scrim visible until its last hour ends.
-  const own = state.bookings.filter(item => item.slots.at(-1) >= now)
-    .map(item => ({ teams: [home.id, item.team], slots: item.slots, own: true }))
-  return [...demo, ...own]
+  const demo = agreed.flatMap(({ from, to, day, hours: time }) => weekly({ [day]: [time[0]] }, now)
+    .map(first => ({ id: to + first, from, to, slots: time.map(hour => slot(first.slice(0, 10), hour)), demo: true })))
+  if (now < tournamentStart) demo.push({ id: 'live', from: 'thorn', to: 'tide', slots: [now], demo: true })
+  return [...state.bookings.filter(item => item.slots.at(-1) >= now), ...demo]
 }
+export const finished = (state, now) =>
+  state.bookings.filter(item => item.slots.at(-1) < now && [item.from, item.to].includes(home.id))
 
+const teamHours = (state, id, now) => id === home.id ? commonHours(state, now) : weekly(teamById(id).free, now)
+const busyHours = (list, id) => new Set(list.filter(item => [item.from, item.to].includes(id)).flatMap(item => item.slots))
 export function freeHours(state, id, now) {
-  const busy = new Set(bookings(state, now).filter(item => item.teams.includes(id)).flatMap(item => item.slots))
-  const list = id === home.id ? commonHours(state, now) : weekly(teamById(id).free, now)
-  return list.filter(item => !busy.has(item))
+  const busy = busyHours(bookings(state, now), id)
+  return teamHours(state, id, now).filter(item => !busy.has(item))
 }
 
 export function readiness(state, now) {
@@ -142,24 +157,29 @@ export function ranges(slots) {
   return result
 }
 
-export function listing(state, now) {
-  const own = isSearching(state, now) ? freeHours(state, home.id, now) : []
-  const rows = bookings(state, now).map(item => ({ ...item, booked: true }))
-  for (const team of teams) {
-    const list = team.id === home.id ? own : freeHours(state, team.id, now)
-    for (const slots of ranges(list)) {
-      // A team range can meet ours twice. Offer the longest shared run.
-      const shared = team.id === home.id ? [] : ranges(slots.filter(item => own.includes(item)))
-        .sort((a, b) => b.length - a.length)[0] || []
-      rows.push({ teams: [team.id], slots, shared })
-    }
-  }
-  return rows.sort((a, b) => a.slots[0].localeCompare(b.slots[0]) || Number(!!a.booked) - Number(!!b.booked))
+// Own scrims are pinned first, then free offers, then running and booked ones.
+export function listing(state, viewer, now) {
+  const own = teamOf(viewer).id
+  const mine = freeHours(state, own, now)
+  const all = bookings(state, now)
+  const booked = all.map(item => ({
+    ...item, team: item.to, opponent: item.from, status: item.slots[0] <= now ? 'live' : 'busy',
+    current: [item.from, item.to].includes(own),
+  }))
+  const free = teams.filter(team => team.id !== home.id || isSearching(state, now)).flatMap(team => {
+    const busy = busyHours(all, team.id)
+    // An accepted offer is taken as a whole, also when the scrim is shorter.
+    return ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item))).map(slots => ({
+      id: team.id + slots[0], team: team.id, slots, status: 'free', own: team.id === own,
+      shared: team.id === own ? [] : ranges(slots.filter(item => mine.includes(item))).sort((a, b) => b.length - a.length)[0] || [],
+    }))
+  })
+  const order = item => item.current ? 0 : ['free', 'live', 'busy'].indexOf(item.status) + 1
+  return [...booked, ...free].sort((a, b) => order(a) - order(b) || a.slots[0].localeCompare(b.slots[0]))
 }
 
-export function toggleHours(state, slots, on, now) {
-  const id = state.viewer
-  const locked = new Set(state.bookings.flatMap(item => item.slots))
+export function toggleHours(state, id, slots, on, now) {
+  const locked = busyHours(state.bookings, home.id)
   const next = new Set(memberHours(state, id, now))
   for (const item of slots) {
     if (item <= now || item >= tournamentStart || locked.has(item)) continue
@@ -169,27 +189,60 @@ export function toggleHours(state, slots, on, now) {
   return { ...state, hours: { ...state.hours, [id]: [...next].sort() } }
 }
 
-export function setSearching(state, searching, now) {
-  if (state.viewer !== captain || (searching && !readiness(state, now).ready)) return state
+export function setSearching(state, viewer, searching, now) {
+  if (viewer !== captain || (searching && !readiness(state, now).ready)) return state
   return { ...state, searching }
 }
 
-export function book(state, team, slots, now) {
-  if (state.viewer !== captain) return { state, error: 'Бронировать скримы может только капитан.' }
-  if (!isSearching(state, now)) return { state, error: 'Сначала включите поиск на странице команды.' }
-  if (state.bookings.filter(item => item.slots.at(-1) >= now).length >= bookingLimit)
-    return { state, error: 'У команды уже три предстоящих скрима. Отмените один, чтобы забронировать новый.' }
-  const mine = freeHours(state, home.id, now)
-  if (team === home.id || !teamById(team)) return { state, error: 'Выберите другую команду.' }
-  const theirs = freeHours(state, team, now)
-  if (!slots.length || !slots.every(item => mine.includes(item) && theirs.includes(item)))
-    return { state, error: 'Это время уже занято. Список обновлён.' }
-  return { state: { ...state, bookings: [...state.bookings, { team, slots }] } }
+function notify(state, notes, at) {
+  // Ids grow with time, so a reset example never reuses one that was already read.
+  const last = Math.max(state.notes.at(-1)?.id ?? 0, at)
+  return { ...state, notes: [...state.notes, ...notes.map((item, index) => ({ ...item, id: last + index + 1, at }))].slice(-60) }
+}
+export const notesFor = (state, viewer) => state.notes
+  .filter(item => item.teams.includes(teamOf(viewer).id) && (!item.captain || isCaptain(viewer)))
+const describe = ({ from, to, slots }) =>
+  teamById(to).name + ' — ' + teamById(from).name + ', ' + longDay(slots[0]) + ', ' + timeRange(slots) + ' МСК.'
+
+// Why the viewer cannot accept this offer. Empty when they can.
+export function refusal(state, viewer, offer, now) {
+  const own = teamOf(viewer).id
+  if (!isCaptain(viewer)) return 'Принимает капитан'
+  if (own === home.id && readiness(state, now).missing.length) return 'Заполните календарь'
+  if (!offer.shared?.length) return 'Нет общего времени'
+  if (state.bookings.filter(item => item.from === own && item.slots.at(-1) >= now).length >= bookingLimit) return 'Уже три скрима'
+  return ''
 }
 
-export function cancel(state, team, first) {
-  if (state.viewer !== captain) return state
-  return { ...state, bookings: state.bookings.filter(item => item.team !== team || item.slots[0] !== first) }
+export function accept(state, viewer, id, now, at = Date.now()) {
+  const offer = listing(state, viewer, now).find(item => item.id === id && item.status === 'free' && !item.own)
+  if (!offer) return { state, error: 'Этот оффер уже занят.' }
+  const error = refusal(state, viewer, offer, now)
+  if (error) return { state, error }
+  const from = teamOf(viewer).id
+  const booking = { id, from, to: offer.team, slots: offer.shared }
+  return { state: notify({ ...state, bookings: [...state.bookings, booking] }, [
+    { teams: [offer.team], captain: true, title: 'Противник найден', text: 'Команда «' + teamById(from).name + '» приняла ваш оффер.' },
+    { teams: [from, offer.team], title: 'Скрим состоится', text: describe(booking) },
+  ], at) }
+}
+
+export const canCancel = (viewer, item, now) => isCaptain(viewer) && !item.demo && item.slots[0] > now &&
+  [item.from, item.to].includes(teamOf(viewer).id)
+export function cancel(state, viewer, id, now, at = Date.now()) {
+  const booking = state.bookings.find(item => item.id === id && item.slots.at(-1) >= now)
+  if (!booking || !canCancel(viewer, booking, now)) return state
+  return notify({ ...state, bookings: state.bookings.filter(item => item !== booking) },
+    [{ teams: [booking.from, booking.to], title: 'Скрим отменён', text: describe(booking) }], at)
+}
+
+const divisions = ['IV', 'III', 'II', 'I']
+const tiers = ['Железо', 'Бронза', 'Серебро', 'Золото', 'Платина', 'Изумруд', 'Алмаз']
+const ladder = [...tiers.flatMap(tier => divisions.map(division => tier + ' ' + division)), 'Мастер']
+// Players without a rank do not lower the team average.
+export function averageRank(team) {
+  const known = team.players.map(item => ladder.indexOf(item.rank)).filter(item => item >= 0)
+  return known.length ? ladder[Math.round(known.reduce((sum, item) => sum + item, 0) / known.length)] : 'Без ранга'
 }
 
 export const multisearch = team =>

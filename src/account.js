@@ -6,6 +6,7 @@ import { themes } from './themes.js'
 import { chooseTheme } from './theme.js'
 import { drawHelmet, preview } from './helmet.js'
 import { validRiotId, validateAccounts } from './riot-id.js'
+import './bell.js'
 
 const el = (selector) => document.querySelector(selector)
 const status = el('#login-note')
@@ -254,6 +255,8 @@ function demoProfile() {
     }
   }
   showProfile({ name: 'Вега', username: 'vega.demo' }, read())
+  import('./history.jsx').then(({ History }) => createRoot(el('#history')).render(createElement(History)))
+    .catch(() => { status.textContent = 'Не удалось загрузить историю игр. Обновите страницу.' })
   window.addEventListener('storage', event => {
     if (event.key === key || !event.key) syncProfile(read())
   })

@@ -4,6 +4,7 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { CalendarDays, Clock3, UsersRound, Swords, Trophy } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { days } from './schedule.js'
+import './bell.js'
 import { animateArt } from './flight.js'
 import { Help, setupHub, tilt } from './hub.jsx'
 

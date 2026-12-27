@@ -1,6 +1,11 @@
 .scrims {
   --muted: #c5c3c9;
 }
+
+/* Cards may cross the edge while they change places. */
+.scrims main {
+  overflow-x: clip;
+}
 .scrims h1 {
   font-size: clamp(40px, 4vw, 84px);
   letter-spacing: -0.05em;
@@ -248,9 +253,6 @@
 .month-key {
   margin-top: 14px;
 }
-.month-key svg {
-  color: var(--swatch);
-}
 .day-hours .month-key {
   margin-top: 0;
 }
@@ -310,82 +312,205 @@
   min-height: 1.5em;
   margin-top: 8px;
 }
-.scrim-day {
-  margin-top: 24px;
-}
-.scrim-day h2 {
-  font-size: clamp(22px, 1.8vw, 34px);
-  padding-bottom: 12px;
-}
-.scrim-day h2::first-letter {
-  text-transform: uppercase;
-}
-.scrim-day h3 {
-  padding: 8px 16px;
-  background: #232326;
-  font-size: var(--small);
-  font-variant-numeric: tabular-nums;
-}
-.scrim {
+.offers {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 9em minmax(17em, auto);
-  align-items: center;
-  gap: 8px 20px;
-  min-height: 72px;
-  padding: 10px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid #ffffff1a;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
 }
-.scrim.booked {
-  background: repeating-linear-gradient(-45deg, #ffffff0a 0 8px, transparent 8px 16px), color-mix(in srgb, var(--swatch) 16%, var(--bg));
-  box-shadow: inset 4px 0 var(--swatch);
+.offers-divider {
+  grid-column: 1 / -1;
+  margin-top: 18px;
 }
-.sides,
-.row-action {
+.offers-divider h2 {
+  font-size: clamp(22px, 1.8vw, 34px);
+}
+.offer {
+  --state: #7ce0a3;
+
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 370px;
+  background: var(--panel);
+  border: 2px solid color-mix(in srgb, var(--state) 42%, #3a393e);
+  border-radius: 18px;
+  transition: border-color 400ms;
+}
+.offer[data-status='busy'] {
+  --state: #ff7a6b;
+}
+.offer[data-status='live'] {
+  --state: #ffd166;
+}
+.offer[data-current] {
+  border-color: var(--swatch);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--swatch) 28%, transparent);
+}
+.offer:hover {
+  border-color: var(--state);
+}
+.offer-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 0 170px;
+  overflow: hidden;
+  color: var(--bg);
+  background: linear-gradient(#0000 55%, var(--panel)), var(--team);
+}
+.scrims .offer-art > svg {
+  width: 92px;
+  height: 92px;
+  stroke-width: 1.4;
+  transition: transform 400ms ease;
+}
+.offer:not([data-status='free']) .offer-art > svg {
+  transform: translateX(-62px) scale(0.78);
+}
+.offer-rival {
+  position: absolute;
+  inset: 0 0 -1px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#0000 55%, var(--panel)), var(--team);
+  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
+}
+.scrims .offer-rival svg {
+  width: 72px;
+  height: 72px;
+  stroke-width: 1.4;
+  transform: translateX(62px);
+}
+.status,
+.pinned {
+  position: absolute;
+  top: 14px;
+  display: inline-flex;
   align-items: center;
-  gap: 8px 16px;
+  gap: 5px;
+  padding: 5px 13px;
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: 750;
 }
-.row-action {
-  justify-content: flex-end;
+.status {
+  right: 14px;
+  background: var(--state);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px var(--bg);
 }
-.versus {
+.pinned {
+  left: 14px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.offer-body {
+  padding: 4px 18px 18px;
+}
+.offer h2 {
+  font-size: 23px;
+  line-height: 1.2;
+}
+.offer h2 button {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.offer h2 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.offer h2 button:focus-visible {
+  outline: none;
+}
+.offer:has(h2 button:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.offer-body > p {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: 16px;
+}
+.offer-body > p span {
+  white-space: nowrap;
+}
+.offer-body > .offer-extra {
+  color: var(--muted);
+  font-size: 15px;
+}
+.offer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 73px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.offer-foot dl {
+  margin: 0;
+}
+.offer-foot dt {
   font-size: 14px;
   color: var(--muted);
 }
-.team-button {
-  min-height: 48px;
-  text-align: left;
-  font-size: clamp(16px, 1.2vw, 21px);
-}
-.scrim time {
-  font-variant-numeric: tabular-nums;
-  font-size: var(--small);
-}
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-radius: 4px;
-  background: var(--swatch);
-  color: var(--bg);
-  font-size: var(--small);
+.offer-foot dd {
+  margin: 0;
+  font-size: 17px;
   font-weight: 750;
 }
-.scrims .now-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  color: var(--bright);
+.offer-note {
+  max-width: 9em;
+  text-align: right;
+  font-size: 15px;
+  color: var(--muted);
 }
-.now-line::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: currentcolor;
+.fight {
+  position: relative;
+  min-height: 58px;
+  padding: 0 18px 0 12px;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--swatch);
+  color: var(--bg);
+  font-size: 17px;
+  font-weight: 780;
+  transition: background-color 220ms, color 220ms, box-shadow 220ms, scale 120ms;
+}
+.scrims .swords {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.swords g {
+  transform-origin: 12px 13px;
+  transition: transform 320ms cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.swords g:first-child {
+  transform: translateX(-3.5px) rotate(-16deg);
+}
+.swords g:last-child {
+  transform: translateX(3.5px) rotate(16deg);
+}
+.fight:is(:hover, :focus-visible, :active) {
+  background: #d3122a;
+  color: #fff;
+  box-shadow: 0 6px 26px #d3122a80;
+}
+.fight:is(:hover, :focus-visible, :active) .swords g:first-child {
+  transform: rotate(45deg);
+}
+.fight:is(:hover, :focus-visible, :active) .swords g:last-child {
+  transform: rotate(-45deg);
+}
+.fight:active {
+  scale: 0.96;
 }
 .more {
   margin: 28px auto 0;
@@ -425,6 +550,18 @@
 }
 .scrims .players {
   margin: 18px 0;
+}
+.current-scrim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 18px;
+  padding: 14px 18px;
+  background: color-mix(in srgb, var(--swatch) 16%, var(--bg));
+  border-left: 4px solid var(--swatch);
+  border-radius: 6px;
 }
 .players > li {
   display: grid;
@@ -468,13 +605,6 @@
   .calendar-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .scrim {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .row-action {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
 }
 @media (max-width: 740px) {
   .hub.scrims {
@@ -503,5 +633,18 @@
   }
   .players ul {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .offers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer,
+  .scrims .offer-art > svg,
+  .fight,
+  .swords g {
+    transition: none;
   }
 }
