@@ -12,9 +12,14 @@ Evil Charts (Recharts bar chart: growing bars, hatched fill, hover, tooltip)
 https://evilcharts.com/docs/recharts/bar-chart
 Copyright (c) 2026 Gurbinder
 
-beUI (animated badge and task check)
+Bencho (Tilt card: shading and pointer springs, without the rotation)
+https://bencho.dev/blocks/tilt
+Copyright (c) 2026 Lorenzo Cabra
+
+beUI (animated badge, task check and metallic button rim)
 https://beui.dev/components/motion/animated-badge
 https://beui.dev/micro-interactions/task-check
+https://beui.dev/components/motion/button/metallic
 https://github.com/starc007/ui-components
 Copyright (c) 2026 Saurabh Chauhan
 
@@ -22,7 +27,7 @@ Transitions.dev (accordion, free snippet used within this project)
 https://transitions.dev/transitions/accordion
 Terms: https://transitions.dev/terms
 
-The MIT License below covers Arc UI, Evil Charts and beUI.
+The MIT License below covers Arc UI, Evil Charts, Bencho Tilt card and beUI.
 
 MIT License
 

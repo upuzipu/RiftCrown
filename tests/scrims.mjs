@@ -170,6 +170,11 @@ try {
   assert.equal((await outline())[0][1], 'Занято', 'the accepted scrim moves to own scrims')
   await shot('scrims')
 
+  // Pointing at a card shows the metal rim and the dent, and the card is not rotated.
+  await card.hover()
+  for (const part of ['.rim', '.offer-dent']) await page.waitForFunction(name => getComputedStyle(document.querySelector('.offer ' + name)).opacity === '1', part)
+  assert.equal(await card.evaluate(element => getComputedStyle(element).transform), 'none')
+
   // The pinned card opens team details with the scrim and its cancel button.
   const opener = card.getByRole('button', { name: 'Ночные лисы' })
   await opener.click()

@@ -8,6 +8,7 @@ import {
 } from './scrims.js'
 import { update } from './scrims-store.js'
 import { AnimatedBadge, CheckButton } from './beui.jsx'
+import { MetalRim, useDepth } from './depth.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import './bell.js'
 
@@ -33,34 +34,40 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
   const other = second(item, own)
   const reason = item.status === 'free' && !item.own ? refusal(state, viewer, item, now) : ''
   const badge = badges[item.status]
+  const depth = useDepth()
   const partial = item.shared?.length > 0 && item.shared.length < item.slots.length
   return <motion.article layout className="offer" data-status={item.status} data-current={item.current || undefined}
+    style={{ ...depth.style, '--team': team.color }} {...depth.handlers}
     initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
     transition={{ duration: 0.25, layout: { duration: 0.5, delay: item.current ? 0.5 : 0.1, ease: [0.2, 0.75, 0.3, 1] } }}>
-    <div className="offer-art" style={{ '--team': team.color }}>
-      <EmblemIcon team={team}/>
-      <AnimatePresence initial={false}>
-        {other && <motion.div key="other" className="offer-rival" style={{ '--team': other.color }}
-          initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.45, ease: [0.2, 0.75, 0.3, 1] }}>
-          <EmblemIcon team={other}/>
-        </motion.div>}
-      </AnimatePresence>
+    <MetalRim x={depth.x} hovered={depth.hovered}/>
+    <div className="offer-face">
+      <div className="offer-art">
+        <EmblemIcon team={team}/>
+        <AnimatePresence initial={false}>
+          {other && <motion.div key="other" className="offer-rival" style={{ '--team': other.color }}
+            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.45, ease: [0.2, 0.75, 0.3, 1] }}>
+            <EmblemIcon team={other}/>
+          </motion.div>}
+        </AnimatePresence>
+      </div>
+      <div className="offer-dent" aria-hidden="true"/>
       <div className="offer-badges">
         <AnimatedBadge status={badge.status} icon={badge.icon} pulse={badge.pulse}>{badge.label}</AnimatedBadge>
         {item.current && <AnimatedBadge status="info" icon={Pin}>Текущий</AnimatedBadge>}
       </div>
-    </div>
-    <div className="offer-body">
-      <h3><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h3>
-      <p>{shortDay(item.slots[0])}, <span>{timeRange(item.slots)}</span></p>
-      {other ? <p className="offer-extra">против «{other.name}»</p>
-        : partial && !reason ? <p className="offer-extra">Общее время {timeRange(item.shared)}</p> : null}
-      <div className="offer-foot">
-        <dl><dt>AVG ранг</dt><dd>{averageRank(team)}</dd></dl>
-        {item.status === 'free' && (item.own ? <span className="offer-note">Ваш оффер</span>
-          : reason ? <span className="offer-note">{reason}</span>
-            : <CheckButton onClick={() => onAccept(item)} title="Принять скрим"
-              aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>)}
+      <div className="offer-body">
+        <h3><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h3>
+        <p>{shortDay(item.slots[0])}, <span>{timeRange(item.slots)}</span></p>
+        {other ? <p className="offer-extra">против «{other.name}»</p>
+          : partial && !reason ? <p className="offer-extra">Общее время {timeRange(item.shared)}</p> : null}
+        <div className="offer-foot">
+          <dl><dt>AVG ранг</dt><dd>{averageRank(team)}</dd></dl>
+          {item.status === 'free' && (item.own ? <span className="offer-note">Ваш оффер</span>
+            : reason ? <span className="offer-note">{reason}</span>
+              : <CheckButton onClick={() => onAccept(item)} title="Принять скрим"
+                aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>)}
+        </div>
       </div>
     </div>
   </motion.article>
