@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarX2, Clock3, ExternalLink, Lock, Pin, Radio, X } from 'lucide-react'
+import { CalendarX2, Clock3, ExternalLink, Lock, Pin, Radio, UserRound, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
-  accept, addDays, averageRank, canCancel, cancel, isSearching, listing, longDay, multisearch, refusal, shortDay, teamById, teamOf,
-  timeRange, tournamentStart, home,
+  accept, addDays, averageRank, canCancel, cancel, captain, home, listing, longDay, multisearch, postLot, refusal, shortDay, teamById,
+  teamOf, timeRange, tournamentStart,
 } from './scrims.js'
 import { update } from './scrims-store.js'
 import { AnimatedBadge, CheckButton } from './beui.jsx'
+import { Compare, Lineup } from './compare.jsx'
 import { MetalRim, useDepth } from './depth.jsx'
+import { AddLot } from './lots.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import './bell.js'
 
@@ -19,8 +21,8 @@ const badges = {
   live: { status: 'warning', label: 'Идёт', icon: Radio, pulse: true },
 }
 const sections = [
-  { id: 'mine', title: 'Мои скримы', empty: 'Пока нет назначенных скримов. Примите свободный оффер ниже.', has: item => item.current || item.own },
-  { id: 'free', title: 'Свободные офферы', empty: 'Сейчас нет свободных офферов.', has: item => item.status === 'free' && !item.own },
+  { id: 'mine', title: 'Мои скримы', empty: 'Пока нет назначенных скримов. Примите свободный оффер ниже.', has: item => item.current },
+  { id: 'free', title: 'Свободные офферы', empty: 'Сейчас нет свободных офферов.', has: item => item.status === 'free' },
   { id: 'taken', title: 'Занятые', empty: 'Другие команды пока ни о чём не договорились.', has: item => item.status !== 'free' && !item.current },
 ]
 
@@ -55,6 +57,7 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
       <div className="offer-badges">
         <AnimatedBadge status={badge.status} icon={badge.icon} pulse={badge.pulse}>{badge.label}</AnimatedBadge>
         {item.current && <AnimatedBadge status="info" icon={Pin}>Текущий</AnimatedBadge>}
+        {item.own && <AnimatedBadge status="info" icon={UserRound}>Ваш лот</AnimatedBadge>}
       </div>
       <div className="offer-body">
         <h3><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h3>
@@ -63,7 +66,8 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
           : partial && !reason ? <p className="offer-extra">Общее время {timeRange(item.shared)}</p> : null}
         <div className="offer-foot">
           <dl><dt>AVG ранг</dt><dd>{averageRank(team)}</dd></dl>
-          {item.status === 'free' && (item.own ? <span className="offer-note">Ваш оффер</span>
+          {item.status === 'free' && (item.own ? viewer === captain && <button type="button" className="text-link" aria-label={'Снять лот: ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots)}
+            onClick={() => update(value => postLot(value, viewer, item.slots, false, now))}>Снять</button>
             : reason ? <span className="offer-note">{reason}</span>
               : <CheckButton onClick={() => onAccept(item)} title="Принять скрим"
                 aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>)}
@@ -83,6 +87,8 @@ function TeamCard({ item, viewer, now, onClose }) {
   }, [shown])
   const own = teamOf(viewer).id
   const team = item && facing(item, own)
+  // Our roster is on the left when we are one of the sides or may become one.
+  const sides = item && (item.current || !item.opponent ? [teamById(own), team] : [team, teamById(item.opponent)])
   return <dialog ref={dialog} className="team-card" aria-labelledby="team-card-title" onClose={onClose}
     onClick={event => event.target === dialog.current && dialog.current.close()}>
     {item && <div>
@@ -100,15 +106,7 @@ function TeamCard({ item, viewer, now, onClose }) {
         {canCancel(viewer, item, now) && <button type="button" className="outline-action"
           onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить скрим</button>}
       </div>}
-      <ul className="players">
-        {team.players.map(player => <li key={player.id}>
-          <div><strong>{player.riotId}</strong><span>{player.role}</span></div>
-          <p className="rank">{player.rank || 'Без ранга'}</p>
-          <ul aria-label="Топ-3 чемпиона сезона">
-            {player.champions.map(([name, games]) => <li key={name}>{name} <span>Игр: {games}</span></li>)}
-          </ul>
-        </li>)}
-      </ul>
+      {sides[0] === sides[1] ? <Lineup team={team}/> : <Compare key={item.id} left={sides[0]} right={sides[1]}/>}
       <div className="card-foot">
         <a className="cta" href={multisearch(team)} target="_blank" rel="noreferrer">Мультипоиск OP.GG<ExternalLink/></a>
         <p>Ранги и чемпионы в демо вымышлены. OP.GG может не найти эти аккаунты.</p>
@@ -119,14 +117,13 @@ function TeamCard({ item, viewer, now, onClose }) {
 
 function Scrims() {
   const { state, viewer, now } = useScrims()
-  const [weeks, setWeeks] = useState(1)
   const [opened, open] = useState(null)
   const [error, setError] = useState('')
   const grid = useRef(null)
-  const end = addDays(now.slice(0, 10), weeks * 7)
+  // Demo rivals repeat the same hours every week, so one week of them is enough.
+  const end = addDays(now.slice(0, 10), 7)
   const all = listing(state, viewer, now)
-  const items = all.filter(item => item.current || item.slots[0] < end)
-  const team = teamOf(viewer)
+  const items = all.filter(item => item.current || item.team === home.id || item.slots[0] < end)
 
   function take(item) {
     let problem
@@ -143,13 +140,11 @@ function Scrims() {
   return <MotionConfig reducedMotion="user">
     <DemoBar/>
     <div className="list-head">
-      <p>{team === home && !isSearching(state, now)
-        ? <>Чтобы ваш оффер появился в списке, капитан включает поиск на <a href={import.meta.env.BASE_URL + 'tournaments/rift-crown/team/'}>странице команды</a>.</>
-        : 'Скрим назначается сразу, как только капитан принял оффер.'}</p>
+      {viewer === captain && now < tournamentStart && <AddLot state={state} viewer={viewer} now={now}/>}
       <span className="timezone"><Clock3/>МСК</span>
     </div>
     <p className="scrim-note" role="alert">{error}</p>
-    {!items.length && <div className="empty"><CalendarX2/><h2>Сейчас никто не ищет скрим</h2><p>Офферы появятся здесь, когда капитаны включат поиск.</p></div>}
+    {!items.length && <div className="empty"><CalendarX2/><h2>Сейчас никто не ищет скрим</h2><p>Офферы появятся здесь, когда капитаны добавят лоты.</p></div>}
     {items.length > 0 && <div ref={grid} className="offers">
       <AnimatePresence mode="popLayout">
         {/* One grid for all sections: a card keeps its identity and glides when it changes the section. */}
@@ -163,8 +158,6 @@ function Scrims() {
         })}
       </AnimatePresence>
     </div>}
-    {all.length > items.length && end < tournamentStart &&
-      <button type="button" className="outline-action more" onClick={() => setWeeks(weeks + 1)}>Показать ещё неделю</button>}
     <TeamCard item={all.find(item => item.id === opened)} viewer={viewer} now={now} onClose={() => open(null)}/>
   </MotionConfig>
 }

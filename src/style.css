@@ -16,6 +16,9 @@
 
   scroll-padding-top: var(--top);
   background: var(--bg);
+
+  /* Pages scroll without a visible bar. */
+  scrollbar-width: none;
 }
 * {
   box-sizing: border-box;
