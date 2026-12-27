@@ -1,18 +1,28 @@
 <!doctype html>
 <html lang="ru">
 <head>
+  <script>
+          try {
+            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#c49b86","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        </script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Профиль игрока для турниров по League of Legends. Вход через Discord и настройка Riot ID.">
-  <link rel="icon" href="/RiftCrown/assets/bracket-C5ww-v2e.svg">
+  <link rel="icon" href="/RiftCrown/assets/bracket-v8g9Y0-Q.svg">
   <title>Личный кабинет · Турниры</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-D7Tb2gxB.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-CbLZSg-d.js"></script>
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rolldown-runtime-BLXQ4ufn.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/style-mkn3rGyF.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/hub-tU7P_YHE.js">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/style-dmzhWNm0.css">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub-U8y0GQTA.css">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/theme-_VANLtou.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/hub-DS2ngx0F.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/theme-BD9NlZUf.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub-BGZ_2XtI.css">
 </head>
 <body class="hub account">
   <header>
@@ -40,7 +50,7 @@
         <div class="portrait print" aria-hidden="true"><canvas id="helmet"></canvas></div>
         <div id="visitor" hidden>
           <h2>Профиль игрока</h2>
-          <p>Войдите через Discord и сохраните свой Riot ID для всех турниров.</p>
+          <p>Войдите через Discord и добавьте свои Riot ID. Ваши аккаунты и статистика в кабинете видны только вам.</p>
           <div class="tools">
             <a class="discord-button" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L9 3l1 2h4l1-2 5 2q3 6 3 12l-5 3-2-2H8l-2 2-5-3Q1 11 4 5Z"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>
@@ -57,18 +67,37 @@
             </div>
             <p class="label">Discord</p>
           </div>
+          <div class="wardrobe">
+            <div class="row-head">
+              <h3>Аватар и тема</h3>
+              <span id="theme-name" aria-live="polite"></span>
+            </div>
+            <div id="avatars" role="group" aria-label="Выберите аватар и тему сайта"></div>
+          </div>
+          <div class="row-head account-head">
+            <h3>Аккаунты Riot</h3>
+            <button type="button" class="inline-action" id="add-id">Добавить</button>
+          </div>
+          <div id="accounts" role="group" aria-label="Аккаунт для редактирования"></div>
           <form id="riot-profile" hidden novalidate>
             <label for="riot-id">Riot ID</label>
             <div class="riot-edit">
               <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
               <button type="submit" class="cta"><span id="save-label">Сохранить</span></button>
             </div>
-            <p id="id-hint">Укажите имя и тег из League of Legends, включая знак #.</p>
+            <button type="button" id="remove-id" class="inline-action">Отвязать</button>
             <p id="save-note" role="status"></p>
           </form>
+          <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
         </div>
       </article>
-      <aside id="player-content" aria-label="Информация для игрока"></aside>
+      <aside aria-label="Информация для игрока">
+        <div id="sync" hidden>
+          <button type="button" id="sync-stats" class="inline-action">Загрузить матчи</button>
+          <p id="sync-note" role="status"></p>
+        </div>
+        <div id="player-content"></div>
+      </aside>
     </div>
   </main>
 </body>
