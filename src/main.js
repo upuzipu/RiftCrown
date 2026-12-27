@@ -1,4 +1,5 @@
 import { days } from './schedule.js'
+import './bell.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { start, reduced } from './story.js'

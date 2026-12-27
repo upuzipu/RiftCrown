@@ -1,0 +1,92 @@
+.badge {
+  --tone: #a9a7ae;
+
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding-inline: 12px;
+  overflow: hidden;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--bg));
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color 300ms, background-color 300ms, border-color 300ms;
+}
+.badge[data-tone='info'],
+.badge[data-tone='loading'] {
+  --tone: var(--bright);
+}
+.badge[data-tone='success'] {
+  --tone: #6ee7a8;
+}
+.badge[data-tone='warning'] {
+  --tone: #fbbf24;
+}
+.badge[data-tone='danger'] {
+  --tone: #ff8a80;
+}
+.badge-pulse {
+  position: absolute;
+  inset: 0;
+  background: currentcolor;
+}
+.badge-slot {
+  position: relative;
+  display: inline-grid;
+}
+.badge-slot > span {
+  display: inline-block;
+}
+.hub .badge svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.check-button {
+  position: relative;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  color: #6ee7a8;
+  border-radius: 50%;
+}
+.check-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid;
+  border-radius: 50%;
+}
+.check-ripple,
+.check-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.check-ripple {
+  border: 2px solid;
+}
+.check-fill {
+  background: #6ee7a8;
+}
+.hub .check-button svg {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.check-button[data-on] svg {
+  color: var(--bg);
+}

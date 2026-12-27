@@ -1,0 +1,120 @@
+import { captain, finished, home, teamById } from './scrims.js'
+
+// Fictional match results.
+// A custom game leaves no public record in the Riot API, so real results need another source.
+const champions = {
+  'Орн': 'Ornn', 'Камилла': 'Camille', 'Гнар': 'Gnar', 'Вай': 'Vi', 'Седжуани': 'Sejuani', 'Ли Син': 'LeeSin', 'Ари': 'Ahri',
+  'Орианна': 'Orianna', 'Сильас': 'Sylas', 'Джинкс': 'Jinx', 'Кай’Са': 'Kaisa', 'Эзреаль': 'Ezreal', 'Треш': 'Thresh',
+  'Наутилус': 'Nautilus', 'Лулу': 'Lulu', 'Джакс': 'Jax', 'Фиора': 'Fiora', 'К’Санте': 'KSante', 'Нидали': 'Nidalee', 'Элиза': 'Elise',
+  'Гвен': 'Gwen', 'Азир': 'Azir', 'Виктор': 'Viktor', 'Эш': 'Ashe', 'Джин': 'Jhin', 'Варус': 'Varus', 'Ракан': 'Rakan', 'Рэлл': 'Rell',
+  'Браум': 'Braum', 'Сион': 'Sion', 'Мальфит': 'Malphite', 'Зак': 'Zac', 'Амуму': 'Amumu', 'Галио': 'Galio', 'Анивия': 'Anivia',
+  'Дрейвен': 'Draven', 'Тристана': 'Tristana', 'Сивир': 'Sivir', 'Леона': 'Leona', 'Алистар': 'Alistar', 'Рамбл': 'Rumble',
+  'Кеннен': 'Kennen', 'Вьего': 'Viego', 'Грейвз': 'Graves', 'Акали': 'Akali', 'Леблан': 'Leblanc', 'Зери': 'Zeri', 'Нами': 'Nami',
+  'Карма': 'Karma', 'Иллаой': 'Illaoi', 'Дариус': 'Darius', 'Гарен': 'Garen', 'Зайра': 'Zyra', 'Фиддлстикс': 'Fiddlesticks',
+  'Лиллия': 'Lillia', 'Моргана': 'Morgana', 'Вейгар': 'Veigar', 'Люкс': 'Lux', 'Кейтлин': 'Caitlyn', 'Мисс Фортуна': 'MissFortune',
+  'Сона': 'Sona', 'Жанна': 'Janna', 'Гангпланк': 'Gangplank', 'Диана': 'Diana', 'Экко': 'Ekko', 'Физз': 'Fizz', 'Талия': 'Taliyah',
+  'Твистед Фэйт': 'TwistedFate', 'Афелий': 'Aphelios', 'Люциан': 'Lucian', 'Пайк': 'Pyke',
+}
+// Per role: minions a minute, weight of kills, chance of an assist, weight of damage, vision score a minute.
+const roles = [
+  { cs: 7.4, kill: 3, assist: 0.42, damage: 22, vision: 0.8 },
+  { cs: 5.6, kill: 3, assist: 0.58, damage: 17, vision: 1 },
+  { cs: 7.8, kill: 4, assist: 0.45, damage: 26, vision: 0.8 },
+  { cs: 8.3, kill: 5, assist: 0.4, damage: 28, vision: 0.7 },
+  { cs: 1.1, kill: 1, assist: 0.72, damage: 7, vision: 2 },
+]
+const support = 4
+
+// Points grow evenly from zero and stop at the maximum.
+export const points = [
+  { name: 'KDA', max: 30, limit: 5, full: '5', of: player => player.kda },
+  { name: 'Участие в убийствах', max: 25, limit: 0.75, full: '75%', of: player => player.participation },
+  { name: 'Фарм', max: 20, limit: 9, full: '9 CS/мин', of: player => player.csPerMinute, skip: support },
+  { name: 'Доля урона', max: 15, limit: 0.32, full: '32%', of: player => player.share },
+  { name: 'Обзор', max: 10, limit: 1, full: '1 в минуту', of: player => player.visionPerMinute, supportLimit: 2 },
+]
+export function rate(player) {
+  const counted = points.filter(item => item.skip !== player.role).map(({ name, max, limit, supportLimit, of }) => ({
+    name, max, value: Math.round(max * Math.min(1, of(player) / (player.role === support && supportLimit || limit))),
+  }))
+  const sum = field => counted.reduce((total, item) => total + item[field], 0)
+  return { points: counted, score: Math.round(sum('value') / sum('max') * 100) }
+}
+
+function random(seed) {
+  let value = [...seed].reduce((hash, char) => Math.imul(hash ^ char.codePointAt(0), 16777619), 2166136261)
+  return () => {
+    value = value + 0x6D2B79F5 | 0
+    let mixed = Math.imul(value ^ value >>> 15, 1 | value)
+    mixed = mixed + Math.imul(mixed ^ mixed >>> 7, 61 | mixed) ^ mixed
+    return ((mixed ^ mixed >>> 14) >>> 0) / 4294967296
+  }
+}
+
+export function match({ id, opponent, date, time, type }) {
+  const next = random(id)
+  const win = next() < 0.55
+  const seconds = Math.round(1200 + next() * 1100)
+  const minutes = seconds / 60
+  const sides = [home, teamById(opponent)].map((team, index) => ({
+    team, win: index ? !win : win,
+    players: team.players.map((player, role) => ({
+      id: player.id, role,
+      champion: { name: player.champions[Math.floor(next() * 3)][0] }, kills: 0, deaths: 0, assists: 0,
+    })),
+  }))
+  // Every kill gives one death to the other side, so the totals always agree.
+  for (const [index, side] of sides.entries()) {
+    const total = Math.round(minutes * (side.win ? 0.95 : 0.6) + next() * 6)
+    const weights = side.players.flatMap(player => Array(roles[player.role].kill).fill(player))
+    for (let i = 0; i < total; i++) {
+      const killer = weights[Math.floor(next() * weights.length)]
+      killer.kills++
+      sides[1 - index].players[Math.floor(next() * 5)].deaths++
+      for (const player of side.players) if (player !== killer && next() < roles[player.role].assist) player.assists++
+    }
+  }
+  for (const side of sides) {
+    side.kills = side.players.reduce((sum, player) => sum + player.kills, 0)
+    side.deaths = side.players.reduce((sum, player) => sum + player.deaths, 0)
+    for (const player of side.players) {
+      const role = roles[player.role]
+      player.champion.id = champions[player.champion.name]
+      player.cs = Math.round(minutes * role.cs * (0.85 + next() * 0.25))
+      player.vision = Math.round(minutes * role.vision * (0.7 + next() * 0.6))
+      player.damage = role.damage * (0.7 + next() * 0.4) + player.kills * 1.5
+    }
+    const damage = side.players.reduce((sum, player) => sum + player.damage, 0)
+    for (const player of side.players) {
+      player.share = player.damage / damage
+      player.kda = (player.kills + player.assists) / Math.max(1, player.deaths)
+      player.participation = (player.kills + player.assists) / Math.max(1, side.kills)
+      player.csPerMinute = player.cs / minutes
+      player.visionPerMinute = player.vision / minutes
+      Object.assign(player, rate(player))
+    }
+  }
+  const ranking = sides.flatMap(side => side.players).sort((a, b) => b.score - a.score)
+  for (const player of ranking) player.place = ranking.findIndex(item => item.score === player.score) + 1
+  const me = sides[0].players.find(player => player.id === captain)
+  return { id, type, date, time, seconds, win, sides, me, rival: sides[1].team.name }
+}
+
+const examples = [
+  ['signal', '2026-12-26', '21:50', 'Скрим'],
+  ['foxes', '2026-12-24', '20:05', 'Скрим'],
+  ['tide', '2026-12-20', '18:40', 'Турнирная игра'],
+  ['anvil', '2026-12-20', '16:15', 'Турнирная игра'],
+  ['thorn', '2026-12-17', '21:20', 'Скрим'],
+  ['anvil', '2026-12-15', '20:30', 'Скрим'],
+  ['foxes', '2026-12-13', '19:10', 'Турнирная игра'],
+  ['signal', '2026-12-11', '22:05', 'Скрим'],
+  ['thorn', '2026-12-08', '20:45', 'Скрим'],
+  ['tide', '2026-12-06', '17:30', 'Турнирная игра'],
+].map(([opponent, date, time, type]) => ({ id: 'demo-' + date + opponent, opponent, date, time, type }))
+export function history(state, now) {
+  const own = finished(state, now).map(({ id, from, to, slots }) => ({
+    id: id + from, opponent: from === home.id ? to : from, date: slots[0].slice(0, 10), time: slots[0].slice(11) + ':00', type: 'Скрим', hour: slots[0],
+  }))
+  return [...own.sort((a, b) => b.hour.localeCompare(a.hour)), ...examples].map(match)
+}
