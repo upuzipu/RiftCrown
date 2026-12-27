@@ -1,12 +1,9 @@
-import { initAccount } from './account.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { start, reduced } from './story.js'
 
 const el = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
-const route = location.pathname.replace(/\/$/, '')
-const hub = route === '/account' || route === '/tournaments'
 
 const days = [
   [
@@ -36,7 +33,7 @@ function displayDay(index, animate) {
   if (animate && !reduced) gsap.from('#events div', { opacity: 0, x: 20, duration: 0.35, stagger: 0.04 })
 }
 buttons.forEach((btn, i) => (btn.onclick = () => displayDay(i, true)))
-if (!hub) displayDay(0)
+displayDay(0)
 const events = days.flatMap((list, d) =>
   list.map(([time, name, , , minutes], i) => {
     const hour = String(Number(time.slice(0, 2)) - 3).padStart(2, '0')
@@ -60,11 +57,7 @@ const calendar = [
   '',
 ].join('\r\n')
 const calendarUrl = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar' }))
-if (el('#calendar-link')) el('#calendar-link').href = calendarUrl
-
-if (hub) {
-  if (el('#download')) el('#download').href = calendarUrl
-}
+el('#calendar-link').href = calendarUrl
 for (const detail of all('details')) {
   detail.ontoggle = () => {
     if (detail.open) {
@@ -89,6 +82,4 @@ for (const dialog of all('dialog')) {
   }
 }
 
-initAccount(openModal)
-
-start(route)
+start()

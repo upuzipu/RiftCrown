@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { homedir } from 'node:os'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { validate, rosterFields } from '../src/roster.js'
+import { validRiotId, invalidRiotId } from '../src/riot-id.js'
 import { createDraftApi } from './draft.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
@@ -16,11 +16,11 @@ function defaultFile() {
 }
 
 // The Discord access token is used once for identify. Only an opaque local
-// session cookie is issued to the browser. Account drafts live outside Vite's root.
+// session cookie is issued to the browser. Profiles live outside Vite's root.
 export function createApi({ clientId, origin, request = fetch, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
   const draft = createDraftApi(db, draftKey, clock)
-  db.exec('CREATE TABLE IF NOT EXISTS teams (owner TEXT PRIMARY KEY, roster TEXT NOT NULL)')
+  db.exec('CREATE TABLE IF NOT EXISTS player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL)')
   const states = new Map(),
     sessions = new Map()
   const clean = () => {
@@ -73,11 +73,11 @@ export function createApi({ clientId, origin, request = fetch, file, draftKey, c
       const session = sessions.get(sid)
       const callback = root + '/api/discord/callback'
       if (path === 'GET /api/me') {
-        const row = session && db.prepare('SELECT roster FROM teams WHERE owner=?').get(session.user.id)
+        const row = session && db.prepare('SELECT riot_id FROM player_profiles WHERE owner=?').get(session.user.id)
         return send(200, {
           configured,
           user: session?.user || null,
-          team: row ? JSON.parse(row.roster) : null,
+          riotId: row?.riot_id ?? null,
         })
       }
       if (path === 'GET /api/discord/login') {
@@ -144,7 +144,7 @@ export function createApi({ clientId, origin, request = fetch, file, draftKey, c
         res.setHeader('Set-Cookie', cookie('rc_session', '', 0))
         return send(200, { ok: true })
       }
-      if (path === 'PUT /api/team') {
+      if (path === 'PUT /api/profile') {
         if (!session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
         if (req.headers['content-type'] !== 'application/json') return send(415, { error: 'format' })
         let body = ''
@@ -159,16 +159,13 @@ export function createApi({ clientId, origin, request = fetch, file, draftKey, c
         } catch {
           return send(400, { error: 'format' })
         }
-        if (input.owner !== session.user.id)
+        if (sessions.get(sid) !== session) return send(401, { error: 'Сессия истекла.' })
+        if (input?.owner !== session.user.id)
           return send(409, { error: 'Аккаунт изменился. Обновите страницу.' })
-        const error = validate(input)
-        if (error) return send(422, { error })
-        const team = rosterFields(input)
-        db.prepare('INSERT OR REPLACE INTO teams(owner,roster) VALUES(?,?)').run(
-          session.user.id,
-          JSON.stringify(team),
-        )
-        return send(200, { team })
+        if (!validRiotId(input.riotId)) return send(422, { error: invalidRiotId })
+        const riotId = input.riotId.normalize()
+        db.prepare('INSERT OR REPLACE INTO player_profiles(owner,riot_id) VALUES(?,?)').run(session.user.id, riotId)
+        return send(200, { riotId })
       }
       return send(404, { error: 'not found' })
     } catch {

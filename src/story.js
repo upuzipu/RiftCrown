@@ -74,8 +74,8 @@ function flight() {
       return
     }
     // Both edges recede. Interpolate the projected widths so the foreground never zooms in.
-    const far = 1 - 0.56 * t
-    const near = 1 - 0.18 * t
+    const far = 1 - 0.61 * t
+    const near = 1 - 0.28 * t
     const angle = 52 * t
     const rad = angle * Math.PI / 180
     const depth = near / far
@@ -100,7 +100,7 @@ function flight() {
     if (!reduced) {
       grid(space, innerWidth, innerHeight)
       if (tilted === undefined) {
-        tilted = scrollY > 0
+        tilted = page.toggleAttribute('data-tilted', scrollY > 0)
         camera.progress = Number(tilted)
       }
       project()
@@ -114,7 +114,7 @@ function flight() {
       page.style.transformOrigin = '50% ' + (y + top) + 'px'
       // Even a one-pixel scroll holds the full tilt until the page returns to zero.
       if (tilted !== (y > 0)) {
-        tilted = y > 0
+        tilted = page.toggleAttribute('data-tilted', y > 0)
         gsap.to(camera, {
           progress: Number(tilted),
           duration: 0.62,
@@ -198,7 +198,7 @@ export function start() {
       draw(time)
     })
   }
-  if (document.querySelector('main section')) flight()
+  flight()
   document.fonts.ready.then(() => {
     ScrollTrigger.refresh()
     document.body.dataset.ready = 'true'

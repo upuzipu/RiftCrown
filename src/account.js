@@ -1,153 +1,118 @@
-import { labels, validate, rosterFields } from './roster.js'
+import { validRiotId, invalidRiotId } from './riot-id.js'
 
 const el = (selector) => document.querySelector(selector)
-const key = 'rift-crown-2027'
-const local = () => {
+const status = el('#login-note')
+const visitor = el('#visitor')
+const member = el('#member')
+const form = el('#riot-profile')
+const field = el('#riot-id')
+const feedback = el('#save-note')
+const save = form.querySelector('button')
+const logout = el('#logout')
+const login = el('.discord-button')
+
+const messages = {
+  expired: 'Ссылка для входа устарела. Попробуйте ещё раз.',
+  cancelled: 'Вход отменён.',
+  failed: 'Не удалось войти через Discord. Попробуйте ещё раз.',
+  setup: 'Вход через Discord пока не настроен.',
+}
+
+function guest(message, configured) {
+  member.hidden = true
+  form.hidden = true
+  field.value = ''
+  visitor.hidden = false
+  login.hidden = !configured
+  if (configured) login.href = '/api/discord/login'
+  status.textContent = message
+}
+
+async function profile() {
+  const response = await fetch('/api/me', { cache: 'no-store' })
+  if (!response.ok) throw Error()
+  return response.json()
+}
+
+async function initAccount() {
+  const result = new URLSearchParams(location.search).get('login')
+  if (result) history.replaceState(null, '', location.pathname)
+  const notice = Object.hasOwn(messages, result) ? messages[result] : ''
   try {
-    const data = JSON.parse(localStorage.getItem(key))
-    return !validate(data) ? rosterFields(data) : null
+    const { user, configured, riotId } = await profile()
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) return
+      try {
+        const latest = await profile()
+        if (latest.user?.id !== user?.id) location.reload()
+      } catch {
+        status.textContent = 'Не удалось проверить сессию. Обновите страницу.'
+      }
+    })
+    if (!user) return guest(configured ? notice : messages.setup, configured)
+    status.textContent = notice
+    el('#display-name').textContent = user.name
+    el('#username').textContent = '@' + user.username
+    field.value = riotId || ''
+    member.hidden = false
+    form.hidden = false
+    field.oninput = () => {
+      field.removeAttribute('aria-invalid')
+      feedback.textContent = ''
+    }
+    form.onsubmit = async (event) => {
+      event.preventDefault()
+      const value = field.value.trim().normalize()
+      if (!validRiotId(value)) {
+        field.setAttribute('aria-invalid', 'true')
+        feedback.textContent = invalidRiotId
+        field.focus()
+        return
+      }
+      save.disabled = field.readOnly = true
+      feedback.textContent = 'Сохраняем…'
+      try {
+        const response = await fetch('/api/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner: user.id, riotId: value }),
+        })
+        if (response.status === 401) return guest('Сессия истекла. Войдите снова.', true)
+        if (response.status === 409) return location.reload()
+        const data = await response.json()
+        if (!response.ok) {
+          feedback.textContent = data.error || 'Не удалось сохранить Riot ID.'
+          return
+        }
+        field.value = data.riotId
+        feedback.textContent = 'Riot ID сохранён.'
+      } catch {
+        feedback.textContent = 'Не удалось сохранить Riot ID. Проверьте соединение.'
+      } finally {
+        save.disabled = field.readOnly = false
+      }
+    }
+    logout.onclick = async () => {
+      logout.disabled = true
+      try {
+        if (!(await fetch('/api/logout', { method: 'POST' })).ok) throw Error()
+        location.reload()
+      } catch {
+        logout.disabled = false
+        status.textContent = 'Не удалось выйти. Попробуйте ещё раз.'
+      }
+    }
   } catch {
-    return null
+    guest('Сервер профилей недоступен. Обновите страницу позже.', false)
   }
 }
 
-export function initAccount(openModal) {
-  const form = el('#entry form'),
-    entry = el('#entry')
-  const profile = el('.profile-page')
-  const status = el('#login-note')
-  let user = null,
-    team = local()
-  const me = fetch('/api/me', { cache: 'no-store' })
-    .then(async (response) => {
-      if (!response.ok) throw Error()
-      const data = await response.json()
-      user = data.user
-      if (user) team = data.team
-      if (profile) {
-        el('#visitor').hidden = !!user
-        const result = new URLSearchParams(location.search).get('login')
-        const messages = {
-          expired: 'Ссылка для входа устарела. Попробуйте ещё раз.',
-          cancelled: 'Вход отменён.',
-          failed: 'Discord не ответил. Попробуйте ещё раз.',
-          setup: 'Вход через Discord пока не настроен.',
-        }
-        if (!data.configured) {
-          status.textContent = 'Вход через Discord пока не настроен. Можно собрать команду в этом браузере.'
-          const login = el('.discord-button')
-          login.removeAttribute('href')
-          login.setAttribute('aria-disabled', 'true')
-        } else if (result && Object.hasOwn(messages, result)) status.textContent = messages[result]
-        if (result) history.replaceState(null, '', '/account')
-        if (user) {
-          el('#member').hidden = false
-          el('#member h2').textContent = user.name
-          el('#member p').textContent = '@' + user.username
-          el('#logout').onclick = async () => {
-            try {
-              if (!(await fetch('/api/logout', { method: 'POST' })).ok) throw Error()
-              location.replace('/account')
-            } catch {
-              status.textContent = 'Не удалось выйти. Попробуйте ещё раз.'
-            }
-          }
-        }
-      }
-    })
-    .catch(() => {
-      if (profile) {
-        status.textContent = 'Сервер аккаунтов недоступен. Состав сохранится только в браузере.'
-        el('.discord-button').hidden = true
-      }
-    })
-    .then(render)
-  function render() {
-    el('#entry .hint').textContent =
-      'Черновик состава сохранится ' +
-      (user ? 'в аккаунте.' : 'только в этом браузере.') +
-      ' Организаторы его не получат. Команда не зарегистрирована.'
-    if (!profile) return
-    el('#team-name').textContent = team?.team || ''
-    const list = el('#players')
-    list.replaceChildren()
-    if (team)
-      labels.forEach((role, i) => {
-        if (!team['id' + i]) return
-        const li = document.createElement('li')
-        const title = document.createElement('span')
-        title.textContent = role.split(' (')[0]
-        li.append(title, team['id' + i])
-        list.append(li)
-      })
-    el('#draft-note').textContent = team
-      ? draftStatus()
-      : 'Для Rift Crown нужны капитан и ещё четыре игрока. Можно добавить одного запасного.'
-    el('[data-editor] span').textContent = team ? 'Изменить состав' : 'Собрать команду'
-    el('#restore').hidden = !(user && !team && local())
-  }
-  el('.roster').innerHTML = labels
-    .map(
-      (name, i) =>
-        `<label>${name}<input name="id${i}" placeholder="Имя#RU1" maxlength="22" ${i < 5 ? 'required' : ''}></label>`,
-    )
-    .join('')
-  function draftStatus() {
-    return 'Черновик сохранён ' + (user ? 'в аккаунте.' : 'в этом браузере.') +
-      ' Организаторы состав не получили. Команда не зарегистрирована.'
-  }
-  function confirmation(saved) {
-    form.hidden = saved
-    el('.success').hidden = !saved
-    el('.success h3').textContent = team?.team || ''
-    el('.success p').textContent = draftStatus()
-  }
-  for (const button of document.querySelectorAll('[data-register],#restore'))
-    button.onclick = async () => {
-      await me
-      const data = button.id === 'restore' ? local() : team
-      for (const field of form.querySelectorAll('input')) field.value = data?.[field.name] || ''
-      el('.error').textContent = ''
-      confirmation(!!team && !button.hasAttribute('data-editor'))
-      openModal(entry)
-    }
-  el('#edit').onclick = () => confirmation(false)
-  form.onsubmit = async (e) => {
-    e.preventDefault()
-    const data = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]))
-    const error = el('.error')
-    error.textContent = validate(data)
-    if (error.textContent) return
-    const save = form.querySelector('button')
-    save.disabled = true
-    try {
-      if (user) {
-        const result = await fetch('/api/team', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...data, owner: user.id }),
-        })
-        const message = await result.json()
-        if (!result.ok) {
-          error.textContent = message.error
-          return
-        }
-        team = message.team
-      } else {
-        localStorage.setItem(key, JSON.stringify(data))
-        team = data
-      }
-      render()
-      confirmation(true)
-    } catch {
-      error.textContent = user
-        ? 'Не удалось сохранить состав. Проверьте соединение.'
-        : 'В браузере отключено локальное хранилище.'
-    } finally {
-      save.disabled = false
-    }
-  }
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) location.reload()
+if (import.meta.env.MODE === 'pages') {
+  el('#visitor p').textContent = 'В серверной версии профиль связан с Discord. В нём можно указать один Riot ID для всех турниров.'
+  guest('Демоверсия на GitHub Pages. Вход и сохранение профиля недоступны.', false)
+} else {
+  initAccount()
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) location.reload()
   })
 }
