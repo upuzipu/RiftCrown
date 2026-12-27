@@ -19,7 +19,22 @@ async function discord(url, options) {
   assert.equal(url, 'https://discord.com/api/v10/users/@me')
   return Response.json({ id: owner, username: 'captain' + owner, global_name: 'Rift captain' })
 }
-const api = createApi({ clientId: '123456789012345678', request: discord, file: ':memory:' })
+let calls = 0, rateLimit = false
+async function riotRequest(url, options) {
+  calls++
+  assert.equal(options.headers['X-Riot-Token'], 'test-riot')
+  assert(url.startsWith('https://europe.api.riotgames.com/'))
+  if (rateLimit) return new Response(null, {status:429, headers:{'Retry-After':'12'}})
+  if (url.includes('/accounts/by-riot-id/')) return Response.json({puuid: url.includes('West') ? 'western' : 'east'})
+  if (url.includes('/ids?')) {
+    if (url.includes('western')) return Response.json(['EUW1_12','EUW1_12'])
+    return Response.json(Array.from({length:11}, (_,i) => 'RU_' + i))
+  }
+  return Response.json({info:{gameStartTimestamp:Date.now(),participants:[
+    {puuid:'east',win:true},{puuid:'western',win:false},{puuid:'opponent',win:true},
+  ]}})
+}
+const api = createApi({ riotKey: 'test-riot', riotRequest, clientId: '123456789012345678', request: discord, file: ':memory:' })
 const server = createServer(api.handle)
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = 'http://127.0.0.1:' + server.address().port
@@ -65,17 +80,49 @@ try {
   assert.equal((await profile(first)).riotId, input.riotId)
   const edited = { owner, riotId: 'Игрок#123' }
   assert.equal((await save(first, edited)).status, 200)
+  const version = (await profile(first)).version
+  const riotIds = [edited.riotId, 'West#EUW']
+  const change = {owner, version, avatar:'peri', riotIds}
+  assert.equal((await save(first, {...change, riotIds:['West#EUW', 'WE st#euw']})).status, 422)
+  assert.equal((await save(first, {...change, avatar:'constructor'})).status, 422)
+  assert.equal((await save(first, change)).status, 200)
+  assert.equal((await save(first, change)).status, 409)
+  assert.deepEqual((await profile(first)).riotIds, riotIds)
+  assert.equal((await profile(first)).avatar,'peri')
+  const sync = cookie => call('stats', cookie, 'POST', {owner:'101',version:version+1})
+  assert.equal((await sync('')).status, 401)
+  const batch = await sync(first)
+  assert.equal(batch.headers.get('cache-control'),'no-store')
+  assert.equal((await batch.json()).more,true)
+  const history = await (await sync(first)).json()
+  assert.equal(history.more,false)
+  assert.deepEqual(history.series.map(rows=>rows.reduce((n,r)=>n+r.games,0)), [11,1])
+  assert.deepEqual(history.series.map(rows=>rows.reduce((n,r)=>n+r.wins,0)), [11,0])
+  assert(!JSON.stringify(history).includes('opponent'))
+  const count = calls
+  await sync(first)
+  assert.equal(calls,count)
   owner = '102'
   const second = await login()
   assert.equal((await profile(second)).riotId, null)
   assert.equal((await save(second, edited)).status, 409)
   assert.equal((await profile(second)).riotId, null)
+  assert.equal((await sync(second)).status,409)
+  assert.deepEqual((await profile(second)).riotIds,[])
+  assert.equal((await profile(second)).avatar,'crown')
   await call('logout', first, 'POST')
   assert.equal((await profile(first)).user, null)
   assert.equal((await profile(first)).riotId, null)
   assert.equal((await save(first, edited)).status, 401)
   owner = '101'
-  assert.equal((await profile(await login())).riotId, edited.riotId)
+  const restored = await login()
+  assert.equal((await profile(restored)).riotId, edited.riotId)
+  assert.deepEqual((await profile(restored)).riotIds, riotIds)
+  rateLimit = true
+  assert.match((await (await sync(restored)).json()).error, /Лимит/)
+  assert.equal((await save(restored,{...change, version:version+1, riotIds:[]})).status,200)
+  assert.deepEqual((await profile(restored)).riotIds, [])
+  assert.equal((await profile(restored)).riotId,null)
   console.log('Discord PKCE, Riot ID edits, isolation and logout passed with mock provider.')
 } finally {
   server.close()

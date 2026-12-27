@@ -25,7 +25,11 @@
   font-weight: 800;
   gap: 0.55em;
 }
-.directory img {
+.directory img { display: none; }
+.directory::before {
+  content: '';
+  background: var(--swatch);
+  mask: url('./bracket.svg') center / contain no-repeat;
   width: 1.25em;
   height: 1.25em;
 }
@@ -33,7 +37,7 @@
   color: var(--ink);
 }
 .hub .directory:hover {
-  color: var(--orange);
+  color: var(--swatch);
 }
 .hub .outline {
   min-height: 44px;
@@ -77,7 +81,7 @@
   display: grid;
   grid-template-columns: 55% 45%;
   align-items: center;
-  background: var(--orange);
+  background: var(--swatch);
   color: var(--bg);
   clip-path: var(--trim);
   --accent: var(--bg);
@@ -152,7 +156,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--orange);
+  background: var(--swatch);
 }
 .print::before,
 .print::after {
@@ -256,11 +260,11 @@
   left: 1px;
   width: 9px;
   height: 9px;
-  background: var(--orange);
+  background: var(--swatch);
   transform: rotate(45deg);
 }
 .timeline time {
-  color: var(--orange);
+  color: var(--swatch);
   font: 700 clamp(18px, 1.35vw, 26px) var(--mono);
 }
 .timeline h3 {
@@ -297,7 +301,7 @@
 }
 .help button[data-state='open'] svg {
   transform: rotate(180deg);
-  color: var(--orange);
+  color: var(--swatch);
 }
 .answer {
   overflow: hidden;
@@ -311,7 +315,7 @@
 }
 .profile-heading {
   justify-content: space-between;
-  margin: 0.6vw 0 2.45vw;
+  margin: 0.3vw 0 1.9vw;
 }
 .profile-heading h1 {
   font-size: clamp(44px, 4vw, 84px);
@@ -320,7 +324,7 @@
 #login-note:not(:empty) {
   font-size: var(--small);
   margin-bottom: 1.4vw;
-  color: #ffc1a8;
+  color: var(--bright);
 }
 .player-layout {
   display: grid;
@@ -333,7 +337,7 @@
   border-radius: 0 0 8px 8px;
 }
 .portrait {
-  height: clamp(208px, 17.8vw, 360px);
+  height: clamp(208px, 16.3vw, 348px);
   clip-path: var(--trim);
 }
 .portrait::after {
@@ -341,7 +345,7 @@
 }
 #visitor,
 #member {
-  padding: clamp(24px, 2.05vw, 42px);
+  padding: clamp(22px, 1.75vw, 38px);
 }
 .profile-page h2 {
   overflow-wrap: anywhere;
@@ -367,7 +371,7 @@
   border-radius: 4px;
 }
 .discord-button:hover {
-  background: var(--orange);
+  background: var(--swatch);
   color: var(--bg);
 }
 .identity {
@@ -381,17 +385,124 @@
   margin-top: 0.36em;
 }
 .identity .label {
-  color: #ff885b;
+  color: var(--bright);
   font-weight: 680;
 }
-#riot-profile {
-  margin-top: 1.65vw;
-  padding-top: 1.5vw;
+.wardrobe, .account-head {
   border-top: 1px solid var(--line);
+  padding-top: .95em;
+  margin-top: .95em;
 }
-#riot-profile label {
-  font-weight: 740;
-  font-size: clamp(19px, 1.45vw, 32px);
+.profile-page .row-head, #sync {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5em;
+}
+.profile-page h3 {
+  font-size: clamp(17px, 1.3vw, 23px);
+  letter-spacing: -.025em;
+  margin: 0;
+}
+#theme-name, #sync-note {
+  text-align: right;
+  font-size: clamp(13px, .95vw, 17px);
+  color: var(--muted);
+}
+#avatars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(5px, .5vw, 12px);
+  margin-top: .9em;
+}
+#avatars button {
+  width: 100%;
+  background: var(--chip);
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  opacity: .76;
+}
+#avatars button[aria-pressed="true"] {
+  opacity: 1;
+  outline: 2px solid var(--chip);
+  outline-offset: 2px;
+}
+#avatars canvas {
+  width: 100%;
+  display: block;
+}
+#avatars button:hover, #avatars button:focus-visible {
+  opacity: 1;
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#accounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: .55em 0 .85em;
+}
+#accounts button, .inline-action, #riot-profile label {
+  font-size: var(--small);
+  line-height: 1.3;
+  font-weight: 680;
+}
+#accounts button {
+  min-height: 38px;
+  padding: .5em .7em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+#accounts button:is([aria-pressed="true"], :hover) {
+  color: var(--ink);
+  border-color: var(--swatch);
+}
+.inline-action {
+  color: var(--bright);
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+}
+.inline-action:hover { color: white; }
+#riot-profile { position: relative; }
+#remove-id {
+  color: var(--muted);
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 1.5em;
+}
+#remove-id:hover { color: var(--ink); }
+#id-hint { margin-top: .7em; line-height: 1.48; }
+#sync { margin-bottom: 1.3em; }
+#sync button { flex-shrink: 0; }
+#sync-note { overflow-wrap: anywhere; }
+.legend {
+  margin-top: 1.05em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6em 1.5em;
+  font-weight: 650;
+  font-size: var(--small);
+}
+.legend span { overflow-wrap: anywhere; }
+.legend i, .chart-info i {
+  display: inline-block;
+  width: .72em;
+  height: .72em;
+  background-color: var(--series);
+  margin-right: .4em;
+  border-radius: 2px;
+}
+.chart-info { max-height: 220px; overflow-y: auto; }
+@media (max-width: 520px) {
+  #avatars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  #sync { flex-wrap: wrap; }
+  #sync-note { text-align: left; }
 }
 .riot-edit {
   gap: 10px;
@@ -422,14 +533,14 @@
   border-color: #727177;
 }
 .riot-edit input[aria-invalid] {
-  border-color: var(--orange);
+  border-color: var(--swatch);
 }
 #save-note:not(:empty) {
   margin-top: 0.5em;
   color: var(--ink);
 }
 #riot-profile:has([aria-invalid]) #save-note {
-  color: #ffb79b;
+  color: var(--bright);
 }
 .next-event {
   border-block: 1px solid var(--line);
@@ -445,7 +556,7 @@
 }
 .next-event a {
   margin-top: 1em;
-  color: #ff885b;
+  color: var(--bright);
 }
 .next-event + .help {
   border: none;
@@ -466,17 +577,6 @@
   align-items: center;
   font-size: var(--small);
   color: var(--muted);
-}
-.scoreline :is(div:nth-child(2), div:nth-child(3)) dt::before {
-  content: '';
-  width: 10px;
-  height: 10px;
-  background: #ff622e;
-  margin-right: 0.55em;
-  border-radius: 2px;
-}
-.scoreline div:nth-child(3) dt::before {
-  background: #76757b;
 }
 .scoreline dd {
   margin: 0.24em 0 0;
@@ -504,8 +604,8 @@
 }
 .activity {
   border-top: 1px solid var(--line);
-  margin-top: 1.7vw;
-  padding-top: 1.5vw;
+  margin-top: 1.55vw;
+  padding-top: 1.2vw;
 }
 .activity .row-head {
   justify-content: space-between;
@@ -587,8 +687,7 @@
   }
   .program,
   .help,
-  .activity,
-  #riot-profile {
+  .activity {
     margin-top: 24px;
     padding-top: 20px;
   }

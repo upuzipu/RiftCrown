@@ -1,9 +1,11 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, LoaderCircle, RotateCcw } from 'lucide-react'
+import { Check, Plus, LoaderCircle, RotateCcw } from 'lucide-react'
 import { setupHub, PlayerInfo } from './hub.jsx'
-import { drawHelmet } from './helmet.js'
-import { validRiotId, invalidRiotId } from './riot-id.js'
+import { themes } from './themes.js'
+import { chooseTheme } from './theme.js'
+import { drawHelmet, preview } from './helmet.js'
+import { validRiotId, validateAccounts } from './riot-id.js'
 
 const el = (selector) => document.querySelector(selector)
 const status = el('#login-note')
@@ -22,7 +24,6 @@ let savedId = ''
 let timer
 
 setupHub()
-drawHelmet(el('#helmet'))
 
 // Arc UI action button states, driven by the native form for keyboard submission.
 const icon = document.createElement('span')
@@ -39,21 +40,6 @@ function saving(state = 'idle') {
   if (done) timer = setTimeout(saving, 2400)
 }
 
-function syncField(value) {
-  const next = value || ''
-  if (next === savedId || field.readOnly) return
-  const editing = field.value !== savedId && field.value !== next
-  savedId = next
-  saving()
-  if (editing) {
-    feedback.textContent = 'Riot ID изменён в другой вкладке. Ваш ввод сохранён в поле.'
-    return
-  }
-  field.value = next
-  field.removeAttribute('aria-invalid')
-  feedback.textContent = 'Riot ID обновлён в другой вкладке.'
-}
-
 const messages = {
   expired: 'Ссылка для входа устарела. Попробуйте ещё раз.',
   cancelled: 'Вход отменён.',
@@ -61,24 +47,161 @@ const messages = {
   setup: 'Вход через Discord пока не настроен.',
 }
 
+const list = el('#accounts')
+const remove = el('#remove-id')
+const add = el('#add-id')
+const avatars = el('#avatars')
+const switchModel = drawHelmet(el('#helmet'))
+let state, saveProfile, syncStats
+let editing = 0, pending = false, drawNumber = 0
+const idsOf = profile => profile.riotIds ?? (profile.riotId ? [profile.riotId] : [])
+
 function guest(message, configured) {
-  logout.hidden = true
-  member.hidden = true
-  form.hidden = true
-  field.value = ''
+  state = null
+  drawNumber++
+  list.replaceChildren()
+  logout.hidden = member.hidden = form.hidden = el('#sync').hidden = true
+  field.value = feedback.textContent = el('#sync-note').textContent = ''
+  el('#display-name').textContent = el('#username').textContent = ''
   visitor.hidden = false
   login.hidden = !configured
   if (configured) login.href = '/api/discord/login'
   status.textContent = message
+  content.render(createElement(PlayerInfo))
 }
 
-function showProfile(user, riotId, onSave) {
+async function stats(history) {
+  const number = ++drawNumber
+  if (!state?.riotIds.length || (!demo && !history)) {
+    content.render(createElement(PlayerInfo))
+    return
+  }
+  try {
+    const { Stats } = await import('./stats.jsx')
+    if (number === drawNumber) content.render(createElement(Stats, {accounts: state.riotIds, history, demo}))
+  } catch {
+    if (number === drawNumber) status.textContent = 'Не удалось загрузить статистику. Обновите страницу.'
+  }
+}
+
+function wear(id) {
+  const theme = themes[id]
+  chooseTheme(id)
+  switchModel(id)
+  el('#theme-name').textContent = [theme.name, theme.year].filter(Boolean).join(' · ')
+  for (const button of avatars.children) button.setAttribute('aria-pressed', String(button.value === id))
+}
+
+function edit(index, keepInput = false) {
+  editing = index
+  savedId = state.riotIds[index] || ''
+  if (!keepInput) {
+    field.value = savedId
+    feedback.textContent = ''
+    field.removeAttribute('aria-invalid')
+    saving()
+  }
+  remove.hidden = !savedId
+  form.querySelector('label').textContent = savedId ? 'Riot ID' : 'Новый Riot ID'
+  for (const [i, button] of [...list.children].entries()) button.setAttribute('aria-pressed', String(i === editing))
+}
+
+function update(next, index = 0, preserve = false) {
+  const ids = idsOf(next)
+  const changed = !state || JSON.stringify(ids) !== JSON.stringify(state.riotIds)
+  state = {riotIds: ids, avatar: next.avatar || 'crown', version: next.version || 0}
+  wear(state.avatar)
+  if (changed) {
+    list.replaceChildren(...ids.map((id, i) => {
+      const button = document.createElement('button')
+      button.textContent = id
+      button.onclick = () => select(i)
+      return button
+    }))
+    el('#sync').hidden = demo || !ids.length
+    el('#sync-stats').hidden = !syncStats
+    el('#sync-note').textContent = syncStats
+      ? 'Загрузить статистику всех аккаунтов за 28 недель из Riot.'
+      : 'Загрузка матчей из Riot пока не настроена.'
+    stats()
+  }
+  edit(index, preserve)
+}
+
+function select(index) {
+  if (pending) return
+  if (editing !== index && field.value !== savedId && !confirm('Отменить несохранённые изменения Riot ID?')) return
+  edit(index)
+  field.focus()
+}
+
+function syncProfile(next) {
+  if (!state || pending) return
+  const ids = idsOf(next)
+  const changed = JSON.stringify(ids) !== JSON.stringify(state.riotIds)
+  const dirty = field.value !== savedId
+  const slot = ids.indexOf(savedId)
+  // Never apply a draft to a different tag if the edited one was removed.
+  const index = slot >= 0 ? slot : dirty || !savedId ? ids.length : 0
+  update(next, index, dirty)
+  if (changed) feedback.textContent = dirty
+    ? 'Riot ID изменён в другой вкладке. Ваш ввод сохранён в поле.'
+    : 'Riot ID обновлён в другой вкладке.'
+}
+
+async function commit(next, index, message, avatarOnly = false) {
+  if (pending) return
+  pending = true
+  if (!avatarOnly) saving('pending')
+  if (avatarOnly) wear(next.avatar)
+  feedback.textContent = ''
+  try {
+    const result = await saveProfile(next)
+    if (!state) return
+    update(result, index, avatarOnly)
+    if (!avatarOnly) saving('success')
+    feedback.textContent = message
+  } catch (error) {
+    if (state) wear(state.avatar)
+    if (error.latest) {
+      pending = false
+      syncProfile(error.latest)
+    }
+    feedback.textContent = error.message
+  } finally {
+    pending = false
+    if (save.disabled) saving()
+  }
+}
+
+function showProfile(user, data) {
   el('#display-name').textContent = user.name
   el('#username').textContent = '@' + user.username
-  savedId = field.value = riotId || ''
   logout.hidden = demo
-  member.hidden = false
-  form.hidden = false
+  member.hidden = form.hidden = false
+  for (const [id, theme] of Object.entries(themes)) {
+    const button = document.createElement('button')
+    button.value = id
+    button.title = [theme.title, theme.name, theme.year].filter(Boolean).join(' · ')
+    button.setAttribute('aria-label', button.title)
+    button.style.setProperty('--chip', theme.accent || theme.color)
+    const canvas = document.createElement('canvas')
+    preview(canvas, id)
+    button.append(canvas)
+    button.onclick = () => {
+      if (state.avatar !== id) commit({...state, avatar: id}, editing, '', true)
+    }
+    avatars.append(button)
+  }
+  update(data)
+  const plus = document.createElement('span')
+  add.prepend(plus)
+  createRoot(plus).render(createElement(Plus))
+  add.onclick = () => select(state.riotIds.length)
+  remove.onclick = () => {
+    if (!savedId || pending || !confirm('Отвязать ' + savedId + ' и убрать его матчи из статистики?')) return
+    commit({...state, riotIds: state.riotIds.filter(id => id !== savedId)}, 0, 'Аккаунт отвязан.')
+  }
   field.oninput = () => {
     saving()
     field.removeAttribute('aria-invalid')
@@ -86,63 +209,55 @@ function showProfile(user, riotId, onSave) {
   }
   form.onsubmit = (event) => {
     event.preventDefault()
-    const value = field.value.trim().normalize()
-    if (!validRiotId(value)) {
+    const riotIds = [...state.riotIds]
+    riotIds[editing] = field.value.trim().normalize()
+    const error = validateAccounts(riotIds)
+    if (error) {
       field.setAttribute('aria-invalid', 'true')
-      feedback.textContent = invalidRiotId
+      feedback.textContent = error
       field.focus()
       return
     }
-    onSave(value)
+    commit({...state, riotIds}, editing, demo ? 'Riot ID сохранён в этом браузере.' : 'Riot ID сохранён.')
   }
 }
 
 function demoProfile() {
-  const key = 'rift-crown:demo:riot-id'
-  const example = 'Вега#RU1'
-  let riotId = example
+  const key = 'rift-crown:demo:profile'
+  const legacy = 'rift-crown:demo:riot-id'
+  const example = {riotIds: ['Вега#RU1', 'Vega Mid#EUW', 'Лира#RU2'], avatar: 'crown'}
+  function read() {
+    try {
+      const data = JSON.parse(localStorage.getItem(key))
+      if (data && !validateAccounts(data.riotIds) && Object.hasOwn(themes, data.avatar)) return data
+      const first = localStorage.getItem(legacy)
+      if (validRiotId(first)) return {...example, riotIds: [first]}
+    } catch { /* Missing or blocked storage leaves the examples untouched. */ }
+    return example
+  }
   status.textContent = ''
   el('.identity .label').textContent = 'Демопрофиль'
-  el('#id-hint').textContent = 'Демо работает без Discord. Изменения видны только в этом браузере.'
+  el('#id-hint').textContent = 'В личном кабинете аккаунты и статистика видны только вам. В демо теги доступны всем, кто пользуется этим браузером. Матчи вымышлены.'
   const reset = document.createElement('span')
   el('#reset-demo').prepend(reset)
   createRoot(reset).render(createElement(RotateCcw))
   el('#demo-tools').hidden = false
   el('#demo-tools a').hidden = import.meta.env.MODE === 'pages'
-  try {
-    const saved = localStorage.getItem(key)
-    if (validRiotId(saved)) riotId = saved
-  } catch {
-    feedback.textContent = 'Хранилище браузера недоступно. Показан пример.'
-  }
-
-  showProfile({ name: 'Вега', username: 'vega.demo' }, riotId, (value) => {
+  saveProfile = data => {
+    const result = {...data, version: state.version + 1}
     try {
-      localStorage.setItem(key, value)
-      savedId = field.value = value
-      saving('success')
-      feedback.textContent = 'Riot ID сохранён в этом браузере.'
+      localStorage.setItem(key, JSON.stringify(result))
+      localStorage.removeItem(legacy)
+      return result
     } catch {
-      feedback.textContent = 'Браузер заблокировал сохранение. Проверьте настройки хранилища.'
-    }
-  })
-  window.addEventListener('storage', (event) => {
-    if ((event.key === key || event.key === null) && event.storageArea === localStorage) {
-      syncField(validRiotId(event.newValue) ? event.newValue : example)
-    }
-  })
-  el('#reset-demo').onclick = () => {
-    saving()
-    field.value = example
-    field.removeAttribute('aria-invalid')
-    try {
-      localStorage.removeItem(key)
-      savedId = example
-      feedback.textContent = 'Исходный Riot ID восстановлен.'
-    } catch {
-      feedback.textContent = 'Пример восстановлен только до обновления страницы.'
+      throw Error('Браузер заблокировал сохранение. Проверьте настройки хранилища.')
     }
   }
+  showProfile({ name: 'Вега', username: 'vega.demo' }, read())
+  window.addEventListener('storage', event => {
+    if (event.key === key || !event.key) syncProfile(read())
+  })
+  el('#reset-demo').onclick = () => commit(example, 0, 'Демопрофиль восстановлен.')
 }
 
 async function profile() {
@@ -156,49 +271,98 @@ async function initAccount() {
   if (result) history.replaceState(null, '', location.pathname)
   const notice = Object.hasOwn(messages, result) ? messages[result] : ''
   try {
-    const { user, configured, riotId } = await profile()
-    document.addEventListener('visibilitychange', async () => {
-      if (document.hidden) return
+    const data = await profile()
+    const { user, configured } = data
+    const channel = 'BroadcastChannel' in window ? new BroadcastChannel('rift-crown:session') : null
+    if (channel) {
+      channel.onmessage = () => refresh()
+      if (user) channel.postMessage('refresh')
+    }
+    let check = 0
+    async function refresh() {
+      if (pending) return
+      const ticket = ++check
+      const before = state
       try {
-        const before = savedId
         const latest = await profile()
+        if (ticket !== check || state !== before) return
         if (latest.user?.id !== user?.id) return location.reload()
-        if (user && !member.hidden && savedId === before) syncField(latest.riotId)
+        if (user && state && (latest.version !== state.version || latest.version === undefined)) syncProfile(latest)
       } catch {
         status.textContent = 'Не удалось проверить сессию. Обновите страницу.'
       }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refresh()
     })
     if (!user) return guest(configured ? notice : messages.setup, configured)
     status.textContent = notice
-    showProfile(user, riotId, async (value) => {
-      saving('pending')
-      feedback.textContent = 'Сохраняем…'
+    async function request(url, method, body) {
+      let response
       try {
-        const response = await fetch('/api/profile', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ owner: user.id, riotId: value }),
+        response = await fetch(url, {
+          method, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner: user.id, ...body }),
         })
-        if (response.status === 401) return guest('Сессия истекла. Войдите снова.', true)
-        if (response.status === 409) return location.reload()
-        const data = await response.json()
-        if (!response.ok) {
-          feedback.textContent = data.error || 'Не удалось сохранить Riot ID.'
-          return
-        }
-        savedId = field.value = data.riotId
-        saving('success')
-        feedback.textContent = 'Riot ID сохранён.'
       } catch {
-        feedback.textContent = 'Не удалось сохранить Riot ID. Проверьте соединение.'
-      } finally {
-        if (save.disabled) saving()
+        throw Error('Проверьте соединение и попробуйте ещё раз.')
       }
-    })
+      if (response.status === 401) {
+        guest('Сессия истекла. Войдите снова.', true)
+        throw Error('Сессия истекла.')
+      }
+      const result = await response.json()
+      if (response.status === 409) {
+        const latest = await profile()
+        if (latest.user?.id !== user.id) return location.reload()
+        throw Object.assign(Error('Профиль обновлён в другой вкладке. Проверьте изменения.'), {latest})
+      }
+      if (!response.ok) throw Error(result.error || 'Запрос не выполнен.')
+      return result
+    }
+    saveProfile = async next => {
+      const updated = await request('/api/profile', 'PUT', {...next, riotId: next.riotIds[0] ?? null})
+      channel?.postMessage('refresh')
+      return updated
+    }
+    if (data.canSync) {
+      syncStats = async () => {
+        const button = el('#sync-stats')
+        const note = el('#sync-note')
+        const {version} = state
+        button.disabled = true
+        note.textContent = 'Загружаем историю матчей…'
+        try {
+          while (state?.version === version) {
+            const history = await request('/api/stats', 'POST', {version})
+            if (state?.version !== version || !history) break
+            await stats(history)
+            note.textContent = [
+              history.error || (history.more ? 'Загружаем матчи…' : 'Матчи всех аккаунтов за 28 недель, UTC.'),
+              history.missing.length ? 'Не найдены ' + history.missing.join(', ') : '',
+              history.skipped ? 'Часть игр недоступна.' : '',
+            ].filter(Boolean).join(' ')
+            if (!history.more || history.error) break
+            await new Promise(resolve => setTimeout(resolve, 1200))
+          }
+        } catch (error) {
+          if (error.latest) syncProfile(error.latest)
+          if (state?.version === version) note.textContent = error.message
+        } finally {
+          if (state && state.version !== version) note.textContent = 'Профиль обновлён. Загрузите матчи ещё раз.'
+          button.disabled = false
+          button.textContent = 'Обновить матчи'
+        }
+      }
+      el('#sync-stats').onclick = syncStats
+    }
+    showProfile(user, data)
     logout.onclick = async () => {
       logout.disabled = true
       try {
-        if (!(await fetch('/api/logout', { method: 'POST' })).ok) throw Error()
+        await request('/api/logout', 'POST', {})
+        channel?.postMessage('refresh')
+        chooseTheme('crown')
         location.reload()
       } catch {
         logout.disabled = false
@@ -210,15 +374,8 @@ async function initAccount() {
   }
 }
 
-if (demo) {
-  demoProfile()
-  import('./stats.jsx').then(({ Stats }) => content.render(createElement(Stats))).catch(() => {
-    el('#player-content').textContent = 'Не удалось загрузить пример статистики. Обновите страницу.'
-  })
-} else {
-  initAccount()
-  content.render(createElement(PlayerInfo))
-}
-window.addEventListener('pageshow', (event) => {
+if (demo) demoProfile()
+else initAccount()
+window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload()
 })

@@ -17,7 +17,10 @@ function displayDay(index, animate) {
         `<div><time>${time}</time><h3>${name}</h3><span>${teams}</span><strong>${mode}</strong></div>`,
     )
     .join('')
-  if (animate && !reduced) gsap.from('#events div', { opacity: 0, x: 20, duration: 0.35, stagger: 0.04 })
+  if (animate && !reduced) {
+    ScrollTrigger.refresh()
+    gsap.from('#events div', { opacity: 0, x: 20, duration: 0.35, stagger: 0.04 })
+  }
 }
 buttons.forEach((btn, i) => (btn.onclick = () => displayDay(i, true)))
 displayDay(0)
@@ -49,7 +52,7 @@ for (const detail of all('details')) {
   detail.ontoggle = () => {
     if (detail.open) {
       for (const other of all('details')) if (other !== detail) other.open = false
-      if (!reduced) gsap.from(detail.querySelector('p'), { opacity: 0, y: -4, duration: 0.35 })
+      if (!reduced) gsap.from(detail.querySelector('p'), { opacity: 0, duration: 0.35 })
     }
     ScrollTrigger.refresh()
   }

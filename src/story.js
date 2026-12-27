@@ -1,3 +1,5 @@
+import { currentTheme } from './theme.js'
+import { themes, mix } from './themes.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
@@ -10,13 +12,16 @@ export const reduced = params.has('reducedMotion') || matchMedia('(prefers-reduc
 
 // A fixed reference grid is exposed along both sides of the moving document.
 function grid(canvas, w, h) {
-  if (canvas.width === w && canvas.height === h) return
+  const id = currentTheme()
+  if (canvas.width === w && canvas.height === h && canvas.dataset.theme === id) return
+  canvas.dataset.theme = id
+  const tone = themes[id].color
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#0b0b0d'
   ctx.fillRect(0, 0, w, h)
-  ctx.strokeStyle = '#42251c'
+  ctx.strokeStyle = mix('#0b0b0d', tone, 0.26)
   ctx.lineWidth = 0.8
   ctx.beginPath()
   for (let i = -42; i <= 42; i++) {
@@ -38,13 +43,13 @@ function grid(canvas, w, h) {
     for (let i = 0; i < 2; i++) {
       const x = w * (0.092 - 0.033 * i),
         y = h * (0.47 + 0.18 * i)
-      ctx.strokeStyle = '#954022'
+      ctx.strokeStyle = mix('#0b0b0d', tone, 0.68)
       ctx.beginPath()
       for (let j = 0; j < 7; j++) {
         ctx.ellipse(x, y, 45, 11, (i * 2 - 4) * 0.26 + j * 0.12, 0, Math.PI * 2)
       }
       ctx.stroke()
-      ctx.fillStyle = '#ff9a62'
+      ctx.fillStyle = mix(tone, '#ffffff', 0.4)
       ctx.fillRect(x - 5, y - 0.5, 10, 1)
       ctx.fillRect(x - 0.5, y - 5, 1, 10)
     }
@@ -59,14 +64,48 @@ function flight() {
   const links = [...header.querySelectorAll('nav a')]
   const briefing = document.querySelector('.briefing')
   const notes = [...briefing.children]
-  const hero = page.querySelector('#home .wrap')
+  window.addEventListener('themechange', () => grid(space, innerWidth, innerHeight))
   const rounds = [...page.querySelectorAll('.rounds li')]
   page.toggleAttribute('data-flat', reduced)
-  let top, height, sections, roundStart, view, tilted
+  let top, height, sections, roundStart, view, tilted, type
+  const farWidth = 0.32, nearWidth = 0.84
+  // Measure on resize/content changes only. The inverse local projection keeps stems
+  // upright without flattening the actual section, its edges or the artwork.
+  function measureType() {
+    const selector = `#home .wrap > *, .wrap h2, .wrap .lead, .rounds h3, .rounds p,
+      #calendar-link, .days > *, #events > div > *, .pot, .payouts > div > *,
+      summary, details p, .prize-copy .cta, .join-copy .cta, .questions .rules-link`
+    return [...page.querySelectorAll(selector)].map(node => {
+      let x = node.offsetWidth / 2 - page.offsetWidth / 2
+      let y = node.offsetHeight / 2
+      for (let parent = node; parent && parent !== page; parent = parent.offsetParent) {
+        x += parent.offsetLeft
+        y += parent.offsetTop
+      }
+      // The label in a full-width FAQ summary sits at its leading edge.
+      if (node.tagName === 'SUMMARY') x -= node.offsetWidth * .28
+      return {node, x, y}
+    })
+  }
+  function liftText(scroll) {
+    const slope = (1 - farWidth / nearWidth) / view
+    for (const {node, x, y} of type) {
+      const offset = y - scroll - top
+      if (offset < -view * .3 || offset > view * 1.3) continue
+      if (!camera.progress) {
+        node.style.removeProperty('transform')
+        continue
+      }
+      const depth = 1 - slope * offset
+      const stretch = gsap.utils.clamp(.74, node.tagName === 'H1' ? 1.13 : 1.34, 1.1 * nearWidth * view / height * depth)
+      const shear = gsap.utils.clamp(-.38, .38, -x * slope * stretch / depth)
+      node.style.transform = `matrix(1, 0, ${shear * camera.progress}, ${1 + (stretch - 1) * camera.progress}, 0, 0)`
+    }
+  }
   const camera = { progress: 0 }
   function project() {
     const t = camera.progress
-    hero.style.setProperty('--tilt', t)
+    liftText(scrollY)
     briefing.style.opacity = gsap.utils.clamp(0, 1, (t - 0.72) / 0.28)
     if (!t) {
       page.style.transform = 'none'
@@ -74,9 +113,9 @@ function flight() {
       return
     }
     // Both edges recede. Interpolate the projected widths so the foreground never zooms in.
-    const far = 1 - 0.61 * t
-    const near = 1 - 0.28 * t
-    const angle = 52 * t
+    const far = 1 - t + farWidth * t
+    const near = 1 - t + nearWidth * t
+    const angle = 68 * t
     const rad = angle * Math.PI / 180
     const depth = near / far
     const focal = height * Math.tan(rad) / (depth - 1)
@@ -85,7 +124,7 @@ function flight() {
     const left = [], right = []
     for (let i = 0; i <= 24; i++) {
       const u = i / 24
-      const edge = 50 * (1 - far - (near - far) * u) + 2.6 * t * Math.sin(Math.PI * u)
+      const edge = 50 * (1 - far - (near - far) * u) + 1.15 * t * Math.sin(Math.PI * u)
       const row = ' ' + (top + height * u) + 'px'
       left.push(edge + '%' + row)
       right.unshift(100 - edge + '%' + row)
@@ -98,6 +137,7 @@ function flight() {
     view = height - parseFloat(getComputedStyle(page).marginBottom)
     sections = [...page.querySelectorAll('section')].map((section) => [section.id, section.offsetTop])
     if (!reduced) {
+      type = measureType()
       grid(space, innerWidth, innerHeight)
       if (tilted === undefined) {
         tilted = page.toggleAttribute('data-tilted', scrollY > 0)
@@ -123,6 +163,7 @@ function flight() {
           onUpdate: project,
         })
       }
+      liftText(y)
       const progress = (y + top + view * 0.28 - roundStart) / (view * 0.32)
       rounds.forEach((round, index) => {
         const t = gsap.utils.clamp(0, 1, (progress - index * 0.16) / 0.68)

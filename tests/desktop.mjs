@@ -83,9 +83,9 @@ try {
     return frames
   })
   const projection = motion.at(-1).transform
-  assert.match(projection, /rotateX\(52deg\)/)
+  assert.match(projection, /rotateX\(68deg\)/)
   assert.notEqual(await titleShadow(), 'none')
-  assert.match(projection, /scale\(0\.39,/)
+  assert.match(projection, /scale\(0\.32,/)
   assert(new Set(motion.map((frame) => frame.transform)).size > 5, 'The first scroll must gradually tilt the page')
   assert(motion.slice(-8).every((frame) => frame.transform === projection))
   assert(Math.abs(motion.at(-1).y - 144) < 2)

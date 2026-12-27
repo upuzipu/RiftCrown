@@ -1,3 +1,4 @@
+import { themes, themeKey } from './src/themes.js'
 import { defineConfig, loadEnv } from 'vite'
 import { createApi } from './server/api.js'
 import { copyFile, mkdir } from 'node:fs/promises'
@@ -5,10 +6,10 @@ import { join } from 'node:path'
 
 export default defineConfig(({ mode }) => {
   const pages = mode === 'pages'
-  const env = loadEnv(mode, process.cwd(), ['DISCORD_CLIENT_ID', 'RIFT_ORIGIN', 'RIFT_DRAFT_KEY'])
+  const env = loadEnv(mode, process.cwd(), ['DISCORD_CLIENT_ID', 'RIFT_ORIGIN', 'RIFT_DRAFT_KEY', 'RIOT_API_KEY'])
   function attach(server) {
     if (!pages) {
-      const api = createApi({ clientId: env.DISCORD_CLIENT_ID, origin: env.RIFT_ORIGIN, draftKey: env.RIFT_DRAFT_KEY })
+      const api = createApi({ clientId: env.DISCORD_CLIENT_ID, origin: env.RIFT_ORIGIN, draftKey: env.RIFT_DRAFT_KEY, riotKey: env.RIOT_API_KEY })
       server.middlewares.use(api.handle)
       server.httpServer?.once('close', api.close)
     }
@@ -40,6 +41,19 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [{
       name: 'tournament-pages',
+      // Restore only the public colour before the first paint, including on static Pages.
+      transformIndexHtml() {
+        const colors = Object.fromEntries(Object.entries(themes).map(([id,t]) => [id, t.accent || t.color]))
+        return [{ tag: 'script', injectTo: 'head-prepend', children: `
+          try {
+            const id = localStorage.getItem('${themeKey}'), colors = ${JSON.stringify(colors)}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        ` }]
+      },
       configureServer: attach,
       configurePreviewServer: attach,
       async writeBundle({ dir }) {
