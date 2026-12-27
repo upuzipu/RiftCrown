@@ -25,6 +25,8 @@ const days = [
 const buttons = all('.days button')
 function displayDay(index, animate) {
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
+  el('#brief-date').textContent = buttons[index].querySelector('span').textContent
+  el('#brief-times').textContent = days[index].slice(1).map(([time]) => time).join(' · ')
   el('#events').innerHTML = days[index]
     .map(
       ([time, name, teams, mode]) =>

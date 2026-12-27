@@ -1,8 +1,8 @@
 // Coordinates are in the trophy's local space, with the camera looking down the Z axis.
 const { sin, cos, PI } = Math
 const tau = PI * 2
-const ice = ['#2b0d08', '#63200f', '#9d3215', '#d84a16', '#f07b3f', '#ffc49e', '#fff4ea']
-const lime = ['#8e2d12', '#e65f25', '#ff9a62', '#fff0df']
+const metal = ['#100e0d', '#382922', '#73432e', '#c4683e', '#f69155', '#ffd3ad', '#fff8ed']
+const ember = ['#7b210e', '#ff5120', '#ffad63', '#fff3de']
 
 function drawObject(ctx, yaw, roll, pitch) {
   const faces = []
@@ -14,7 +14,7 @@ function drawObject(ctx, yaw, roll, pitch) {
     const scale = 1650 / (1650 - depth)
     return [(u * cos(roll) - v * sin(roll)) * scale, (v * cos(roll) + u * sin(roll)) * scale, depth]
   }
-  function face(points, color, stroke = '#cbdcff', width = 1) {
+  function face(points, color, stroke = '#ffd6b5', width = 1) {
     const pts = points.map(project)
     const depth = pts.reduce((sum, p) => sum + p[2], 0) / pts.length
     faces.push({ pts, color, stroke, width, depth })
@@ -54,14 +54,14 @@ function trophy(ctx, time) {
   function band(y, r, end, radius, light, cut = false) {
     for (let i = 0; i < n; i++) {
       const col = shine[i]
-      const tint = (delta) => ice[Math.max(0, Math.min(6, col + light + delta))]
+      const tint = (delta) => metal[Math.max(0, Math.min(6, col + light + delta))]
       const a = rim(i, r, y),
         b = rim(i + 1, r, y),
         c = rim(i + 1, radius, end),
         d = rim(i, radius, end)
       if (cut) {
-        face([a, b, d], tint(0), '#c7dcff')
-        face([b, c, d], tint(i % 2 ? -2 : 2), '#c7dcff')
+        face([a, b, d], tint(0), '#ffdbbd')
+        face([b, c, d], tint(i % 2 ? -2 : 2), '#ffdbbd')
       } else face([a, b, c, d], tint(0))
     }
   }
@@ -87,10 +87,10 @@ function trophy(ctx, time) {
         b = outer[i],
         c = inner[i],
         d = inner[i - 1]
-      face([point(a, -24), point(b, -24), point(b, 23), point(a, 23)], ice[3])
-      face([point(d, -24), point(c, -24), point(c, 23), point(d, 23)], ice[0])
-      face([point(a, 23), point(b, 23), point(c, 23)], ice[[0, 5, 4, 0, 5][i]])
-      face([point(a, 23), point(c, 23), point(d, 23)], ice[[0, 1, 6, 3, 1][i]])
+      face([point(a, -24), point(b, -24), point(b, 23), point(a, 23)], metal[3])
+      face([point(d, -24), point(c, -24), point(c, 23), point(d, 23)], metal[0])
+      face([point(a, 23), point(b, 23), point(c, 23)], metal[[0, 5, 4, 0, 5][i]])
+      face([point(a, 23), point(c, 23), point(d, 23)], metal[[0, 1, 6, 3, 1][i]])
       face([point(a, 23), point(b, 23)], null, '#fff', 3)
     }
   }
@@ -110,12 +110,12 @@ function trophy(ctx, time) {
   band(-236, 179, -230, 184, 2)
   // Inner bowl and raised flutes.
   for (let i = 0; i < n; i++) {
-    face([rim(i, 179, -236), rim(i + 1, 179, -236), [0, -198, 0]], ice[i % 2], '#7387ef')
-    face([rim(i, 179, -236), rim(i + 1, 179, -236)], null, '#f1ffff', 3)
+    face([rim(i, 179, -236), rim(i + 1, 179, -236), [0, -198, 0]], metal[i % 2], '#c06c40')
+    face([rim(i, 179, -236), rim(i + 1, 179, -236)], null, '#fff7eb', 3)
     const p = rim(i, 193, -174),
       q = rim(i, 80, 31)
-    face([p, rim(i - 0.42, 145, -85), q], ice[2], '#a3bcff')
-    face([p, rim(i + 0.42, 145, -85), q], ice[5], '#edfaff')
+    face([p, rim(i - 0.42, 145, -85), q], metal[2], '#ffbb87')
+    face([p, rim(i + 0.42, 145, -85), q], metal[5], '#fff4e2')
   }
   render()
   // The cut stone sits on the front of the bowl.
@@ -134,8 +134,8 @@ function trophy(ctx, time) {
   ]
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4
-    stone.face([mount[i], mount[j], stonePoints[j], stonePoints[i]], ice[[6, 2, 5, 1][i]])
-    stone.face([stonePoints[i], stonePoints[j], [0, -108, 221]], lime[[2, 0, 1, 3][i]], '#ffffcb')
+    stone.face([mount[i], mount[j], stonePoints[j], stonePoints[i]], metal[[6, 2, 5, 1][i]])
+    stone.face([stonePoints[i], stonePoints[j], [0, -108, 221]], ember[[2, 0, 1, 3][i]], '#fff7dc')
   }
   stone.render()
 }
@@ -143,7 +143,7 @@ function trophy(ctx, time) {
 function gem(ctx, time, size, bright) {
   const { face, render } = drawObject(ctx, time, 0.45 * cos(time), 0.3)
   const belt = (i) => [size * cos((i * tau) / 6), 0, size * sin((i * tau) / 6)]
-  const palette = bright ? lime : ice
+  const palette = bright ? ember : metal
   for (let i = 0; i < 6; i++) {
     face([belt(i), belt(i + 1), [0, -size * 1.65, 0]], palette[(i + 2) % palette.length])
     face([belt(i), belt(i + 1), [0, size * 1.65, 0]], palette[(i + 1) % palette.length])
@@ -158,13 +158,13 @@ function orbit(ctx, radius, angle, front, t) {
   ctx.beginPath()
   ctx.ellipse(0, 0, radius, radius, 0, front ? 0 : PI, front ? PI : tau)
   ctx.lineWidth = 2
-  ctx.strokeStyle = '#e2edffac'
+  ctx.strokeStyle = '#ffdbbeae'
   ctx.stroke()
   const phase = t % tau
   if (phase < PI === front) {
     ctx.translate(cos(phase) * radius, sin(phase) * radius)
     ctx.scale(1, 1 / 0.32)
-    ctx.fillStyle = '#edffaf'
+    ctx.fillStyle = '#fff1cd'
     ctx.beginPath()
     ctx.arc(0, 0, 5, 0, tau)
     ctx.fill()
@@ -177,7 +177,7 @@ function sculpt(ctx, type, t) {
     for (let i = 0; i < 42; i++) {
       ctx.beginPath()
       ctx.ellipse(0, 0, 255 - i * 2.7, 140 - i * 2, i * 0.044 + t * 0.19, 0, tau)
-      ctx.strokeStyle = i % 8 ? '#d7e2ff' : '#d7ff63'
+      ctx.strokeStyle = i % 8 ? '#ff7844' : '#ffdfba'
       ctx.lineWidth = 1.6
       ctx.stroke()
     }
@@ -199,7 +199,7 @@ function scene(ctx, type, t) {
     const x = sin(i * 166) * 348,
       y = sin(i * 777) * 324
     const radius = (i % 7 === 0 ? 6 : 1.55) * (1 + 0.3 * sin(t * 0.9 + i))
-    ctx.fillStyle = i % 3 ? '#a1beff' : '#fff'
+    ctx.fillStyle = i % 3 ? '#ffd0a5' : '#fff'
     ctx.beginPath()
     ctx.moveTo(x, y - radius * 1.6)
     ctx.lineTo(x + radius * 0.24, y - radius * 0.23)
@@ -212,7 +212,7 @@ function scene(ctx, type, t) {
     ctx.fill()
   }
   ctx.translate(0, 8 * sin(t * 0.82))
-  ctx.strokeStyle = '#c9d6ff72'
+  ctx.strokeStyle = '#fff0dc85'
   ctx.setLineDash([2, 8])
   ctx.beginPath()
   ctx.arc(0, 0, 304, 0, tau)

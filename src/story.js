@@ -14,9 +14,9 @@ function grid(canvas, w, h) {
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#080911'
+  ctx.fillStyle = '#0b0b0d'
   ctx.fillRect(0, 0, w, h)
-  ctx.strokeStyle = '#4b2118'
+  ctx.strokeStyle = '#42251c'
   ctx.lineWidth = 0.8
   ctx.beginPath()
   for (let i = -42; i <= 42; i++) {
@@ -35,10 +35,10 @@ function grid(canvas, w, h) {
       ctx.translate(w, 0)
       ctx.scale(-1, 1)
     }
-    for (let i = 0; i < 4; i++) {
-      const x = w * (0.07 + 0.043 * i),
-        y = h * (0.22 + 0.17 * i)
-      ctx.strokeStyle = '#8d4a2d'
+    for (let i = 0; i < 2; i++) {
+      const x = w * (0.092 - 0.033 * i),
+        y = h * (0.47 + 0.18 * i)
+      ctx.strokeStyle = '#954022'
       ctx.beginPath()
       for (let j = 0; j < 7; j++) {
         ctx.ellipse(x, y, 45, 11, (i * 2 - 4) * 0.26 + j * 0.12, 0, Math.PI * 2)
@@ -57,30 +57,85 @@ function flight() {
   const space = document.querySelector('#space')
   const header = document.querySelector('header')
   const links = [...header.querySelectorAll('nav a')]
-  let top, height, sections
+  const notes = [...document.querySelectorAll('.briefing > div')]
+  const rounds = [...page.querySelectorAll('.rounds li')]
+  page.toggleAttribute('data-flat', reduced)
+  let top, height, sections, roundStart, view
+  // Project one viewport of content onto the same trapezoid at every scroll position.
+  // Its lower edge spans the viewport and its upper edge is 1 / 1.9 as wide.
+  function project() {
+    const angle = 49
+    const rad = angle * Math.PI / 180
+    const depth = 1.9
+    const focal = height * Math.tan(rad) / (depth - 1)
+    page.style.transform = `perspective(${focal}px) rotateX(${angle}deg) scale(${1 / depth}, ${height / (view * depth * Math.cos(rad))})`
+    const left = [], right = []
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24
+      const edge = 50 * (1 - 1 / depth) * (1 - u) + 2.6 * Math.sin(Math.PI * u)
+      const row = ' ' + (top + height * u) + 'px'
+      left.push(edge + '%' + row)
+      right.unshift(100 - edge + '%' + row)
+    }
+    space.style.clipPath = 'polygon(0 0,100% 0,100% 100%,' + right.join(',') + ',' + left.join(',') + ',0 100%)'
+  }
   function measure() {
     top = header.offsetHeight
     height = Math.max(300, innerHeight - top)
+    view = height - parseFloat(getComputedStyle(page).marginBottom)
     sections = [...page.querySelectorAll('section')].map((section) => [section.id, section.offsetTop])
-    if (!reduced) grid(space, innerWidth, innerHeight)
+    if (!reduced) {
+      grid(space, innerWidth, innerHeight)
+      project()
+      roundStart = document.querySelector('.rounds').offsetTop + document.getElementById('about').offsetTop
+    }
+    update(scrollY)
   }
-  measure()
   let current
-  function highlight(y) {
-    const id = sections.findLast(([, start]) => start <= y + top + height * 0.3)?.[0]
+  function update(y) {
+    if (!reduced) {
+      // Only move the projection's origin. Never ease back to a second angle.
+      page.style.transformOrigin = '50% ' + (y + top) + 'px'
+      const progress = (y + top + view * 0.28 - roundStart) / (view * 0.32)
+      rounds.forEach((round, index) => {
+        const t = gsap.utils.clamp(0, 1, (progress - index * 0.16) / 0.68)
+        round.style.transform = `translateY(${-t * 18}%) scale(${1 - t * 0.26})`
+      })
+    }
+    const id = sections.findLast(([, start]) => start <= y + top + view * 0.38)?.[0]
     if (id === current) return
     current = id
+    for (const note of notes) note.hidden = reduced || note.dataset.section !== id
     for (const a of links) {
       if (a.hash === '#' + id) a.setAttribute('aria-current', 'location')
       else a.removeAttribute('aria-current')
     }
   }
-  ScrollTrigger.create({ start: 0, end: 'max', onRefresh: measure, onUpdate: () => highlight(scrollY) })
-  highlight(scrollY)
+  measure()
+  ScrollTrigger.create({ start: 0, end: 'max', onRefresh: measure, onUpdate: () => update(scrollY) })
   if (reduced) return
 
   const lenis = new Lenis({ lerp: 0.115, prevent: (node) => node.tagName === 'DIALOG' })
   lenis.on('scroll', ScrollTrigger.update)
+  // Browser focus scrolling uses the projected bounds, which can be far off screen.
+  page.addEventListener('focusin', ({ target }) => {
+    if (!target.matches(':focus-visible') || target.matches('section')) return
+    let start = 0
+    for (let node = target; node && node !== page; node = node.offsetParent) start += node.offsetTop
+    const position = start - scrollY - top
+    if (position < 12 || position + target.offsetHeight > view - 12) {
+      lenis.scrollTo(start - top - view * 0.45, { immediate: true })
+    }
+  })
+  function alignHash() {
+    const section = sections.find(([id]) => '#' + id === location.hash)
+    if (section) lenis.scrollTo(Math.max(0, section[1] - top), { immediate: true })
+  }
+  window.addEventListener('hashchange', alignHash)
+  if (location.hash) {
+    // Native fragment placement runs before the fonts and perspective are ready.
+    document.fonts.ready.then(() => requestAnimationFrame(alignHash))
+  }
   for (const link of document.querySelectorAll('a[href^="#"]')) {
     link.addEventListener('click', (event) => {
       const target = document.getElementById(link.hash.slice(1))
@@ -102,55 +157,7 @@ function flight() {
       })
     })
   }
-  let last = scrollY,
-    amount = location.hash ? 0 : 0.0015
-  function project(y) {
-    if (!amount) {
-      page.style.transform = ''
-      page.style.transformOrigin = ''
-      space.style.clipPath = ''
-      return
-    }
-    // Project the whole document from one vanishing point. Pull the pivot
-    // towards the top on the first screen, where no earlier content exists.
-    const pivot = Math.min(height * 0.5, y * 0.46)
-    const angle = amount * 49
-    const focal = height * 1.52
-    const scale = 1 - amount * 0.32
-    page.style.transformOrigin = '50% ' + (y + top + pivot) + 'px'
-    page.style.transform = 'perspective(' + focal + 'px) rotateX(' + angle + 'deg) scaleX(' + scale + ')'
-
-    // Keep the grid outside the text margins. A shallow bow in each edge
-    // gives the impression of a continuous curved surface as it recedes.
-    const slope = Math.tan((angle * Math.PI) / 180) / focal
-    const sides = [[], []]
-    for (let i = 0; i <= 12; i++) {
-      const u = i / 12
-      const edge =
-        50 * (1 - scale * (1 + (height * u - pivot) * slope)) + amount * 2.9 * Math.sin(Math.PI * u)
-      const row = ' ' + (top + height * u) + 'px'
-      sides[0].push(edge + '%' + row)
-      sides[1].unshift(100 - edge + '%' + row)
-    }
-    space.style.clipPath =
-      'polygon(0 0,100% 0,100% 100%,' + sides[1].join(',') + ',' + sides[0].join(',') + ',0 100%)'
-  }
-
-  // Prime the layers with a subpixel tilt. Leave deep links flat for native anchor placement.
-  project(last)
-  gsap.ticker.add((seconds, delta) => {
-    lenis.raf(seconds * 1000)
-    const y = scrollY
-    const dy = Math.abs(y - last)
-    last = y
-    if (!dy && !amount) return
-    const step = Math.max(1, Math.min(delta, 40))
-    const speed = Math.min(1, dy / (step * 0.82))
-    const target = document.querySelector('dialog[open]') ? 0 : (dy ? speed : 0.46)
-    amount += (target - amount) * (1 - Math.exp(-step / (target > amount ? 110 : 152)))
-    if (amount < 0.001 && !dy && document.querySelector('dialog[open]')) amount = 0
-    project(y)
-  })
+  gsap.ticker.add((seconds) => lenis.raf(seconds * 1000))
 }
 
 export function start() {
