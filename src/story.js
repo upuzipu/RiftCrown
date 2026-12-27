@@ -57,22 +57,35 @@ function flight() {
   const space = document.querySelector('#space')
   const header = document.querySelector('header')
   const links = [...header.querySelectorAll('nav a')]
-  const notes = [...document.querySelectorAll('.briefing > div')]
+  const briefing = document.querySelector('.briefing')
+  const notes = [...briefing.children]
+  const hero = page.querySelector('#home .wrap')
   const rounds = [...page.querySelectorAll('.rounds li')]
   page.toggleAttribute('data-flat', reduced)
-  let top, height, sections, roundStart, view
-  // Project one viewport of content onto the same trapezoid at every scroll position.
-  // Its lower edge spans the viewport and its upper edge is 1 / 1.9 as wide.
+  let top, height, sections, roundStart, view, tilted
+  const camera = { progress: 0 }
   function project() {
-    const angle = 49
+    const t = camera.progress
+    hero.style.setProperty('--tilt', t)
+    briefing.style.opacity = gsap.utils.clamp(0, 1, (t - 0.72) / 0.28)
+    if (!t) {
+      page.style.transform = 'none'
+      space.style.clipPath = ''
+      return
+    }
+    // Both edges recede. Interpolate the projected widths so the foreground never zooms in.
+    const far = 1 - 0.56 * t
+    const near = 1 - 0.18 * t
+    const angle = 52 * t
     const rad = angle * Math.PI / 180
-    const depth = 1.9
+    const depth = near / far
     const focal = height * Math.tan(rad) / (depth - 1)
-    page.style.transform = `perspective(${focal}px) rotateX(${angle}deg) scale(${1 / depth}, ${height / (view * depth * Math.cos(rad))})`
+    const vertical = (1 - (1 - height / view) * t) / (depth * Math.cos(rad))
+    page.style.transform = `perspective(${focal}px) rotateX(${angle}deg) scale(${far}, ${vertical})`
     const left = [], right = []
     for (let i = 0; i <= 24; i++) {
       const u = i / 24
-      const edge = 50 * (1 - 1 / depth) * (1 - u) + 2.6 * Math.sin(Math.PI * u)
+      const edge = 50 * (1 - far - (near - far) * u) + 2.6 * t * Math.sin(Math.PI * u)
       const row = ' ' + (top + height * u) + 'px'
       left.push(edge + '%' + row)
       right.unshift(100 - edge + '%' + row)
@@ -86,6 +99,10 @@ function flight() {
     sections = [...page.querySelectorAll('section')].map((section) => [section.id, section.offsetTop])
     if (!reduced) {
       grid(space, innerWidth, innerHeight)
+      if (tilted === undefined) {
+        tilted = scrollY > 0
+        camera.progress = Number(tilted)
+      }
       project()
       roundStart = document.querySelector('.rounds').offsetTop + document.getElementById('about').offsetTop
     }
@@ -94,8 +111,18 @@ function flight() {
   let current
   function update(y) {
     if (!reduced) {
-      // Only move the projection's origin. Never ease back to a second angle.
       page.style.transformOrigin = '50% ' + (y + top) + 'px'
+      // Even a one-pixel scroll holds the full tilt until the page returns to zero.
+      if (tilted !== (y > 0)) {
+        tilted = y > 0
+        gsap.to(camera, {
+          progress: Number(tilted),
+          duration: 0.62,
+          ease: 'power2.inOut',
+          overwrite: true,
+          onUpdate: project,
+        })
+      }
       const progress = (y + top + view * 0.28 - roundStart) / (view * 0.32)
       rounds.forEach((round, index) => {
         const t = gsap.utils.clamp(0, 1, (progress - index * 0.16) / 0.68)

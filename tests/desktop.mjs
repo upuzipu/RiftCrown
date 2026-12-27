@@ -16,6 +16,10 @@ page.setDefaultTimeout(7500)
 const click = (selector) => page.locator(selector).first().click()
 const settled = () => page.waitForFunction(() => !document.documentElement.classList.contains('lenis-scrolling'))
 const note = page.locator('.briefing > div:not([hidden])')
+const flat = () => page.waitForFunction(() =>
+  scrollY === 0 && getComputedStyle(document.querySelector('main')).transform === 'none' &&
+  getComputedStyle(document.querySelector('.briefing')).opacity === '0',
+)
 const jump = async (id) => {
   if (id === 'home') await click('header .brand')
   else if (id === 'join') {
@@ -28,6 +32,7 @@ const jump = async (id) => {
     return location.hash === '#' + id && Math.abs(scrollY - goal) < 2
   }, id)
   await settled()
+  if (id === 'home') await flat()
   if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
     assert.equal(await note.getAttribute('data-section'), id)
   }
@@ -47,16 +52,13 @@ try {
   )
   const canvas = page.locator('#home .art')
   assert(await canvas.evaluate((el) => !!el.getContext('2d')))
-  // Capture the visible artwork without scrollIntoView moving the tilted surface.
+  // Capture only visible artwork without triggering scrollIntoView.
   const captureArt = () => page.screenshot({ clip: { x: 810, y: 170, width: 470, height: 610 } })
   const initial = await captureArt()
   await page.waitForTimeout(300)
   assert(!initial.equals(await captureArt()))
-  assert.equal(await page.evaluate(() => scrollY), 0)
-  assert.match(await note.innerText(), /13–14 марта 2027/)
-  assert.match(await note.innerText(), /500 000 ₽/)
-  const projection = await page.locator('main').evaluate((el) => el.style.transform)
-  assert.match(projection, /rotateX\(49deg\)/)
+  await flat()
+  assert.equal(await page.locator('#home').evaluate((el) => el.getBoundingClientRect().width), 1512)
   await page.mouse.wheel(0, 144)
   await page.waitForFunction(() => scrollY > 0)
   const motion = await page.evaluate(async () => {
@@ -70,19 +72,29 @@ try {
     } while (performance.now() - start < 1450)
     return frames
   })
-  assert(motion.every((frame) => frame.transform === projection))
+  const projection = motion.at(-1).transform
+  assert.match(projection, /rotateX\(52deg\)/)
+  assert(new Set(motion.map((frame) => frame.transform)).size > 5, 'The first scroll must gradually tilt the page')
+  assert(motion.slice(-8).every((frame) => frame.transform === projection))
   assert(Math.abs(motion.at(-1).y - 144) < 2)
   assert(motion.slice(-8).every((frame) => frame.y === motion.at(-1).y && frame.top === motion.at(-1).top))
+  assert.equal(await page.locator('.briefing').evaluate((el) => getComputedStyle(el).opacity), '1')
+  assert.match(await note.innerText(), /13–14 марта 2027/)
+  assert.match(await note.innerText(), /500 000 ₽/)
+  await page.mouse.wheel(0, -143)
+  await page.waitForFunction(() => scrollY === 1)
+  await settled()
+  assert.equal(await page.locator('main').evaluate((el) => el.style.transform), projection)
   await page.mouse.wheel(0, 450)
   await page.waitForTimeout(90)
   await page.mouse.wheel(0, -700)
-  await page.waitForFunction(() => scrollY < 2)
+  await flat()
   await settled()
   await click('#home .rules-link')
   assert(await page.locator('#rules-modal').isVisible())
   await page.keyboard.press('Escape')
   assert(await page.locator('#home .rules-link').evaluate((el) => document.activeElement === el))
-  assert.equal(await page.locator('main').evaluate((el) => el.style.transform), projection)
+  await flat()
   await page.keyboard.press('Tab')
   await page.waitForFunction(() => {
     const el = document.getElementById('calendar-link')
