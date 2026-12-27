@@ -47,25 +47,25 @@ try {
       assert(frames.length > 0, 'No visible frames sampled')
       assert(frames.every((frame) => frame.text === expected && frame.hub), JSON.stringify(frames))
       assert.equal(await page.locator('main #home').count(), 0)
-      await page.screenshot({ path: `.local/route-checks/${mode}-${expected === 'Турниры' ? 'tournaments' : 'account'}.png` })
+      await page.screenshot({ path: `.local/route-checks/${mode}-${expected === 'Rift Crown' ? 'tournaments' : 'account'}.png` })
     }
     try {
       // HTML itself must contain the route even without JavaScript.
-      for (const [path, title] of [['account', 'Личный кабинет'], ['tournaments', 'Турниры']]) {
+      for (const [path, title] of [['account', 'Личный кабинет'], ['tournaments', 'Rift Crown']]) {
         const html = await (await fetch(base + path)).text()
         const main = html.match(/<main>([\s\S]*?)<\/main>/)[1]
-        assert(main.includes(`<h1>${title}</h1>`))
+        assert(main.replace(/<[^>]*>/g, '').includes(title))
         assert(!main.includes('id="home"'))
         await check(() => page.goto(base + path), title)
         await check(() => page.reload(), title)
         await check(() => page.goto(base + path + '/?check=1'), title)
       }
       await page.goto(base, { waitUntil: 'networkidle' })
-      await check(() => page.locator('header a[href="/account"]').click(), 'Личный кабинет')
-      await check(() => page.locator('header a[href="/tournaments"]').click(), 'Турниры')
+      await check(() => page.locator('header a[href="/account/"]').click(), 'Личный кабинет')
+      await check(() => page.locator('header a[href="/tournaments/"]').click(), 'Rift Crown')
       await check(() => page.goBack(), 'Личный кабинет')
-      await check(() => page.goForward(), 'Турниры')
-      await page.locator('main a[href="/#schedule"]').click()
+      await check(() => page.goForward(), 'Rift Crown')
+      await page.locator('main a[href="/tournaments/rift-crown/#schedule"]').click()
       await page.waitForFunction(
         () => Math.abs(document.getElementById('schedule').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 2,
       )
@@ -77,7 +77,7 @@ try {
       await page.route('**/api/me', async (route) => {
         await profileResponse
         await route.fulfill({ json: {
-          configured: true, user: { id: '101', name: 'Captain', username: 'captain' }, team: null,
+          configured: true, user: { id: '101', name: 'Captain', username: 'captain' }, riotId: null,
         } })
       })
       await page.goto(base + 'account', { waitUntil: 'domcontentloaded' })

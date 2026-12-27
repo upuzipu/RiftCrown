@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1512">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="Rift Crown — драфт-турнир по League of Legends. Капитаны выбирают игроков. Расписание, призы и регламент.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+  <title>Rift Crown · Драфт-турнир по League of Legends</title>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="calendar" viewBox="0 0 28 28"><path d="M3 5.5h22v19H3ZM3 11h22M8 3v5m12-5v5M7 15h3m2.5 0h3m2.5 0h3M7 20h3m2.5 0h3"/></symbol>
+    <symbol id="rules" viewBox="0 0 24 24"><path d="M6 2h13v17m-13-4V3m0-1Q3 2 3 5v2h3m0 8v4a3 3 0 0 0 3 3h9a3 3 0 0 1-3-3v-2h7v2a3 3 0 0 1-3 3h-1M9 7h7m-7 4h6"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="#home" aria-label="Rift Crown, к началу турнира"><span>Rif<span class="kern-t">t</span> Crown</span></a>
+    <nav aria-label="Разделы турнира">
+      <a href="#about">О турнире</a>
+      <a href="#schedule">Расписание</a>
+      <a href="#prizes">Призы</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="tools">
+      <a href="%BASE_URL%tournaments/">Турниры</a>
+      <a class="outline" href="%BASE_URL%account/"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+    </div>
+  </header>
+  <canvas id="space" aria-hidden="true"></canvas>
+  <aside class="briefing" aria-hidden="true">
+    <div data-section="home" hidden>
+      <p>Драфт · 5 на 5<strong>13–14 марта 2027</strong></p>
+      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+    </div>
+    <div data-section="about" hidden>
+      <p>Этапы<strong>Отборочные</strong><strong>Плей-офф</strong><strong>Гранд-финал</strong></p>
+      <p>Формат серии<strong>BO1</strong><strong>BO3</strong><strong>BO5</strong></p>
+    </div>
+    <div data-section="schedule" hidden>
+      <p>День турнира<strong id="brief-date"></strong></p>
+      <p>Начало матчей · МСК<strong id="brief-times"></strong></p>
+    </div>
+    <div data-section="prizes" hidden>
+      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+      <p>Победителю<strong>300 000 ₽</strong></p>
+    </div>
+    <div data-section="faq" hidden>
+      <p>Участие<strong>Бесплатно</strong></p>
+      <p>Подтверждение · МСК<strong>11:00–11:45</strong></p>
+    </div>
+    <div data-section="join" hidden>
+      <p>Профиль<strong>Discord</strong></p>
+      <p>Игра<strong>Riot ID</strong></p>
+    </div>
+  </aside>
+  <div class="paper">
+    <main>
+      <section id="home">
+        <canvas class="art" data-art="trophy" aria-hidden="true"></canvas>
+        <div class="wrap">
+          <p class="eyebrow"><span aria-hidden="true"></span>Драфт-турнир по League of Legends</p>
+          <h1><span>Rif<span class="kern-t">t</span></span> <span>Crown</span></h1>
+          <p class="facts"><span>13–14 марта 2027</span><span>5 на 5</span><span>500 000 ₽</span></p>
+          <div class="actions">
+            <a class="cta" href="#join"><span>Как участвовать</span></a>
+            <button class="rules-link" data-rules><svg viewBox="0 0 24 24"><use href="#rules"/></svg>Регламент</button>
+          </div>
+        </div>
+      </section>
+      <section id="about">
+        <div class="wrap">
+          <h2>Путь к короне</h2>
+          <p class="lead">Капитаны по очереди выбирают игроков из общего пула. Так формируются 32 команды по пять человек.</p>
+          <ol class="rounds">
+            <li><b>01</b><div><h3>Отборочные</h3><p>32 команды, два раунда на вылет. В каждой паре всё решает одна игра.</p></div></li>
+            <li><b>02</b><div><h3>Плей-офф</h3><p>Восемь команд. Четвертьфиналы и полуфиналы до двух побед.</p></div></li>
+            <li><b>03</b><div><h3>Гранд-финал</h3><p>Чемпионом станет команда, которая первой выиграет три игры.</p></div></li>
+          </ol>
+        </div>
+      </section>
+      <section id="schedule">
+        <div class="wrap">
+          <div class="split"><h2>Расписание игр</h2><a id="calendar-link" class="text-link" download="Rift-Crown.ics"><svg viewBox="0 0 28 28"><use href="#calendar"/></svg>В календарь</a></div>
+          <div class="days" role="group" aria-label="День турнира">
+            <button aria-pressed="true"><span>13 марта</span> <small>Суббота</small></button>
+            <button aria-pressed="false"><span>14 марта</span> <small>Воскресенье</small></button>
+            <span>Март 2027 · Московское время</span>
+          </div>
+          <div id="events" aria-live="polite"></div>
+        </div>
+      </section>
+      <section id="prizes">
+        <canvas class="art" data-art="crystal" aria-hidden="true"></canvas>
+        <div class="wrap">
+          <div class="prize-copy">
+            <h2>Призовой фонд</h2>
+            <strong class="pot">500 000 ₽</strong>
+            <div class="payouts">
+              <div><i>01</i>Первое место<strong>300 000 ₽</strong></div>
+              <div><i>02</i>Второе место<strong>150 000 ₽</strong></div>
+              <div><i>03</i>Третье место<strong>50 000 ₽</strong></div>
+            </div>
+            <a class="cta" href="#join"><span>Как участвовать</span></a>
+          </div>
+        </div>
+      </section>
+      <section id="faq">
+        <div class="wrap">
+          <div class="questions">
+            <h2>Частые<br>вопросы</h2>
+            <div class="answers">
+            <details><summary>Кто может участвовать?</summary><p>Игроки любого ранга с активным аккаунтом на сервере RU. Участие бесплатное.</p></details>
+            <details><summary>Нужна своя команда?</summary><p>Нет. На драфте капитаны по очереди выбирают игроков. Каждый игрок может выступать только за одну команду.</p></details>
+            <details><summary>Как указать Riot ID?</summary><p>Войдите в личный кабинет через Discord и укажите своё игровое имя вместе с тегом, например «Мидлейнер#RU1».</p></details>
+            <details><summary>Когда подтвердить готовность?</summary><p>13 марта с 11:00 до 11:45 по Москве капитан подтверждает готовность команды в турнирном лобби. Приглашение приходит на указанный Riot ID.</p></details>
+            <details><summary>Что делать, если пропала связь?</summary><p>Используйте команду /pause и напишите причину в общий чат матча. У каждой команды есть десять минут технической паузы на игру.</p></details>
+            <button class="rules-link" data-rules><svg viewBox="0 0 24 24"><use href="#rules"/></svg>Регламент</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="join">
+        <canvas class="art" data-art="rings" aria-hidden="true"></canvas>
+        <div class="wrap">
+          <div class="join-copy">
+            <h2>Как участвовать</h2>
+            <p class="lead">Войдите через Discord и укажите свой Riot ID. Драфт игроков ещё не открыт.</p>
+            <a class="cta" href="%BASE_URL%account/"><span>Личный кабинет</span></a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="rules-modal" aria-labelledby="rules-title">
+    <button class="close" aria-label="Закрыть">×</button>
+
+    <h2 id="rules-title">Регламент</h2>
+    <h3>Драфт игроков</h3>
+    <p>Перед матчами капитаны по очереди выбирают игроков из общего пула. В турнире 32 команды по пять человек. Игрок может выступать только за одну команду. Участие бесплатное, нужен аккаунт на сервере RU.</p>
+    <h3>Игры</h3>
+    <p>Ущелье призывателей, турнирный выбор. Сетка на вылет. В первых двух раундах играют до одной победы, в плей-офф и матче за третье место до двух. Для победы в финале нужно выиграть три игры.</p>
+    <h3>Явка и паузы</h3>
+    <p>Капитан подтверждает состав 13 марта до 11:45 МСК. Опоздание на матч более чем на 10 минут означает техническое поражение. На команду даётся 10 минут паузы в каждой игре.</p>
+    <h3>Честная игра</h3>
+    <p>Подмена игрока, читы и договорные матчи ведут к дисквалификации. Спорные эпизоды передаются судье со скриншотом до начала следующей игры.</p>
+  </dialog>
+  <script>
+    const section = document.getElementById(location.hash.slice(1))
+    if (section?.matches('main > section')) section.scrollIntoView()
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

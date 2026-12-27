@@ -7,6 +7,8 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1512, height: 945 }, locale: 'ru-RU' })
+const base = server.resolvedUrls.local[0]
+const tournament = base + 'tournaments/rift-crown/'
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 page.on('console', (message) => {
@@ -39,12 +41,17 @@ const jump = async (id) => {
   console.log('Navigation', id)
 }
 try {
-  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
+  await page.goto(base, { waitUntil: 'networkidle' })
+  assert.equal(await page.locator('.featured').count(), 1)
+  assert.equal(await page.locator('#space, .briefing, [data-register]').count(), 0)
+  await click('.featured .cta')
+  await page.waitForURL(tournament)
+  await page.waitForLoadState('networkidle')
   assert.equal(await page.locator('section').count(), 6)
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 1512)
   await page.waitForFunction(() => document.body.dataset.ready === 'true')
   assert.equal(await page.locator('img, picture, audio, video, #sound').count(), 0)
-  assert(await page.locator('header a[href="/account"]').isVisible())
+  assert(await page.locator('header a[href="/account/"]').isVisible())
   assert.equal(await page.locator('.flight-bar, #arrow, #north, #tunnel, section[inert]').count(), 0)
   assert.equal(
     await page.locator('header .brand').evaluate((el) => getComputedStyle(el, '::before').content),
@@ -59,6 +66,9 @@ try {
   assert(!initial.equals(await captureArt()))
   await flat()
   assert.equal(await page.locator('#home').evaluate((el) => el.getBoundingClientRect().width), 1512)
+  const titleShadow = () => page.locator('#home h1').evaluate((el) => getComputedStyle(el).textShadow)
+  assert.equal(await titleShadow(), 'none')
+  assert(await page.locator('#home .kern-t').evaluate((el) => parseFloat(getComputedStyle(el).marginLeft) > 0))
   await page.mouse.wheel(0, 144)
   await page.waitForFunction(() => scrollY > 0)
   const motion = await page.evaluate(async () => {
@@ -74,6 +84,8 @@ try {
   })
   const projection = motion.at(-1).transform
   assert.match(projection, /rotateX\(52deg\)/)
+  assert.notEqual(await titleShadow(), 'none')
+  assert.match(projection, /scale\(0\.39,/)
   assert(new Set(motion.map((frame) => frame.transform)).size > 5, 'The first scroll must gradually tilt the page')
   assert(motion.slice(-8).every((frame) => frame.transform === projection))
   assert(Math.abs(motion.at(-1).y - 144) < 2)
@@ -132,6 +144,19 @@ try {
   assert.equal(text.match(/BEGIN:VEVENT/g)?.length, 8)
   assert.match(text, /DTSTART:20270314T160000Z/)
   await jump('prizes')
+  const selection = await page.locator('.pot').evaluate((pot) => {
+    const range = document.createRange()
+    range.selectNodeContents(pot)
+    const selection = getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    const style = getComputedStyle(pot, '::selection')
+    return [selection.toString(), style.color, style.backgroundColor, style.textShadow]
+  })
+  assert.equal(selection[0], '500 000 ₽')
+  assert.notEqual(selection[1], selection[2])
+  assert.equal(selection[3], 'none')
+  await page.evaluate(() => getSelection().removeAllRanges())
   const crown = page.locator('#prizes .art')
   assert(
     await crown.evaluate(
@@ -148,27 +173,10 @@ try {
   await click('details:nth-of-type(2) summary')
   assert.equal(await page.locator('details[open]').count(), 1)
   await jump('join')
-  await click('#register')
-  await page.fill('input[name="team"]', 'Rift Five')
-  for (let i = 0; i < 5; i++) await page.fill('input[name="id' + i + '"]', 'Player' + (i % 4) + '#RU1')
-  await click('form button')
-  assert.match(await page.locator('.error').innerText(), /дважды/)
-  await page.fill('input[name="id4"]', 'Player5#RU1')
-  await click('form button')
-  assert(await page.locator('.success').isVisible())
-  assert.match(
-    await page.locator('.success p').innerText(),
-    /Черновик сохранён в этом браузере.*Организаторы состав не получили.*не зарегистрирована/,
-  )
-  await page.reload({ waitUntil: 'networkidle' })
-  await settled()
-  await click('#register')
-  assert.equal(await page.locator('.success h3').innerText(), 'Rift Five')
-  await click('#edit')
-  assert.equal(await page.inputValue('input[name="id4"]'), 'Player5#RU1')
-  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('[data-register], #entry, footer').count(), 0)
+  assert.equal(await page.locator('#join .cta').getAttribute('href'), '/account/')
   await jump('home')
-  assert(await page.locator('header a[href="/account"]').isVisible())
+  assert(await page.locator('header a[href="/account/"]').isVisible())
   const frames = await page.evaluate(async () => {
     const times = []
     const seams = new Set()
@@ -208,32 +216,18 @@ try {
   console.log('Scroll at 1512x945', frames)
   assert.equal(frames.seams.length, 5)
   await settled()
-  await click('header a[href="/account"]')
-  await page.waitForFunction(() => document.querySelector('#team-name')?.textContent === 'Rift Five')
-  assert.equal(await page.locator('#players li').count(), 5)
-  assert.match(
-    await page.locator('#draft-note').innerText(),
-    /Черновик.*в этом браузере.*не зарегистрирована/,
-  )
-  await click('[data-editor]')
-  assert.equal(await page.inputValue('input[name="team"]'), 'Rift Five')
-  await page.keyboard.press('Escape')
-  await click('header a[href="/tournaments"]')
-  await click('.event-footer [data-rules]')
-  assert(await page.locator('#rules-modal').isVisible())
-  await page.keyboard.press('Escape')
-  await click('.featured [data-register]')
-  assert.equal(await page.innerText('.success h3'), 'Rift Five')
-  assert.match(await page.locator('.success p').innerText(), /Черновик.*в этом браузере.*не зарегистрирована/)
-  await page.keyboard.press('Escape')
-  await click('main a[href="/#schedule"]')
+  await click('header a[href="/account/"]')
+  await page.waitForSelector('#visitor:not([hidden])')
+  assert.equal(await page.locator('#riot-profile').isVisible(), false)
+  await click('header a[href="/tournaments/"]')
+  await click('main a[href="/tournaments/rift-crown/#schedule"]')
   await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 20000 })
   await settled()
   await page.waitForFunction(
     () => Math.abs(document.getElementById('schedule').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 2,
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(server.resolvedUrls.local[0], { waitUntil: 'networkidle' })
+  await page.goto(tournament, { waitUntil: 'networkidle' })
   await page.mouse.wheel(0, 260)
   await page.waitForTimeout(140)
   assert.equal(await page.locator('main').evaluate((el) => getComputedStyle(el).transform), 'none')
@@ -241,50 +235,42 @@ try {
   await jump('about')
   await jump('faq')
   assert.equal(await page.locator('#faq h2').evaluate((el) => getComputedStyle(el).opacity), '1')
-  let accountTeam = null
-  let saves = 0
+  assert.equal(await titleShadow(), 'none')
+  let riotId = null
+  let user = { id: '101', name: 'Игрок', username: 'player' }
   await page.route('**/api/me', (route) =>
-    route.fulfill({
-      json: {
-        configured: true,
-        user: { id: '101', name: 'Test captain', username: 'captain' },
-        team: accountTeam,
-      },
-    }),
+    route.fulfill({ json: { configured: true, user, riotId: user && riotId } }),
   )
-  await page.route('**/api/team', async (route) => {
-    saves++
-    const { owner, ...team } = route.request().postDataJSON()
-    assert.equal(owner, '101')
-    accountTeam = team
-    await route.fulfill({ json: { team } })
+  await page.route('**/api/profile', async (route) => {
+    const data = route.request().postDataJSON()
+    assert.equal(data.owner, '101')
+    riotId = data.riotId
+    await route.fulfill({ json: { riotId } })
   })
-  await page.goto(server.resolvedUrls.local[0] + 'account', { waitUntil: 'networkidle' })
-  assert.equal(await page.locator('#team-name').innerText(), '')
-  assert.equal(saves, 0)
-  await click('#restore')
-  assert.equal(await page.inputValue('input[name="team"]'), 'Rift Five')
-  assert.equal(saves, 0)
-  await click('form button')
-  await page.waitForFunction(() => !document.querySelector('.success').hidden)
-  assert.equal(saves, 1)
-  assert.match(
-    await page.locator('.success p').innerText(),
-    /Черновик сохранён в аккаунте.*не зарегистрирована/,
-  )
+  await page.route('**/api/logout', async (route) => {
+    user = null
+    await route.fulfill({ json: { ok: true } })
+  })
+  await page.goto(base + 'account', { waitUntil: 'networkidle' })
+  assert.equal(await page.inputValue('#riot-id'), '')
+  await page.fill('#riot-id', 'Player #RU1')
+  await click('#riot-profile button')
+  assert.equal(await page.getAttribute('#riot-id', 'aria-invalid'), 'true')
+  assert.equal(riotId, null)
+  await page.fill('#riot-id', 'Игрок#RU1')
+  await click('#riot-profile button')
+  await page.getByText('Riot ID сохранён.').waitFor()
   await page.reload({ waitUntil: 'networkidle' })
-  assert.match(
-    await page.locator('#draft-note').innerText(),
-    /Черновик сохранён в аккаунте.*не зарегистрирована/,
-  )
-  await page.goto(server.resolvedUrls.local[0] + 'tournaments', { waitUntil: 'networkidle' })
-  await click('.featured [data-register]')
-  assert.match(
-    await page.locator('.success p').innerText(),
-    /Черновик сохранён в аккаунте.*не зарегистрирована/,
-  )
+  assert.equal(await page.inputValue('#riot-id'), 'Игрок#RU1')
+  await click('#logout')
+  await page.locator('.discord-button').waitFor()
+  assert.equal(await page.inputValue('#riot-id'), '')
+  assert.equal(await page.getAttribute('.discord-button', 'href'), '/api/discord/login')
+  await page.goto(base + 'account?login=cancelled', { waitUntil: 'networkidle' })
+  assert.equal(await page.innerText('#login-note'), 'Вход отменён.')
+  assert(!page.url().includes('login='))
   assert.deepEqual(errors, [])
-  console.log('All 6 sections passed.')
+  console.log('All 6 sections, catalog and player profile passed.')
 } finally {
   await browser.close()
   await server.close()

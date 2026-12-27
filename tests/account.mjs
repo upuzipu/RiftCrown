@@ -49,32 +49,34 @@ async function login() {
   return session.split(';')[0]
 }
 try {
-  const team = {
-    owner,
-    team: 'Team Rift',
-    id0: 'Rift#001',
-    id1: 'Lake#123',
-    id2: 'Edge#123',
-    id3: 'Bolt#123',
-    id4: 'Fish#123',
-    id5: '',
-  }
-  assert.equal((await call('team', '', 'PUT', team)).status, 401)
+  const input = { owner, riotId: 'Player One#RU1' }
+  const save = (cookie, data) => call('profile', cookie, 'PUT', data)
+  assert.equal((await save('', input)).status, 401)
   const first = await login()
   assert.equal((await profile(first)).user.id, '101')
-  assert.equal((await call('team', first, 'PUT', team, 'https://other.invalid')).status, 403)
-  assert.equal((await call('team', first, 'PUT', { ...team, id3: team.id0 })).status, 422)
-  assert.equal((await call('team', first, 'PUT', team)).status, 200)
-  assert.equal((await profile(first)).team.team, team.team)
+  assert.equal((await profile(first)).riotId, null)
+  assert(!('team' in await profile(first)))
+  assert.equal((await call('team', first, 'PUT', input)).status, 404)
+  assert.equal((await call('profile', first, 'PUT', input, 'https://other.invalid')).status, 403)
+  for (const riotId of [false, 'AB#RU1', 'Игрок #RU1', 'Игрок#RU', ' #RU1', 'Игрок#123456', 'Name#TAG#TAG']) {
+    assert.equal((await save(first, { owner, riotId })).status, 422)
+  }
+  assert.equal((await save(first, input)).status, 200)
+  assert.equal((await profile(first)).riotId, input.riotId)
+  const edited = { owner, riotId: 'Игрок#123' }
+  assert.equal((await save(first, edited)).status, 200)
   owner = '102'
   const second = await login()
-  assert.equal((await profile(second)).team, null)
-  assert.equal((await call('team', second, 'PUT', team)).status, 409)
+  assert.equal((await profile(second)).riotId, null)
+  assert.equal((await save(second, edited)).status, 409)
+  assert.equal((await profile(second)).riotId, null)
   await call('logout', first, 'POST')
   assert.equal((await profile(first)).user, null)
+  assert.equal((await profile(first)).riotId, null)
+  assert.equal((await save(first, edited)).status, 401)
   owner = '101'
-  assert.equal((await profile(await login())).team.team, team.team)
-  console.log('Discord PKCE, account storage, isolation and logout passed with mock provider.')
+  assert.equal((await profile(await login())).riotId, edited.riotId)
+  console.log('Discord PKCE, Riot ID edits, isolation and logout passed with mock provider.')
 } finally {
   server.close()
   api.close()
