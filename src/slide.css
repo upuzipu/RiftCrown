@@ -1,0 +1,84 @@
+.slide {
+  position: relative;
+  flex-shrink: 0;
+  scroll-margin-top: 48px;
+  width: 246px;
+  height: 60px;
+  color: var(--bg);
+  background: var(--swatch);
+  border-radius: 30px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.slide:active {
+  cursor: grabbing;
+}
+.hub .slide:hover {
+  color: var(--bg);
+}
+.slide-label {
+  margin-left: 70px;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.slide-trail {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  overflow: hidden;
+  color: var(--swatch);
+  background: var(--bg);
+  border-radius: 24px;
+}
+.slide-trail > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+}
+.hub .slide svg {
+  width: 17px;
+  height: 24px;
+  fill: currentcolor;
+  stroke: none;
+  transition: translate 240ms;
+}
+.slide:not([data-open]):hover .slide-trail > :last-child svg {
+  translate: 3px 0;
+}
+
+/* A wave runs along the arrows while the panel is open. */
+.slide[data-open] svg {
+  animation: slide-blink 1.3s ease-in-out infinite;
+}
+.slide[data-open] span:nth-child(2) > svg {
+  animation-delay: 130ms;
+}
+.slide[data-open] span:nth-child(3) > svg {
+  animation-delay: 260ms;
+}
+.slide[data-open] span:nth-child(4) > svg {
+  animation-delay: 390ms;
+}
+.slide[data-open] span:nth-child(5) > svg {
+  animation-delay: 520ms;
+}
+@keyframes slide-blink {
+  0%,
+  60%,
+  100% {
+    opacity: 0.22;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub .slide svg {
+    animation: none;
+    transition: none;
+  }
+}
