@@ -11,6 +11,7 @@ import { AnimatedBadge, CheckButton } from './beui.jsx'
 import { Compare, Lineup } from './compare.jsx'
 import { MetalRim, useDepth } from './depth.jsx'
 import { AddLot } from './lots.jsx'
+import { Ink } from './signature.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import './bell.js'
 
@@ -89,6 +90,8 @@ function TeamCard({ item, viewer, now, onClose }) {
   const team = item && facing(item, own)
   // Our roster is on the left when we are one of the sides or may become one.
   const sides = item && (item.current || !item.opponent ? [teamById(own), team] : [team, teamById(item.opponent)])
+  // The request is signed by the captain who made the offer.
+  const signer = item && teamById(item.team).players[0].riotId.split('#')[0]
   return <dialog ref={dialog} className="team-card" aria-labelledby="team-card-title" onClose={onClose}
     onClick={event => event.target === dialog.current && dialog.current.close()}>
     {item && <div>
@@ -107,6 +110,14 @@ function TeamCard({ item, viewer, now, onClose }) {
           onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить скрим</button>}
       </div>}
       {sides[0] === sides[1] ? <Lineup team={team}/> : <Compare key={item.id} left={sides[0]} right={sides[1]}/>}
+      <div className="signed">
+        <div>
+          <h3>Заявка на скрим</h3>
+          <p>{longDay(item.slots[0])}, {timeRange(item.slots)} МСК</p>
+          <p>{teamById(item.team).name}, капитан {signer}</p>
+        </div>
+        <div className="signed-ink"><Ink strokes={item.sign ?? null} name={signer}/></div>
+      </div>
       <div className="card-foot">
         <a className="cta" href={multisearch(team)} target="_blank" rel="noreferrer">Мультипоиск OP.GG<ExternalLink/></a>
         <p>Ранги и чемпионы в демо вымышлены. OP.GG может не найти эти аккаунты.</p>

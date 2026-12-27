@@ -56,16 +56,21 @@ assert(free(cancel(state, foxes, offer.id, now)).some(item => item.id === offer.
 // The other direction: a rival accepts our own offer.
 const [first, second] = lots(initialState(), now)
 assert.deepEqual(first, { slots: hoursOf('04', 19, 20, 21), posted: false })
-const posted = postLot(postLot(initialState(), captain, first.slots, true, now), captain, second.slots, true, now)
+const sign = [[{ x: 1, y: 2, w: 3 }, { x: 4, y: 5.5, w: 2 }]]
+const posted = postLot(postLot(initialState(), captain, first.slots, true, now, sign), captain, second.slots, true, now)
 assert.deepEqual(lots(posted, now).filter(item => item.posted).map(item => item.slots), [first.slots, second.slots])
 assert.equal(free(posted).filter(item => item.own).length, 2)
-assert.deepEqual(postLot(posted, captain, second.slots, false, now).lots, [first.slots])
+assert.deepEqual(postLot(posted, captain, second.slots, false, now).lots, [{ slots: first.slots, sign }])
+assert.deepEqual(restore(JSON.parse(JSON.stringify(posted))), posted)
+assert.deepEqual(restore({ lots: [first.slots, { slots: second.slots, sign: [[{ x: 'bad' }]] }] }).lots,
+  [{ slots: first.slots, sign: null }, { slots: second.slots, sign: null }], 'older lots stay, damaged signatures are dropped')
 // A lot leaves the list when one of the players is busy again.
 const changed = toggleHours(posted, home.players[2].id, [first.slots[1]], false, now)
 assert.deepEqual(free(changed).filter(item => item.own).map(item => item.slots), [second.slots])
 assert.deepEqual(lots(changed, now).slice(0, 2).map(item => item.slots), [[first.slots[0]], [first.slots[2]]])
 const ours = free(posted, foxes).find(item => item.team === home.id && item.shared.length)
 const reply = accept(posted, foxes, ours.id, now).state
+assert.deepEqual(listing(reply, captain, now)[0].sign, sign, 'the signature stays with the accepted scrim')
 assert.deepEqual(notesFor(reply, captain).map(item => item.title), ['Противник найден', 'Скрим состоится'])
 assert(!lots(reply, now).some(item => item.slots.some(value => first.slots.includes(value))), 'booked hours are not offered again')
 
@@ -190,7 +195,7 @@ try {
   await sign.click()
   await panel.waitFor()
   assert.equal(await own.count(), 2)
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rift-crown:scrims')).lots.map(item => item.length)), [3, 3])
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rift-crown:scrims')).lots.map(item => [item.slots.length, item.sign?.length])), [[3, undefined], [3, 1]])
   await shot('lots')
   await page.keyboard.press('Escape')
   assert(await add.evaluate(element => element === document.activeElement))
@@ -208,6 +213,11 @@ try {
   await panel.waitFor()
   await slide(216, 60)
   await panel.waitFor({ state: 'detached' })
+  // The card of the lot shows the signature that the captain has drawn.
+  await own.nth(1).getByRole('button', { name: 'Северный ветер', exact: true }).click()
+  assert(await page.locator('.signed').getByRole('img', { name: 'Подпись капитана: Вега' }).locator('path').count() > 5)
+  await page.locator('.team-card').screenshot({ path: '.local/scrims/signed.png' })
+  await page.keyboard.press('Escape')
   await own.nth(1).getByRole('button', { name: /Снять лот/ }).click()
   await page.waitForFunction(() => document.querySelectorAll('.offer .text-link').length === 1)
   assert.equal(await page.getByRole('button', { name: 'Показать ещё неделю' }).count(), 0)
