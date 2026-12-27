@@ -27,7 +27,17 @@ export default defineConfig(({ mode }) => {
     publicDir: false,
     appType: 'mpa',
     base: pages ? '/RiftCrown/' : '/',
-    build: { rollupOptions: { input } },
+    build: {
+      license: { fileName: 'dependencies.txt' },
+      rolldownOptions: {
+        input,
+        onLog(level, log, handler) {
+          // All four entry points are browser documents with no server components.
+          if (log.code === 'MODULE_LEVEL_DIRECTIVE' && log.message.includes('use client')) return
+          handler(level, log)
+        },
+      },
+    },
     plugins: [{
       name: 'tournament-pages',
       configureServer: attach,
@@ -35,6 +45,7 @@ export default defineConfig(({ mode }) => {
       async writeBundle({ dir }) {
         await mkdir(join(dir, 'tournaments'), { recursive: true })
         await copyFile(join(dir, 'index.html'), join(dir, 'tournaments/index.html'))
+        await copyFile('THIRD_PARTY.txt', join(dir, 'THIRD_PARTY.txt'))
       },
     }],
     server: { port: 5174, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'] } },

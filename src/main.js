@@ -1,3 +1,4 @@
+import { days } from './schedule.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { start, reduced } from './story.js'
@@ -5,20 +6,6 @@ import { start, reduced } from './story.js'
 const el = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
 
-const days = [
-  [
-    ['11:00', 'Подтверждение участия', 'Капитаны', '45 минут', 45],
-    ['12:00', '1/16 финала', '32 команды', 'BO1', 75],
-    ['13:30', '1/8 финала', '16 команд', 'BO1', 75],
-    ['15:00', 'Четвертьфиналы', '8 команд', 'BO3', 180],
-  ],
-  [
-    ['11:00', 'Сбор команд', 'Полуфиналисты', '45 минут', 45],
-    ['12:00', 'Полуфиналы', '4 команды', 'BO3', 180],
-    ['15:30', 'Матч за третье место', '2 команды', 'BO3', 180],
-    ['19:00', 'Гранд-финал', '2 команды', 'BO5', 300],
-  ],
-]
 const buttons = all('.days button')
 function displayDay(index, animate) {
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))

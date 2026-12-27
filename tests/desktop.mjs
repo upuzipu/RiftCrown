@@ -253,6 +253,8 @@ try {
   })
   await page.goto(base + 'account', { waitUntil: 'networkidle' })
   assert.equal(await page.inputValue('#riot-id'), '')
+  assert.equal(await page.locator('.stats, .heatmap').count(), 0)
+  await page.getByText('Ближайший турнир').waitFor()
   await page.fill('#riot-id', 'Player #RU1')
   await click('#riot-profile button')
   assert.equal(await page.getAttribute('#riot-id', 'aria-invalid'), 'true')
@@ -262,6 +264,14 @@ try {
   await page.getByText('Riot ID сохранён.').waitFor()
   await page.reload({ waitUntil: 'networkidle' })
   assert.equal(await page.inputValue('#riot-id'), 'Игрок#RU1')
+  riotId = 'Другой#EUW'
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForFunction(() => document.querySelector('#riot-id').value === 'Другой#EUW')
+  await page.fill('#riot-id', 'Начатый#RU1')
+  riotId = 'Игрок#RU1'
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.getByText(/изменён в другой вкладке/).waitFor()
+  assert.equal(await page.inputValue('#riot-id'), 'Начатый#RU1')
   await click('#logout')
   await page.locator('.discord-button').waitFor()
   assert.equal(await page.inputValue('#riot-id'), '')
