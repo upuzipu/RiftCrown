@@ -8,8 +8,8 @@
   <meta name="description" content="Rift Crown – открытый онлайн-турнир по League of Legends. 32 команды, 5 на 5. Формат, расписание и регистрация.">
   <link rel="icon" href="data:,">
   <title>Личный кабинет · Rift Crown</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-DMtGY81M.js"></script>
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-em5C-FCv.css">
+  <script type="module" crossorigin src="/RiftCrown/assets/index--R8oAsuZ.js"></script>
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-BbwD3NgQ.css">
 </head>
 <body class="hub account" data-route="/account">
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -30,6 +30,32 @@
     </div>
   </header>
   <canvas id="space" aria-hidden="true"></canvas>
+  <aside class="briefing" aria-hidden="true">
+    <div data-section="home" hidden>
+      <p>Турнир 5 на 5<strong>13–14 марта 2027</strong></p>
+      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+    </div>
+    <div data-section="about" hidden>
+      <p>Этапы<strong>Отборочные</strong><strong>Плей-офф</strong><strong>Гранд-финал</strong></p>
+      <p>Формат серии<strong>BO1</strong><strong>BO3</strong><strong>BO5</strong></p>
+    </div>
+    <div data-section="schedule" hidden>
+      <p>День турнира<strong id="brief-date"></strong></p>
+      <p>Начало матчей · МСК<strong id="brief-times"></strong></p>
+    </div>
+    <div data-section="prizes" hidden>
+      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+      <p>Победителю<strong>300 000 ₽</strong></p>
+    </div>
+    <div data-section="faq" hidden>
+      <p>Участие<strong>Бесплатно</strong></p>
+      <p>Подтверждение · МСК<strong>11:00–11:45</strong></p>
+    </div>
+    <div data-section="join" hidden>
+      <p>Состав команды<strong>5 + 1 запасной</strong></p>
+      <p>Срок подачи · МСК<strong>12 марта, 23:59</strong></p>
+    </div>
+  </aside>
   <div class="paper">
     <main>
     <article class="profile-page">
@@ -82,5 +108,9 @@
     </form>
     <div class="success" role="status" hidden><h3></h3><p>Черновик сохранён в этом браузере. Организаторы состав не получили. Команда не зарегистрирована.</p><button class="text-link" id="edit">Изменить состав</button></div>
   </dialog>
+  <script>
+    const section = document.getElementById(location.hash.slice(1))
+    if (section?.matches('main > section')) section.scrollIntoView()
+  </script>
 </body>
 </html>
