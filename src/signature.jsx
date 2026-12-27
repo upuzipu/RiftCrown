@@ -1,5 +1,5 @@
 // The nib and the rewind of Bencho Signature pad (MIT), https://bencho.dev/blocks/signature
-// See THIRD_PARTY.txt. The strokes live only in this component and are never stored.
+// See THIRD_PARTY.txt.
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 
@@ -25,6 +25,24 @@ function draw(points, limit, id) {
   })
 }
 
+const label = name => 'Подпись капитана: ' + name
+
+// The strokes as a picture, or the name when the captain signed without drawing.
+export function Ink({ strokes, name, limit = Infinity }) {
+  if (!strokes) return <span className="sign-name" role="img" aria-label={label(name)}>{name}</span>
+  let left = limit
+  return <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={strokes.length ? label(name) : 'Поле для подписи пустое'}>
+    {strokes.map((points, index) => {
+      const part = draw(points, left, index)
+      left -= points.length
+      return part
+    })}
+  </svg>
+}
+// One decimal is enough for a pen and keeps the browser storage small.
+const round = value => Math.round(value * 10) / 10
+export const compact = strokes => strokes.map(points => points.map(({ x, y, w }) => ({ x: round(x), y: round(y), w: round(w) })))
+
 export function Signature({ name, typed, signed, strokes, onChange, onType }) {
   const area = useRef(null)
   const nib = useRef(null)
@@ -47,7 +65,7 @@ export function Signature({ name, typed, signed, strokes, onChange, onType }) {
   }
   function move(event) {
     const last = nib.current
-    if (!last) return
+    if (!last || total > 2000) return
     const at = place(event)
     const x = last.x + (at.x - last.x) * smooth
     const y = last.y + (at.y - last.y) * smooth
@@ -79,21 +97,13 @@ export function Signature({ name, typed, signed, strokes, onChange, onType }) {
     })
   }
 
-  let left = cut ?? Infinity
   return <div className="sign-frame">
     <div ref={area} className="sign" data-signed={signed || undefined} onPointerDown={down} onPointerMove={move}
       onPointerUp={() => { nib.current = null }} onPointerCancel={() => { nib.current = null }}>
       <div className="sign-face">
         <span className="sign-line" aria-hidden="true"/>
         {!inked && <span className="sign-hint">Распишитесь здесь</span>}
-        {typed ? <span className="sign-name">{name}</span>
-          : <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={inked ? 'Подпись' : 'Поле для подписи пустое'}>
-            {strokes.map((points, index) => {
-              const part = draw(points, left, index)
-              left -= points.length
-              return part
-            })}
-          </svg>}
+        <Ink strokes={typed ? null : strokes} name={name} limit={cut ?? Infinity}/>
       </div>
       {signed && <span className="sign-done"><Check/>Подписано</span>}
     </div>

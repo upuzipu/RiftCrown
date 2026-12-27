@@ -3,7 +3,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { home, longDay, lots, postLot, readiness, shortDay, timeRange } from './scrims.js'
 import { update } from './scrims-store.js'
-import { Signature } from './signature.jsx'
+import { Signature, compact } from './signature.jsx'
 import { SlideButton } from './slide.jsx'
 import './lots.css'
 
@@ -36,7 +36,7 @@ function Request({ slots, onSign, onClose }) {
     </dl>
     <Signature name={name(home.players[0])} typed={typed} signed={signed} strokes={strokes} onChange={setStrokes} onType={setTyped}/>
     <button type="button" className="request-sign" disabled={signed || (!typed && !strokes.length)} onClick={() => {
-      if (onSign()) setSigned(true)
+      if (onSign(typed ? null : compact(strokes))) setSigned(true)
       else onClose()
     }}>{signed ? 'Лот в поиске' : 'Подписать'}</button>
   </div>
@@ -77,10 +77,10 @@ export function AddLot({ state, viewer, now }) {
       setChosen(slots)
     }
   }
-  function sign() {
+  function sign(strokes) {
     let done
     update(value => {
-      const next = postLot(value, viewer, chosen, true, now)
+      const next = postLot(value, viewer, chosen, true, now, strokes)
       done = next !== value
       return next
     })
