@@ -1,11 +1,11 @@
+@import './theme.css';
 @import '@fontsource-variable/manrope';
 
 :root {
   color-scheme: dark;
   --bg: #0b0b0d;
   --ink: #faf8f4;
-  --orange: #ff5728;
-  --accent: var(--orange);
+  --accent: var(--swatch);
   --muted: #d0cbc8;
   --line: #ffffff42;
   --body: clamp(17px, 1.35vw, 23px);
@@ -39,7 +39,7 @@ body {
 }
 ::selection {
   color: var(--bg);
-  background-color: #ffcdad;
+  background-color: color-mix(in srgb, var(--swatch) 40%, white);
   text-shadow: none;
 }
 button,
@@ -226,7 +226,7 @@ main {
     will-change: transform;
   }
   body:not(.hub) main:not([data-flat]) {
-    --view: calc((100svh - var(--top)) * 1.84);
+    --view: calc((100svh - var(--top)) * 1.78);
 
     margin-bottom: calc(100svh - var(--top) - var(--view));
   }
@@ -240,7 +240,7 @@ section {
 }
 #home,
 #prizes {
-  background: var(--orange);
+  background: var(--swatch);
   color: var(--bg);
 
   --accent: #0b0b0d;
@@ -286,9 +286,8 @@ section {
   width: 55vw;
 }
 
-/* Compensate for the foreshortening on the far left of the page. */
-#home .wrap > * {
-  transform: skewX(calc(6deg * var(--tilt))) scaleY(calc(1 + 0.14 * var(--tilt)));
+@media (prefers-reduced-motion: no-preference) {
+  #faq h2, #join h2 { margin-left: 1.5vw; }
 }
 .eyebrow {
   font: 700 clamp(14px, 1.1vw, 20px)/1.4 var(--mono);
@@ -564,8 +563,8 @@ details p {
     transition: text-shadow 360ms ease;
   }
   :is(#home, #prizes) :is(h1, h2, .pot) {
-    --edge: #9c2c10;
-    --cast: #63190099;
+    --edge: color-mix(in srgb, var(--swatch) 53%, black);
+    --cast: rgb(0 0 0 / 42%);
   }
   [data-tilted] :is(h1, h2, .pot, .rounds h3) {
     text-shadow:

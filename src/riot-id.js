@@ -6,3 +6,9 @@ export function validRiotId(value) {
 }
 
 export const invalidRiotId = 'Введите имя из 3–16 символов и тег из 3–5 букв или цифр. Например, Игрок#RU1.'
+
+export function validateAccounts(list) {
+  if (!Array.isArray(list) || !list.every(validRiotId)) return invalidRiotId
+  const keys = list.map(id => id.normalize().replaceAll(' ', '').toLowerCase())
+  if (new Set(keys).size !== keys.length) return 'Этот Riot ID уже добавлен.'
+}

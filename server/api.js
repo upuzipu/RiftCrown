@@ -3,7 +3,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { homedir } from 'node:os'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { validRiotId, invalidRiotId } from '../src/riot-id.js'
+import { themes } from '../src/themes.js'
+import { riotHistory } from './riot.js'
+import { validateAccounts } from '../src/riot-id.js'
 import { createDraftApi } from './draft.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
@@ -17,10 +19,24 @@ function defaultFile() {
 
 // The Discord access token is used once for identify. Only an opaque local
 // session cookie is issued to the browser. Profiles live outside Vite's root.
-export function createApi({ clientId, origin, request = fetch, file, draftKey, clock } = {}) {
+export function createApi({ clientId, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
   const draft = createDraftApi(db, draftKey, clock)
   db.exec('CREATE TABLE IF NOT EXISTS player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL)')
+  // Upgrade single-tag profiles in place. The original column remains a first-tag alias.
+  const columns = db.prepare('PRAGMA table_info(player_profiles)').all()
+  for (const [name, type] of Object.entries({
+    riot_ids: 'TEXT', avatar: "TEXT NOT NULL DEFAULT 'crown'", version: 'INTEGER NOT NULL DEFAULT 0',
+  })) {
+    if (!columns.some(column => column.name === name)) db.exec('ALTER TABLE player_profiles ADD COLUMN ' + name + ' ' + type)
+  }
+  const lookup = db.prepare('SELECT * FROM player_profiles WHERE owner=?')
+  function profile(owner) {
+    const row = lookup.get(owner)
+    const riotIds = row?.riot_ids ? JSON.parse(row.riot_ids) : row?.riot_id ? [row.riot_id] : []
+    return { riotId: riotIds[0] ?? null, riotIds, avatar: row?.avatar ?? 'crown', version: row?.version ?? 0 }
+  }
+  const loadHistory = riotHistory(riotKey, riotRequest)
   const states = new Map(),
     sessions = new Map()
   const clean = () => {
@@ -73,11 +89,11 @@ export function createApi({ clientId, origin, request = fetch, file, draftKey, c
       const session = sessions.get(sid)
       const callback = root + '/api/discord/callback'
       if (path === 'GET /api/me') {
-        const row = session && db.prepare('SELECT riot_id FROM player_profiles WHERE owner=?').get(session.user.id)
         return send(200, {
           configured,
           user: session?.user || null,
-          riotId: row?.riot_id ?? null,
+          ...(session ? profile(session.user.id) : { riotId: null }),
+          canSync: !!session && !!riotKey,
         })
       }
       if (path === 'GET /api/discord/login') {
@@ -144,7 +160,7 @@ export function createApi({ clientId, origin, request = fetch, file, draftKey, c
         res.setHeader('Set-Cookie', cookie('rc_session', '', 0))
         return send(200, { ok: true })
       }
-      if (path === 'PUT /api/profile') {
+      if (path === 'PUT /api/profile' || path === 'POST /api/stats') {
         if (!session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
         if (req.headers['content-type'] !== 'application/json') return send(415, { error: 'format' })
         let body = ''
@@ -162,10 +178,39 @@ export function createApi({ clientId, origin, request = fetch, file, draftKey, c
         if (sessions.get(sid) !== session) return send(401, { error: 'Сессия истекла.' })
         if (input?.owner !== session.user.id)
           return send(409, { error: 'Аккаунт изменился. Обновите страницу.' })
-        if (!validRiotId(input.riotId)) return send(422, { error: invalidRiotId })
-        const riotId = input.riotId.normalize()
-        db.prepare('INSERT OR REPLACE INTO player_profiles(owner,riot_id) VALUES(?,?)').run(session.user.id, riotId)
-        return send(200, { riotId })
+        const owner = session.user.id
+        const current = profile(owner)
+        const legacy = path === 'PUT /api/profile' && !('riotIds' in input) && 'riotId' in input
+        const conflict = () => send(409, { error: 'Профиль обновлён в другой вкладке.' })
+        if (!legacy && input.version !== current.version) return conflict()
+        if (path === 'POST /api/stats') {
+          if (!riotKey) return send(503, { error: 'Загрузка матчей пока недоступна.' })
+          if (session.loading) return send(429, { error: 'Загрузка уже запущена в другой вкладке.' })
+          const valid = () => sessions.get(sid) === session && session.expires > Date.now() &&
+            profile(owner).version === current.version
+          session.loading = true
+          try {
+            const result = await loadHistory(session, current.riotIds, valid)
+            if (!valid()) return conflict()
+            return send(200, result)
+          } finally {
+            session.loading = false
+          }
+        }
+        const list = legacy ? [input.riotId, ...current.riotIds.slice(1)] : input.riotIds
+        const error = validateAccounts(list)
+        if (error) return send(422, {error})
+        const riotIds = list.map(id => id.normalize())
+        const avatar = legacy ? current.avatar : input.avatar ?? current.avatar
+        if (typeof avatar !== 'string' || !Object.hasOwn(themes, avatar)) return send(422, {error: 'Неизвестный аватар.'})
+        const version = current.version + 1
+        db.prepare('INSERT OR REPLACE INTO player_profiles(owner,riot_id,riot_ids,avatar,version) VALUES(?,?,?,?,?)')
+          .run(owner, riotIds[0] || '', JSON.stringify(riotIds), avatar, version)
+        for (const item of sessions.values()) {
+          if (item.user.id === owner && item.history)
+            for (const id of item.history.keys()) if (!riotIds.includes(id)) item.history.delete(id)
+        }
+        return send(200, profile(owner))
       }
       return send(404, { error: 'not found' })
     } catch {

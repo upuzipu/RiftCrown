@@ -36,7 +36,7 @@
         <div class="portrait print" aria-hidden="true"><canvas id="helmet"></canvas></div>
         <div id="visitor" hidden>
           <h2>Профиль игрока</h2>
-          <p>Войдите через Discord и сохраните свой Riot ID для всех турниров.</p>
+          <p>Войдите через Discord и добавьте свои Riot ID. Ваши аккаунты и статистика в кабинете видны только вам.</p>
           <div class="tools">
             <a class="discord-button" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L9 3l1 2h4l1-2 5 2q3 6 3 12l-5 3-2-2H8l-2 2-5-3Q1 11 4 5Z"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>
@@ -53,18 +53,37 @@
             </div>
             <p class="label">Discord</p>
           </div>
+          <div class="wardrobe">
+            <div class="row-head">
+              <h3>Аватар и тема</h3>
+              <span id="theme-name" aria-live="polite"></span>
+            </div>
+            <div id="avatars" role="group" aria-label="Выберите аватар и тему сайта"></div>
+          </div>
+          <div class="row-head account-head">
+            <h3>Аккаунты Riot</h3>
+            <button type="button" class="inline-action" id="add-id">Добавить</button>
+          </div>
+          <div id="accounts" role="group" aria-label="Аккаунт для редактирования"></div>
           <form id="riot-profile" hidden novalidate>
             <label for="riot-id">Riot ID</label>
             <div class="riot-edit">
               <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
               <button type="submit" class="cta"><span id="save-label">Сохранить</span></button>
             </div>
-            <p id="id-hint">Укажите имя и тег из League of Legends, включая знак #.</p>
+            <button type="button" id="remove-id" class="inline-action">Отвязать</button>
             <p id="save-note" role="status"></p>
           </form>
+          <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
         </div>
       </article>
-      <aside id="player-content" aria-label="Информация для игрока"></aside>
+      <aside aria-label="Информация для игрока">
+        <div id="sync" hidden>
+          <button type="button" id="sync-stats" class="inline-action">Загрузить матчи</button>
+          <p id="sync-note" role="status"></p>
+        </div>
+        <div id="player-content"></div>
+      </aside>
     </div>
   </main>
   <script type="module" src="/src/account.js"></script>

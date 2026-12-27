@@ -1,8 +1,18 @@
+import { currentTheme } from './theme.js'
+import { themes, mix } from './themes.js'
+
 // Coordinates are in the trophy's local space, with the camera looking down the Z axis.
 const { sin, cos, PI } = Math
 const tau = PI * 2
-const metal = ['#100e0d', '#382922', '#73432e', '#c4683e', '#f69155', '#ffd3ad', '#fff8ed']
-const ember = ['#7b210e', '#ff5120', '#ffad63', '#fff3de']
+let metal, ember
+function tintScene() {
+  const {color} = themes[currentTheme()]
+  const tint = n => mix(color, n < 0 ? '#0b0b10' : '#fffdf8', Math.abs(n))
+  const pearl = currentTheme() === 'cloud'
+  metal = (pearl ? [-.96,-.86,-.72,-.51,-.36,-.22,.96] : [-.96,-.8,-.56,-.19,.25,.68,.96]).map(tint)
+  ember = (pearl ? [-.84,-.46,-.2,.9] : [-.52,0,.4,.9]).map(tint)
+}
+tintScene()
 
 function drawObject(ctx, yaw, roll, pitch) {
   const faces = []
@@ -14,7 +24,7 @@ function drawObject(ctx, yaw, roll, pitch) {
     const scale = 1650 / (1650 - depth)
     return [(u * cos(roll) - v * sin(roll)) * scale, (v * cos(roll) + u * sin(roll)) * scale, depth]
   }
-  function face(points, color, stroke = '#ffd6b5', width = 1) {
+  function face(points, color, stroke = metal[5], width = 1) {
     const pts = points.map(project)
     const depth = pts.reduce((sum, p) => sum + p[2], 0) / pts.length
     faces.push({ pts, color, stroke, width, depth })
@@ -60,8 +70,8 @@ function trophy(ctx, time) {
         c = rim(i + 1, radius, end),
         d = rim(i, radius, end)
       if (cut) {
-        face([a, b, d], tint(0), '#ffdbbd')
-        face([b, c, d], tint(i % 2 ? -2 : 2), '#ffdbbd')
+        face([a, b, d], tint(0), metal[5])
+        face([b, c, d], tint(i % 2 ? -2 : 2), metal[5])
       } else face([a, b, c, d], tint(0))
     }
   }
@@ -110,12 +120,12 @@ function trophy(ctx, time) {
   band(-236, 179, -230, 184, 2)
   // Inner bowl and raised flutes.
   for (let i = 0; i < n; i++) {
-    face([rim(i, 179, -236), rim(i + 1, 179, -236), [0, -198, 0]], metal[i % 2], '#c06c40')
-    face([rim(i, 179, -236), rim(i + 1, 179, -236)], null, '#fff7eb', 3)
+    face([rim(i, 179, -236), rim(i + 1, 179, -236), [0, -198, 0]], metal[i % 2], metal[3])
+    face([rim(i, 179, -236), rim(i + 1, 179, -236)], null, metal[6], 3)
     const p = rim(i, 193, -174),
       q = rim(i, 80, 31)
-    face([p, rim(i - 0.42, 145, -85), q], metal[2], '#ffbb87')
-    face([p, rim(i + 0.42, 145, -85), q], metal[5], '#fff4e2')
+    face([p, rim(i - 0.42, 145, -85), q], metal[2], ember[2])
+    face([p, rim(i + 0.42, 145, -85), q], metal[5], metal[6])
   }
   render()
   // The cut stone sits on the front of the bowl.
@@ -135,7 +145,7 @@ function trophy(ctx, time) {
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4
     stone.face([mount[i], mount[j], stonePoints[j], stonePoints[i]], metal[[6, 2, 5, 1][i]])
-    stone.face([stonePoints[i], stonePoints[j], [0, -108, 221]], ember[[2, 0, 1, 3][i]], '#fff7dc')
+    stone.face([stonePoints[i], stonePoints[j], [0, -108, 221]], ember[[2, 0, 1, 3][i]], metal[6])
   }
   stone.render()
 }
@@ -158,13 +168,13 @@ function orbit(ctx, radius, angle, front, t) {
   ctx.beginPath()
   ctx.ellipse(0, 0, radius, radius, 0, front ? 0 : PI, front ? PI : tau)
   ctx.lineWidth = 2
-  ctx.strokeStyle = '#ffdbbeae'
+  ctx.strokeStyle = metal[5] + 'ae'
   ctx.stroke()
   const phase = t % tau
   if (phase < PI === front) {
     ctx.translate(cos(phase) * radius, sin(phase) * radius)
     ctx.scale(1, 1 / 0.32)
-    ctx.fillStyle = '#fff1cd'
+    ctx.fillStyle = metal[6]
     ctx.beginPath()
     ctx.arc(0, 0, 5, 0, tau)
     ctx.fill()
@@ -177,7 +187,7 @@ function sculpt(ctx, type, t) {
     for (let i = 0; i < 42; i++) {
       ctx.beginPath()
       ctx.ellipse(0, 0, 255 - i * 2.7, 140 - i * 2, i * 0.044 + t * 0.19, 0, tau)
-      ctx.strokeStyle = i % 8 ? '#ff7844' : '#ffdfba'
+      ctx.strokeStyle = i % 8 ? themes[currentTheme()].color : metal[5]
       ctx.lineWidth = 1.6
       ctx.stroke()
     }
@@ -199,7 +209,7 @@ function scene(ctx, type, t) {
     const x = sin(i * 166) * 348,
       y = sin(i * 777) * 324
     const radius = (i % 7 === 0 ? 6 : 1.55) * (1 + 0.3 * sin(t * 0.9 + i))
-    ctx.fillStyle = i % 3 ? '#ffd0a5' : '#fff'
+    ctx.fillStyle = i % 3 ? metal[5] : '#fff'
     ctx.beginPath()
     ctx.moveTo(x, y - radius * 1.6)
     ctx.lineTo(x + radius * 0.24, y - radius * 0.23)
@@ -212,7 +222,7 @@ function scene(ctx, type, t) {
     ctx.fill()
   }
   ctx.translate(0, 8 * sin(t * 0.82))
-  ctx.strokeStyle = '#fff0dc85'
+  ctx.strokeStyle = metal[5] + '85'
   ctx.setLineDash([2, 8])
   ctx.beginPath()
   ctx.arc(0, 0, 304, 0, tau)
@@ -238,6 +248,10 @@ function scene(ctx, type, t) {
 export function animateArt(reduced) {
   const canvases = [...document.querySelectorAll('.art')]
   const visible = new Set()
+  window.addEventListener('themechange', () => {
+    tintScene()
+    if (reduced) for (const canvas of canvases) render(canvas, 0)
+  })
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
