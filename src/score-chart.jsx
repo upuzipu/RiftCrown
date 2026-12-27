@@ -1,8 +1,9 @@
+import { motionOff, subscribeMotion } from './motion.js'
 // Bar chart parts ported from Evil Charts (MIT) to plain JSX and CSS, see THIRD_PARTY.txt.
 // https://evilcharts.com/docs/recharts/bar-chart
-import { useId, useState } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { Bar, BarChart, CartesianGrid, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 
 const duration = 500
 const stagger = 50
@@ -26,7 +27,7 @@ function Tip({ active, payload }) {
 // The oldest game is on the left. Wins are solid and losses are hatched, so colour is not the only sign.
 export function ScoreChart({ games }) {
   const id = useId().replaceAll(':', '')
-  const still = useReducedMotion()
+  const still = useSyncExternalStore(subscribeMotion, motionOff)
   const [started] = useState(() => Date.now())
   const [hovered, hover] = useState(null)
   const average = Math.round(games.reduce((sum, game) => sum + game.score, 0) / games.length)

@@ -54,6 +54,8 @@ async function checkPagesDemo(browser) {
     await legend.nth(3).waitFor()
     assert.equal(await matches(), await sum())
     assert(await matches() > before)
+    const portraits = await page.locator('#avatars canvas').evaluateAll(nodes => new Set(nodes.map(el => el.toDataURL())).size)
+    assert.equal(portraits, 7)
     await page.click('#avatars button[value="aqua"]')
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'aqua')
     page.once('dialog', dialog => dialog.accept())

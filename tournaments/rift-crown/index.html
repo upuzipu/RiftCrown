@@ -75,6 +75,11 @@
     </div>
   </aside>
   <div class="paper">
+    <script>
+      // A streamed response can paint the hero before the linked section arrives.
+      const paper = document.currentScript.parentElement
+      if (location.hash && location.hash !== '#home') paper.style.visibility = 'hidden'
+    </script>
     <main>
       <section id="home">
         <canvas class="art" data-art="trophy" aria-hidden="true"></canvas>
@@ -168,6 +173,7 @@
   <script>
     const section = document.getElementById(location.hash.slice(1))
     if (section?.matches('main > section')) section.scrollIntoView()
+    paper.style.visibility = ''
   </script>
   <script type="module" src="/src/main.js"></script>
 </body>

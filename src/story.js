@@ -52,7 +52,7 @@ function flight(initial) {
   let top, height, sections, roundStart, view, tilted, type
   const farWidth = 0.32, nearWidth = 0.84
   // Use the same silhouette for the side grid and the two annotation heads.
-  const edgeAt = u => .5 * (1 - farWidth - (nearWidth - farWidth) * u) + .0115 * Math.sin(Math.PI * u)
+  const edgeAt = u => .5 * (1 - farWidth - (nearWidth - farWidth) * u)
   const leaders = document.querySelector('.leaders')
   function connect() {
     if (reduced) return
@@ -114,10 +114,10 @@ function flight(initial) {
     const t = camera.progress
     liftText(scrollY)
     briefing.style.opacity = leaders.style.opacity = gsap.utils.clamp(0, 1, (t - .97) / .03)
-    ornaments.hidden = t === 0
+    ornaments.hidden = false
+    ornaments.toggleAttribute('data-playing', t > 0)
     if (!t) {
       page.style.transform = 'none'
-      space.style.clipPath = ''
       return
     }
     // Both edges recede. Interpolate the projected widths so the foreground never zooms in.
@@ -129,15 +129,6 @@ function flight(initial) {
     const focal = height * Math.tan(rad) / (depth - 1)
     const vertical = (1 - (1 - height / view) * t) / (depth * Math.cos(rad))
     page.style.transform = `perspective(${focal}px) rotateX(${angle}deg) scale(${far}, ${vertical})`
-    const left = [], right = []
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24
-      const edge = 100 * t * edgeAt(u)
-      const row = ' ' + (top + height * u) + 'px'
-      left.push(edge + '%' + row)
-      right.unshift(100 - edge + '%' + row)
-    }
-    space.style.clipPath = 'polygon(0 0,100% 0,100% 100%,' + right.join(',') + ',' + left.join(',') + ',0 100%)'
   }
   function measure() {
     top = header.offsetHeight
@@ -254,7 +245,6 @@ function flight(initial) {
     page.removeAttribute('data-tilted')
     page.style.transform = 'none'
     page.style.transformOrigin = ''
-    space.style.clipPath = ''
     ornaments.hidden = true
     briefing.style.opacity = leaders.style.opacity = 0
   }

@@ -200,6 +200,8 @@ nav a,
   stroke-linejoin: round;
   fill: none;
 }
+.orbits { z-index: 0; }
+.orbits:not([data-playing]) svg { animation-play-state: paused; }
 .orbits svg {
   position: absolute;
   width: clamp(66px, 5vw, 108px);
@@ -273,13 +275,12 @@ section {
   border-color: var(--bg);
 }
 #space {
-  clip-path: polygon(0 0, 100% 0, 100% 1px, 0 1px);
   transform: translateZ(0);
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 2;
+  z-index: 0;
   pointer-events: none;
 }
 .art {
@@ -304,7 +305,8 @@ section {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #faq h2, #join h2 { margin-left: 1.5vw; }
+  #faq h2 { align-self: start; margin-left: 2vw; }
+  #join h2 { margin-left: 1.5vw; }
 }
 .eyebrow {
   font: 700 clamp(14px, 1.1vw, 20px)/1.4 var(--mono);
@@ -577,24 +579,20 @@ details p {
   section :is(h1, h2, .pot, .rounds h3) {
     --edge: #908883;
     --cast: #000c;
-
-
   }
   :is(#home, #prizes) :is(h1, h2, .pot) {
     --edge: color-mix(in srgb, var(--swatch) 53%, black);
     --cast: rgb(0 0 0 / 42%);
   }
-  [data-tilted] :is(h1, h2, .pot, .rounds h3) {
+  main:not([data-flat]) :is(h2, .pot, .rounds h3),
+  [data-tilted] h1 {
     text-shadow:
       0 0.012em var(--edge),
       0 0.024em var(--edge),
       0 0.036em var(--edge),
       0 0.048em var(--edge),
       0 0.06em var(--edge),
-      0 0.11em 0.09em var(--cast);
-  }
-  [data-tilted] :is(.facts, .lead, .rounds p, #events h3, .payouts strong, summary) {
-    text-shadow: 0 0.085em 0.12em #0005;
+      0 0.095em 0 var(--cast);
   }
   section {
     font-size: clamp(21px, 1.8vw, 36px);
@@ -726,6 +724,8 @@ input:focus {
 @media (max-width: 440px) {
   .hub header .tools { gap: 7px; }
   .hub header .outline { padding-inline: 8px; }
+  .hub header .tools .outline { font-size: 0; width: 44px; height: 44px; justify-content: center; }
+  .hub header .tools .outline svg { display: block; width: 21px; height: 21px; }
   .hub header .directory { font-size: 16px; }
 }
 :root[data-static] *, :root[data-static] *::before, :root[data-static] *::after {
