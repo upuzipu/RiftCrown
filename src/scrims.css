@@ -313,19 +313,24 @@
   margin-top: 8px;
 }
 .offers {
+  scroll-margin-top: calc(var(--top) + 24px);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 18px;
 }
-.offers-divider {
+.offers > h2 {
   grid-column: 1 / -1;
-  margin-top: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--line);
 }
-.offers-divider h2 {
-  font-size: clamp(22px, 1.8vw, 34px);
+.offers > h2:not(:first-child) {
+  margin-top: 38px;
+}
+.offers-empty {
+  grid-column: 1 / -1;
 }
 .offer {
-  --state: #7ce0a3;
+  --state: #6ee7a8;
 
   position: relative;
   display: flex;
@@ -338,10 +343,10 @@
   transition: border-color 400ms;
 }
 .offer[data-status='busy'] {
-  --state: #ff7a6b;
+  --state: #ff8a80;
 }
 .offer[data-status='live'] {
-  --state: #ffd166;
+  --state: #fbbf24;
 }
 .offer[data-current] {
   border-color: var(--swatch);
@@ -382,50 +387,34 @@
   stroke-width: 1.4;
   transform: translateX(62px);
 }
-.status,
-.pinned {
+.offer-badges {
   position: absolute;
-  top: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 13px;
-  border-radius: 20px;
-  font-size: 15px;
-  font-weight: 750;
-}
-.status {
-  right: 14px;
-  background: var(--state);
-  color: var(--bg);
-  box-shadow: 0 0 0 2px var(--bg);
-}
-.pinned {
-  left: 14px;
-  background: var(--bg);
-  color: var(--ink);
+  inset: 14px 14px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .offer-body {
   padding: 4px 18px 18px;
 }
-.offer h2 {
+.offer h3 {
   font-size: 23px;
   line-height: 1.2;
 }
-.offer h2 button {
+.offer h3 button {
   font: inherit;
   letter-spacing: inherit;
   text-align: left;
 }
-.offer h2 button::after {
+.offer h3 button::after {
   content: '';
   position: absolute;
   inset: 0;
 }
-.offer h2 button:focus-visible {
+.offer h3 button:focus-visible {
   outline: none;
 }
-.offer:has(h2 button:focus-visible) {
+.offer:has(h3 button:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -468,49 +457,6 @@
   text-align: right;
   font-size: 15px;
   color: var(--muted);
-}
-.fight {
-  position: relative;
-  min-height: 58px;
-  padding: 0 18px 0 12px;
-  gap: 8px;
-  border-radius: 12px;
-  background: var(--swatch);
-  color: var(--bg);
-  font-size: 17px;
-  font-weight: 780;
-  transition: background-color 220ms, color 220ms, box-shadow 220ms, scale 120ms;
-}
-.scrims .swords {
-  width: 40px;
-  height: 40px;
-  overflow: visible;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-.swords g {
-  transform-origin: 12px 13px;
-  transition: transform 320ms cubic-bezier(0.3, 1.7, 0.5, 1);
-}
-.swords g:first-child {
-  transform: translateX(-3.5px) rotate(-16deg);
-}
-.swords g:last-child {
-  transform: translateX(3.5px) rotate(16deg);
-}
-.fight:is(:hover, :focus-visible, :active) {
-  background: #d3122a;
-  color: #fff;
-  box-shadow: 0 6px 26px #d3122a80;
-}
-.fight:is(:hover, :focus-visible, :active) .swords g:first-child {
-  transform: rotate(45deg);
-}
-.fight:is(:hover, :focus-visible, :active) .swords g:last-child {
-  transform: rotate(-45deg);
-}
-.fight:active {
-  scale: 0.96;
 }
 .more {
   margin: 28px auto 0;
@@ -642,9 +588,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .offer,
-  .scrims .offer-art > svg,
-  .fight,
-  .swords g {
+  .scrims .offer-art > svg {
     transition: none;
   }
 }

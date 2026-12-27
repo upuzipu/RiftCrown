@@ -8,6 +8,22 @@ Evil Charts (Recharts calendar heatmap grid)
 https://github.com/legions-developer/evilcharts/blob/main/src/registry/charts/recharts-heatmap-chart.tsx
 Copyright (c) 2026 Gurbinder
 
+Evil Charts (Recharts bar chart: growing bars, hatched fill, hover, tooltip)
+https://evilcharts.com/docs/recharts/bar-chart
+Copyright (c) 2026 Gurbinder
+
+beUI (animated badge and task check)
+https://beui.dev/components/motion/animated-badge
+https://beui.dev/micro-interactions/task-check
+https://github.com/starc007/ui-components
+Copyright (c) 2026 Saurabh Chauhan
+
+Transitions.dev (accordion, free snippet used within this project)
+https://transitions.dev/transitions/accordion
+Terms: https://transitions.dev/terms
+
+The MIT License below covers Arc UI, Evil Charts and beUI.
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

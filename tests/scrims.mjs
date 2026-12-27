@@ -6,7 +6,7 @@ import {
   accept, averageRank, bookings, cancel, captain, commonHours, finished, home, initialState, isSearching, listing, multisearch,
   notesFor, nowSlot, readiness, refusal, restore, setSearching, slot, teamById, teams, toggleHours, viewers,
 } from '../src/scrims.js'
-import { history, match } from '../src/matches.js'
+import { history, match, rate } from '../src/matches.js'
 
 // Monday, 4 January 2027, 12:00 in Moscow.
 const time = new Date('2027-01-04T09:00:00Z')
@@ -84,12 +84,26 @@ for (const team of teams.slice(1)) for (let i = 0; i < 20; i++) {
   assert.equal(sides[0].kills, sides[1].deaths)
   assert.equal(sides[1].kills, sides[0].deaths)
   assert.equal(sides[0].win, win)
-  assert(sides[win ? 0 : 1].gold > 0)
-  for (const side of sides) for (const player of side.players) {
-    assert(player.champion.id, player.champion.name)
-    assert(player.assists <= side.kills - player.kills)
+  for (const side of sides) {
+    assert(Math.abs(side.players.reduce((sum, player) => sum + player.share, 0) - 1) < 1e-9)
+    for (const player of side.players) {
+      assert(player.champion.id, player.champion.name)
+      assert(player.assists <= side.kills - player.kills)
+      assert(player.score >= 0 && player.score <= 100)
+      assert(player.place >= 1 && player.place <= 10)
+    }
   }
 }
+
+// The score out of 100. The first row is the example from the task.
+const example = { role: 3, kda: 4.5, participation: 0.32, csPerMinute: 7.1, share: 0.25, visionPerMinute: 17 / 20.55 }
+assert.deepEqual(rate(example).points.map(item => item.value + '/' + item.max), ['27/30', '11/25', '16/20', '12/15', '8/10'])
+assert.equal(rate(example).score, 74)
+const best = { role: 3, kda: 5, participation: 0.75, csPerMinute: 9, share: 0.32, visionPerMinute: 1 }
+assert.equal(rate(best).score, 100)
+assert.equal(rate({ ...best, kda: 12, visionPerMinute: 3 }).score, 100, 'points stop at the maximum')
+assert.equal(rate({ ...best, role: 4, csPerMinute: 0, visionPerMinute: 2 }).score, 100, 'support is rated without farm')
+assert.equal(rate({ ...best, role: 4, visionPerMinute: 1 }).score, 94, 'support needs two vision points a minute')
 
 await mkdir('.local/scrims', { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
@@ -127,6 +141,17 @@ try {
   await page.getByRole('link', { name: 'Открыть список' }).click()
   await page.getByText('Ваш оффер').first().waitFor()
 
+  // Three sections, each with its own cards.
+  const outline = () => page.locator('.offers').evaluate(grid => [...grid.children].reduce((result, item) => {
+    if (item.matches('h2')) result.push([item.textContent])
+    else if (item.matches('.offer')) result.at(-1).push(item.querySelector('.badge').textContent)
+    return result
+  }, []))
+  const before = await outline()
+  assert.deepEqual(before.map(item => item[0]), ['Мои скримы', 'Свободные офферы', 'Занятые'])
+  assert(before[1].slice(1).every(label => label === 'Свободно'))
+  assert(before[2].slice(1).every(label => ['Идёт', 'Занято'].includes(label)))
+
   // A second tab acts as the rival captain and accepts our offer.
   const rival = await context.newPage()
   await rival.goto(root + 'scrims')
@@ -142,6 +167,7 @@ try {
   await card.getByText('Занято').waitFor()
   await card.getByText('Текущий').waitFor()
   await rival.close()
+  assert.equal((await outline())[0][1], 'Занято', 'the accepted scrim moves to own scrims')
   await shot('scrims')
 
   // The pinned card opens team details with the scrim and its cancel button.
@@ -176,9 +202,20 @@ try {
   await context.clock.setFixedTime(new Date('2027-01-05T07:00:00Z'))
   await page.goto(site + 'account/?demo')
   const row = page.locator('.match').first()
-  assert.match(await row.innerText(), /Ночные лисы[\s\S]*04\.01\.2027/)
-  await row.getByRole('button').click()
-  assert.equal(await row.locator('tbody tr').count(), 10)
+  await row.waitFor()
+  assert.equal(await page.locator('.match').count(), 5)
+  await page.getByRole('button', { name: 'Все игры (11)' }).click()
+  assert.equal(await page.locator('.match').count(), 11)
+  assert.match(await row.innerText(), /4 янв\., 19:00/)
+  const toggle = row.getByRole('button')
+  await toggle.press('Enter')
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+  assert.match(await row.locator('.details').innerText(), /Ночные лисы[\s\S]*KDA \d+\/30[\s\S]*Обзор \d+\/10/)
+  assert.equal(await row.locator('.score strong').innerText(), await row.locator('arc-progress').evaluate(bar => String(bar.value)))
+  assert.equal(await page.locator('.score-chart .recharts-bar-rectangle path').count(), 11)
+  await page.getByRole('button', { name: 'Как считаем оценку' }).click()
+  await page.getByRole('dialog').getByText(/Для поддержки фарм не учитываем/).waitFor()
+  await page.keyboard.press('Escape')
   await fits()
   await page.setViewportSize({ width: 1512, height: 945 })
   await shot('history')

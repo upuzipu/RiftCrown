@@ -1,21 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarX2, Clock3, ExternalLink, Pin, X } from 'lucide-react'
+import { CalendarX2, Clock3, ExternalLink, Lock, Pin, Radio, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   accept, addDays, averageRank, canCancel, cancel, isSearching, listing, longDay, multisearch, refusal, shortDay, teamById, teamOf,
   timeRange, tournamentStart, home,
 } from './scrims.js'
 import { update } from './scrims-store.js'
+import { AnimatedBadge, CheckButton } from './beui.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import './bell.js'
 
-const labels = { free: 'Свободно', busy: 'Занято', live: 'Идёт' }
-
-function Swords() {
-  const sword = <path d="M12 1.5 13.8 4v10.5h-3.6V4ZM7.8 14.5h8.4M12 14.5V20m-1.4 1.5h2.8"/>
-  return <svg className="swords" viewBox="0 0 24 24" aria-hidden="true"><g>{sword}</g><g>{sword}</g></svg>
+// beUI badge status, label and icon for every state of an offer.
+const badges = {
+  free: { status: 'success', label: 'Свободно' },
+  busy: { status: 'danger', label: 'Занято', icon: Lock },
+  live: { status: 'warning', label: 'Идёт', icon: Radio, pulse: true },
 }
+const sections = [
+  { id: 'mine', title: 'Мои скримы', empty: 'Пока нет назначенных скримов. Примите свободный оффер ниже.', has: item => item.current || item.own },
+  { id: 'free', title: 'Свободные офферы', empty: 'Сейчас нет свободных офферов.', has: item => item.status === 'free' && !item.own },
+  { id: 'taken', title: 'Занятые', empty: 'Другие команды пока ни о чём не договорились.', has: item => item.status !== 'free' && !item.current },
+]
 
 // For its own teams a card shows the other side, for everyone else the team that made the offer.
 const facing = (item, own) => teamById(item.current && item.team === own ? item.opponent : item.team)
@@ -26,8 +32,9 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
   const team = facing(item, own)
   const other = second(item, own)
   const reason = item.status === 'free' && !item.own ? refusal(state, viewer, item, now) : ''
+  const badge = badges[item.status]
   const partial = item.shared?.length > 0 && item.shared.length < item.slots.length
-  return <motion.li layout className="offer" data-status={item.status} data-current={item.current || undefined}
+  return <motion.article layout className="offer" data-status={item.status} data-current={item.current || undefined}
     initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
     transition={{ duration: 0.25, layout: { duration: 0.5, delay: item.current ? 0.5 : 0.1, ease: [0.2, 0.75, 0.3, 1] } }}>
     <div className="offer-art" style={{ '--team': team.color }}>
@@ -38,14 +45,13 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
           <EmblemIcon team={other}/>
         </motion.div>}
       </AnimatePresence>
-      {item.current && <span className="pinned"><Pin/>Текущий</span>}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={item.status} className="status" initial={{ rotateX: -90, scale: 1.25 }} animate={{ rotateX: 0, scale: 1 }}
-          exit={{ rotateX: 90 }} transition={{ duration: 0.22 }}>{labels[item.status]}</motion.span>
-      </AnimatePresence>
+      <div className="offer-badges">
+        <AnimatedBadge status={badge.status} icon={badge.icon} pulse={badge.pulse}>{badge.label}</AnimatedBadge>
+        {item.current && <AnimatedBadge status="info" icon={Pin}>Текущий</AnimatedBadge>}
+      </div>
     </div>
     <div className="offer-body">
-      <h2><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h2>
+      <h3><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h3>
       <p>{shortDay(item.slots[0])}, <span>{timeRange(item.slots)}</span></p>
       {other ? <p className="offer-extra">против «{other.name}»</p>
         : partial && !reason ? <p className="offer-extra">Общее время {timeRange(item.shared)}</p> : null}
@@ -53,11 +59,11 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
         <dl><dt>AVG ранг</dt><dd>{averageRank(team)}</dd></dl>
         {item.status === 'free' && (item.own ? <span className="offer-note">Ваш оффер</span>
           : reason ? <span className="offer-note">{reason}</span>
-            : <button type="button" className="fight" onClick={() => onAccept(item)}
-              aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}><Swords/>Принять</button>)}
+            : <CheckButton onClick={() => onAccept(item)} title="Принять скрим"
+              aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>)}
       </div>
     </div>
-  </motion.li>
+  </motion.article>
 }
 
 // The native dialog keeps focus inside, closes on Escape and returns focus.
@@ -109,6 +115,7 @@ function Scrims() {
   const [weeks, setWeeks] = useState(1)
   const [opened, open] = useState(null)
   const [error, setError] = useState('')
+  const grid = useRef(null)
   const end = addDays(now.slice(0, 10), weeks * 7)
   const all = listing(state, viewer, now)
   const items = all.filter(item => item.current || item.slots[0] < end)
@@ -122,11 +129,10 @@ function Scrims() {
       return result.state
     })
     setError(problem || '')
+    // The accepted card moves to the first section, which may be above the screen.
+    if (!problem) grid.current.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
-  const free = items.filter(item => item.current || item.status === 'free')
-  const taken = items.filter(item => !item.current && item.status !== 'free')
-  const card = item => <Offer key={item.id} item={item} state={state} viewer={viewer} now={now} onOpen={open} onAccept={take}/>
   return <MotionConfig reducedMotion="user">
     <DemoBar/>
     <div className="list-head">
@@ -137,13 +143,19 @@ function Scrims() {
     </div>
     <p className="scrim-note" role="alert">{error}</p>
     {!items.length && <div className="empty"><CalendarX2/><h2>Сейчас никто не ищет скрим</h2><p>Офферы появятся здесь, когда капитаны включат поиск.</p></div>}
-    <ul className="offers">
+    {items.length > 0 && <div ref={grid} className="offers">
       <AnimatePresence mode="popLayout">
-        {free.map(card)}
-        {taken.length > 0 && <motion.li layout key="taken" className="offers-divider"><h2>Идут и заняты</h2></motion.li>}
-        {taken.map(card)}
+        {/* One grid for all sections: a card keeps its identity and glides when it changes the section. */}
+        {sections.flatMap(({ id, title, empty, has }) => {
+          const cards = items.filter(has)
+          return [
+            <motion.h2 layout="position" key={id}>{title}</motion.h2>,
+            ...cards.map(item => <Offer key={item.id} item={item} state={state} viewer={viewer} now={now} onOpen={open} onAccept={take}/>),
+            !cards.length && <motion.p layout="position" key={id + '-empty'} className="offers-empty">{empty}</motion.p>,
+          ]
+        })}
       </AnimatePresence>
-    </ul>
+    </div>}
     {all.length > items.length && end < tournamentStart &&
       <button type="button" className="outline-action more" onClick={() => setWeeks(weeks + 1)}>Показать ещё неделю</button>}
     <TeamCard item={all.find(item => item.id === opened)} viewer={viewer} now={now} onClose={() => open(null)}/>
