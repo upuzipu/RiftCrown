@@ -1,116 +1,58 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1512">
   <meta name="theme-color" content="#0b0b0d">
-  <meta name="description" content="Rift Crown – открытый онлайн-турнир по League of Legends. 32 команды, 5 на 5. Формат, расписание и регистрация.">
+  <meta name="description" content="Вход через Discord и Riot ID игрока для турниров по League of Legends.">
   <link rel="icon" href="data:,">
-  <title>Личный кабинет · Rift Crown</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-Df3wzvie.js"></script>
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-BaPTB_dR.css">
+  <title>Личный кабинет · Турниры</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-BX4m7i-m.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/style-rHhOt5KR.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/style-Bq-imTAN.css">
 </head>
-<body class="hub account" data-route="/account">
-  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="calendar" viewBox="0 0 28 28"><path d="M3 5.5h22v19H3ZM3 11h22M8 3v5m12-5v5M7 15h3m2.5 0h3m2.5 0h3M7 20h3m2.5 0h3"/></symbol>
-    <symbol id="rules" viewBox="0 0 24 24"><path d="M6 2h13v17m-13-4V3m0-1Q3 2 3 5v2h3m0 8v4a3 3 0 0 0 3 3h9a3 3 0 0 1-3-3v-2h7v2a3 3 0 0 1-3 3h-1M9 7h7m-7 4h6"/></symbol>
-  </svg>
+<body class="hub account">
   <header>
-    <a class="brand" href="/RiftCrown/#home" aria-label="Rift Crown, на главную"><span>Rift Crown</span></a>
-    <nav aria-label="Разделы турнира">
-      <a href="/RiftCrown/#about">О турнире</a>
-      <a href="/RiftCrown/#schedule">Расписание</a>
-      <a href="/RiftCrown/#prizes">Призы</a>
-      <a href="/RiftCrown/#faq">FAQ</a>
-    </nav>
+    <a class="directory" href="/RiftCrown/tournaments/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 4h9v12H1M10 10h10v12H10M1 16h9v12H1M20 16h11"/></svg>
+      Турниры
+    </a>
     <div class="tools">
-      <a href="/RiftCrown/tournaments/">Турниры</a>
-      <a class="outline" href="/RiftCrown/account/" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+      <a class="outline" href="/RiftCrown/account/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
     </div>
   </header>
-  <canvas id="space" aria-hidden="true"></canvas>
-  <aside class="briefing" aria-hidden="true">
-    <div data-section="home" hidden>
-      <p>Турнир 5 на 5<strong>13–14 марта 2027</strong></p>
-      <p>Призовой фонд<strong>500 000 ₽</strong></p>
-    </div>
-    <div data-section="about" hidden>
-      <p>Этапы<strong>Отборочные</strong><strong>Плей-офф</strong><strong>Гранд-финал</strong></p>
-      <p>Формат серии<strong>BO1</strong><strong>BO3</strong><strong>BO5</strong></p>
-    </div>
-    <div data-section="schedule" hidden>
-      <p>День турнира<strong id="brief-date"></strong></p>
-      <p>Начало матчей · МСК<strong id="brief-times"></strong></p>
-    </div>
-    <div data-section="prizes" hidden>
-      <p>Призовой фонд<strong>500 000 ₽</strong></p>
-      <p>Победителю<strong>300 000 ₽</strong></p>
-    </div>
-    <div data-section="faq" hidden>
-      <p>Участие<strong>Бесплатно</strong></p>
-      <p>Подтверждение · МСК<strong>11:00–11:45</strong></p>
-    </div>
-    <div data-section="join" hidden>
-      <p>Состав команды<strong>5 + 1 запасной</strong></p>
-      <p>Срок подачи · МСК<strong>12 марта, 23:59</strong></p>
-    </div>
-  </aside>
-  <div class="paper">
-    <main>
+  <main>
     <article class="profile-page">
-      <canvas class="art" data-art="rings" aria-hidden="true"></canvas>
-      <div class="profile-intro">
-        <h1>Личный кабинет</h1>
-        <p id="login-note" role="status">В демоверсии состав сохраняется только в этом браузере. Вход через Discord недоступен.</p>
+      <h1>Личный кабинет</h1>
+      <p id="login-note" role="status">Загружаем профиль…</p>
+      <div id="visitor" hidden>
+        <h2>Профиль игрока</h2>
+        <p>Войдите через Discord, затем укажите свой Riot ID. Этот профиль будет общим для всех турниров.</p>
+        <a class="discord-button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5L9 3l1 2h4l1-2 5 2q3 6 3 12l-5 3-2-2H8l-2 2-5-3Q1 11 4 5Z"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>
+          Войти через Discord
+        </a>
       </div>
-      <div class="lineup">
-        <h2>Моя команда</h2>
-        <h3 id="team-name"></h3>
-        <ol id="players"></ol>
-        <p id="draft-note"></p>
-        <div class="actions">
-          <button data-register data-editor class="cta"><span>Собрать команду</span></button>
-          <button id="restore" class="text-link" hidden>Загрузить состав из браузера</button>
-          <a class="text-link" href="/RiftCrown/tournaments/">К турнирам</a>
+      <div id="member" hidden>
+        <div class="identity">
+          <div>
+            <p class="label">Discord</p>
+            <h2 id="display-name"></h2>
+            <p id="username"></p>
+          </div>
+          <button id="logout" class="text-link">Выйти</button>
         </div>
+        <form id="riot-profile" hidden novalidate>
+          <label for="riot-id">Riot ID</label>
+          <p id="id-hint">Укажите имя и тег из League of Legends, включая знак #.</p>
+          <div class="riot-edit">
+            <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
+            <button type="submit" class="cta">Сохранить</button>
+          </div>
+          <p id="save-note" role="status"></p>
+        </form>
       </div>
     </article>
   </main>
-  </div>
-  
-  
-  <dialog id="rules-modal" aria-labelledby="rules-title">
-    <button class="close" aria-label="Закрыть">×</button>
-
-    <h2 id="rules-title">Регламент</h2>
-    <h3>Состав и заявки</h3>
-    <p>В составе пять игроков и один запасной по желанию. Лимит турнира – 32 команды. Участие бесплатное. Аккаунты должны быть на сервере RU. Ограничений по рангу нет.</p>
-    <h3>Игры</h3>
-    <p>Ущелье призывателей, турнирный выбор. Сетка на вылет. В первых двух раундах играют до одной победы, в плей-офф и матче за третье место до двух. Для победы в финале нужно выиграть три игры.</p>
-    <h3>Явка и паузы</h3>
-    <p>Капитан подтверждает состав 13 марта до 11:45 МСК. Опоздание на матч более чем на 10 минут означает техническое поражение. На команду даётся 10 минут паузы в каждой игре.</p>
-    <h3>Честная игра</h3>
-    <p>Подмена игрока, читы и договорные матчи ведут к дисквалификации. Спорные эпизоды передаются судье со скриншотом до начала следующей игры.</p>
-  </dialog>
-  <dialog id="entry" aria-labelledby="entry-title">
-    <button class="close" aria-label="Закрыть">×</button>
-
-    <h2 id="entry-title">Состав команды</h2>
-    <form>
-      <label>Название команды<input name="team" minlength="2" maxlength="36" required></label>
-      <fieldset><legend>Riot ID игроков</legend>
-        <div class="roster"></div>
-      </fieldset>
-      <p class="hint">Демо-турнир. Черновик сохранится только в этом браузере. Организаторы его не получат. Команда не зарегистрирована.</p>
-      <p class="error" role="alert"></p>
-      <button class="cta"><span>Сохранить состав</span></button>
-    </form>
-    <div class="success" role="status" hidden><h3></h3><p>Черновик сохранён в этом браузере. Организаторы состав не получили. Команда не зарегистрирована.</p><button class="text-link" id="edit">Изменить состав</button></div>
-  </dialog>
-  <script>
-    const section = document.getElementById(location.hash.slice(1))
-    if (section?.matches('main > section')) section.scrollIntoView()
-  </script>
 </body>
 </html>
