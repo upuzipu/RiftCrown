@@ -337,6 +337,7 @@
   border-radius: 0 0 8px 8px;
 }
 .portrait {
+  transition: background-color .36s ease;
   height: clamp(208px, 16.3vw, 348px);
   clip-path: var(--trim);
 }
@@ -383,6 +384,9 @@
 }
 #username {
   margin-top: 0.36em;
+}
+.identity .label, #theme-name {
+  transition: color .28s ease;
 }
 .identity .label {
   color: var(--bright);

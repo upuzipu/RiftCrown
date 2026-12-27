@@ -1,3 +1,4 @@
+import { motionOff, subscribeMotion } from './motion.js'
 import { Euler, Vector3 } from 'three'
 import { themes, mix } from './themes.js'
 
@@ -167,7 +168,6 @@ function paintModel(canvas, id, t = 0) {
 }
 
 export function drawHelmet(canvas) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let id, frame, last = 0, visible = false
   const render = time => paintModel(canvas, id || 'crown', time)
   function tick(time) {
@@ -179,7 +179,10 @@ export function drawHelmet(canvas) {
   }
   function sync() {
     cancelAnimationFrame(frame)
-    if (reduced.matches) render(0)
+    if (motionOff()) {
+      canvas.getAnimations().forEach(animation => animation.cancel())
+      render(0)
+    }
     else if (visible && !document.hidden) frame = requestAnimationFrame(tick)
   }
   new ResizeObserver(() => {
@@ -192,15 +195,16 @@ export function drawHelmet(canvas) {
     visible = entry.isIntersecting
     sync()
   }).observe(canvas)
-  reduced.addEventListener('change', sync)
+  subscribeMotion(sync)
   document.addEventListener('visibilitychange', sync)
 
   return key => {
     if (key === id) return
-    if (id && !reduced.matches) canvas.animate([
+    canvas.getAnimations().forEach(animation => animation.cancel())
+    if (id && !motionOff()) canvas.animate([
       {opacity: .18, transform: 'perspective(520px) rotateY(-46deg) scale(.8)'},
       {opacity: 1, transform: 'perspective(520px) rotateY(0deg) scale(1)'},
-    ], {duration: 520, easing: 'cubic-bezier(.16,.76,.32,1)'})
+    ], {duration: 340, easing: 'cubic-bezier(.16,.76,.32,1)'})
     id = key
     render(0)
   }

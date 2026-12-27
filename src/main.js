@@ -20,7 +20,7 @@ function displayDay(index, animate) {
     .join('')
   if (animate && !reduced) {
     ScrollTrigger.refresh()
-    gsap.from('#events div', { opacity: 0, x: 20, duration: 0.35, stagger: 0.04 })
+    gsap.from('#events div', { opacity: 0, duration: 0.25, stagger: 0.04 })
   }
 }
 buttons.forEach((btn, i) => (btn.onclick = () => displayDay(i, true)))

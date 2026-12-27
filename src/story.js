@@ -1,3 +1,4 @@
+import { motionOff, setupMotion, subscribeMotion } from './motion.js'
 import { currentTheme } from './theme.js'
 import { themes, mix } from './themes.js'
 import gsap from 'gsap'
@@ -7,8 +8,7 @@ import 'lenis/dist/lenis.css'
 import { animateArt } from './flight.js'
 
 gsap.registerPlugin(ScrollTrigger)
-const params = new URLSearchParams(location.search)
-export const reduced = params.has('reducedMotion') || matchMedia('(prefers-reduced-motion: reduce)').matches
+export let reduced = motionOff()
 
 // A fixed reference grid is exposed along both sides of the moving document.
 function grid(canvas, w, h) {
@@ -34,79 +34,87 @@ function grid(canvas, w, h) {
     ctx.lineTo(w, y)
   }
   ctx.stroke()
-  for (const side of [1, -1]) {
-    ctx.save()
-    if (side < 0) {
-      ctx.translate(w, 0)
-      ctx.scale(-1, 1)
-    }
-    for (let i = 0; i < 2; i++) {
-      const x = w * (0.092 - 0.033 * i),
-        y = h * (0.47 + 0.18 * i)
-      ctx.strokeStyle = mix('#0b0b0d', tone, 0.68)
-      ctx.beginPath()
-      for (let j = 0; j < 7; j++) {
-        ctx.ellipse(x, y, 45, 11, (i * 2 - 4) * 0.26 + j * 0.12, 0, Math.PI * 2)
-      }
-      ctx.stroke()
-      ctx.fillStyle = mix(tone, '#ffffff', 0.4)
-      ctx.fillRect(x - 5, y - 0.5, 10, 1)
-      ctx.fillRect(x - 0.5, y - 5, 1, 10)
-    }
-    ctx.restore()
-  }
 }
 
-function flight() {
+function flight(initial) {
+  const controller = new AbortController()
+  const {signal} = controller
+  const ornaments = document.querySelector('.orbits')
   const page = document.querySelector('main')
   const space = document.querySelector('#space')
   const header = document.querySelector('header')
   const links = [...header.querySelectorAll('nav a')]
   const briefing = document.querySelector('.briefing')
   const notes = [...briefing.children]
-  window.addEventListener('themechange', () => grid(space, innerWidth, innerHeight))
+  window.addEventListener('themechange', () => grid(space, innerWidth, innerHeight), {signal})
   const rounds = [...page.querySelectorAll('.rounds li')]
   page.toggleAttribute('data-flat', reduced)
   let top, height, sections, roundStart, view, tilted, type
   const farWidth = 0.32, nearWidth = 0.84
-  // Measure on resize/content changes only. The inverse local projection keeps stems
-  // upright without flattening the actual section, its edges or the artwork.
+  // Use the same silhouette for the side grid and the two annotation heads.
+  const edgeAt = u => .5 * (1 - farWidth - (nearWidth - farWidth) * u) + .0115 * Math.sin(Math.PI * u)
+  const leaders = document.querySelector('.leaders')
+  function connect() {
+    if (reduced) return
+    const label = briefing.querySelector('div:not([hidden]) p')
+    if (!label) return
+    const w = innerWidth
+    const y = briefing.offsetTop + label.offsetHeight
+    const drop = Math.min(58, w * .023)
+    const end = w * edgeAt((y + drop - top) / height)
+    const elbow = end - drop
+    const arrow = Math.min(10, w * .005)
+    const path = `M${label.offsetLeft},${y} H${elbow} L${end},${y + drop}
+      m0,${-arrow} v${arrow} h${-arrow}`
+    leaders.firstElementChild.setAttribute('d', path)
+    leaders.lastElementChild.setAttribute('d', path)
+    leaders.lastElementChild.setAttribute('transform', `translate(${w},0) scale(-1,1)`)
+  }
+  // Face each label towards the camera. The last column cancels perspective
+  // across the label, so both ends of a long heading have the same baseline
+  // and vertical stems. The surrounding surface retains its full perspective.
   function measureType() {
-    const selector = `#home .wrap > *, .wrap h2, .wrap .lead, .rounds h3, .rounds p,
-      #calendar-link, .days > *, #events > div > *, .pot, .payouts > div > *,
+    const selector = `#home .wrap > *, .wrap h2, .wrap .lead, .rounds b, .rounds h3, .rounds p,
+      #calendar-link, .days > *, #events > div, .pot, .payouts > div,
       summary, details p, .prize-copy .cta, .join-copy .cta, .questions .rules-link`
-    return [...page.querySelectorAll(selector)].map(node => {
-      let x = node.offsetWidth / 2 - page.offsetWidth / 2
+    const center = page.offsetWidth / 2
+    const labels = [...page.querySelectorAll(selector)].map(node => {
+      let x = node.offsetWidth / 2 - center
       let y = node.offsetHeight / 2
       for (let parent = node; parent && parent !== page; parent = parent.offsetParent) {
         x += parent.offsetLeft
         y += parent.offsetTop
       }
-      // The label in a full-width FAQ summary sits at its leading edge.
-      if (node.tagName === 'SUMMARY') x -= node.offsetWidth * .28
-      return {node, x, y}
+      return {node, x, y, limit: node.tagName === 'H1' ? 1.10 : 1.34}
     })
+    // Promote the moving rows only. Otherwise each matrix change repaints
+    // a large part of the 3D sheet, including every layer of text shadow.
+    for (const {node} of labels) node.style.willChange = 'transform'
+    return labels
   }
+
   function liftText(scroll) {
+    const t = camera.progress
     const slope = (1 - farWidth / nearWidth) / view
-    for (const {node, x, y} of type) {
+    for (const {node, x, y, limit} of type) {
       const offset = y - scroll - top
       if (offset < -view * .3 || offset > view * 1.3) continue
-      if (!camera.progress) {
+      if (!t) {
         node.style.removeProperty('transform')
         continue
       }
       const depth = 1 - slope * offset
-      const stretch = gsap.utils.clamp(.74, node.tagName === 'H1' ? 1.13 : 1.34, 1.1 * nearWidth * view / height * depth)
-      const shear = gsap.utils.clamp(-.38, .38, -x * slope * stretch / depth)
-      node.style.transform = `matrix(1, 0, ${shear * camera.progress}, ${1 + (stretch - 1) * camera.progress}, 0, 0)`
+      const stretch = Math.min(limit, 1.04 * nearWidth * view / height * depth)
+      const k = slope * stretch / depth * t
+      node.style.transform = `matrix3d(1,0,0,0,${-x*k},${1+(stretch-1)*t},0,${k},0,0,1,0,0,0,0,1)`
     }
   }
   const camera = { progress: 0 }
   function project() {
     const t = camera.progress
     liftText(scrollY)
-    briefing.style.opacity = gsap.utils.clamp(0, 1, (t - 0.72) / 0.28)
+    briefing.style.opacity = leaders.style.opacity = gsap.utils.clamp(0, 1, (t - .97) / .03)
+    ornaments.hidden = t === 0
     if (!t) {
       page.style.transform = 'none'
       space.style.clipPath = ''
@@ -124,7 +132,7 @@ function flight() {
     const left = [], right = []
     for (let i = 0; i <= 24; i++) {
       const u = i / 24
-      const edge = 50 * (1 - far - (near - far) * u) + 1.15 * t * Math.sin(Math.PI * u)
+      const edge = 100 * t * edgeAt(u)
       const row = ' ' + (top + height * u) + 'px'
       left.push(edge + '%' + row)
       right.unshift(100 - edge + '%' + row)
@@ -147,6 +155,7 @@ function flight() {
       roundStart = document.querySelector('.rounds').offsetTop + document.getElementById('about').offsetTop
     }
     update(scrollY)
+    connect()
   }
   let current
   function update(y) {
@@ -163,7 +172,7 @@ function flight() {
           onUpdate: project,
         })
       }
-      liftText(y)
+      if (!gsap.isTweening(camera)) liftText(y)
       const progress = (y + top + view * 0.28 - roundStart) / (view * 0.32)
       rounds.forEach((round, index) => {
         const t = gsap.utils.clamp(0, 1, (progress - index * 0.16) / 0.68)
@@ -174,14 +183,18 @@ function flight() {
     if (id === current) return
     current = id
     for (const note of notes) note.hidden = reduced || note.dataset.section !== id
+    connect()
     for (const a of links) {
       if (a.hash === '#' + id) a.setAttribute('aria-current', 'location')
       else a.removeAttribute('aria-current')
     }
   }
   measure()
-  ScrollTrigger.create({ start: 0, end: 'max', onRefresh: measure, onUpdate: () => update(scrollY) })
-  if (reduced) return
+  const trigger = ScrollTrigger.create({ start: 0, end: 'max', onRefresh: measure, onUpdate: () => update(scrollY) })
+  if (reduced) return () => {
+    controller.abort()
+    trigger.kill()
+  }
 
   const lenis = new Lenis({ lerp: 0.115, prevent: (node) => node.tagName === 'DIALOG' })
   lenis.on('scroll', ScrollTrigger.update)
@@ -194,15 +207,15 @@ function flight() {
     if (position < 12 || position + target.offsetHeight > view - 12) {
       lenis.scrollTo(start - top - view * 0.45, { immediate: true })
     }
-  })
+  }, {signal})
   function alignHash() {
     const section = sections.find(([id]) => '#' + id === location.hash)
     if (section) lenis.scrollTo(Math.max(0, section[1] - top), { immediate: true })
   }
-  window.addEventListener('hashchange', alignHash)
-  if (location.hash) {
+  window.addEventListener('hashchange', alignHash, {signal})
+  if (initial && location.hash) {
     // Native fragment placement runs before the fonts and perspective are ready.
-    document.fonts.ready.then(() => requestAnimationFrame(alignHash))
+    document.fonts.ready.then(() => requestAnimationFrame(() => { if (!signal.aborted) alignHash() }))
   }
   for (const link of document.querySelectorAll('a[href^="#"]')) {
     link.addEventListener('click', (event) => {
@@ -223,23 +236,52 @@ function flight() {
           }
         },
       })
-    })
+    }, {signal})
   }
-  gsap.ticker.add((seconds) => lenis.raf(seconds * 1000))
+  const tick = seconds => lenis.raf(seconds * 1000)
+  gsap.ticker.add(tick)
+  return () => {
+    controller.abort()
+    gsap.ticker.remove(tick)
+    gsap.killTweensOf(camera)
+    trigger.kill()
+    lenis.destroy()
+    for (const {node} of type) {
+      node.style.removeProperty('will-change')
+      node.style.removeProperty('transform')
+    }
+    for (const round of rounds) round.style.removeProperty('transform')
+    page.removeAttribute('data-tilted')
+    page.style.transform = 'none'
+    page.style.transformOrigin = ''
+    space.style.clipPath = ''
+    ornaments.hidden = true
+    briefing.style.opacity = leaders.style.opacity = 0
+  }
 }
 
 export function start() {
-  const draw = animateArt(reduced)
-  if (!reduced) {
-    // Limit canvas redraws on high refresh displays, independent of scrolling.
-    let lastDraw = 0
-    gsap.ticker.add((time) => {
-      if (document.hidden || time - lastDraw < 1 / 80) return
-      lastDraw = time
-      draw(time)
-    })
+  setupMotion()
+  const draw = animateArt()
+  let lastDraw = 0
+  function paint(time) {
+    if (document.hidden || time - lastDraw < 1 / 60) return
+    lastDraw = time
+    draw(time)
   }
-  flight()
+  let stop = flight(true)
+  if (!reduced) gsap.ticker.add(paint)
+  subscribeMotion(() => {
+    const y = scrollY
+    stop()
+    reduced = motionOff()
+    gsap.ticker.remove(paint)
+    if (reduced) draw(0)
+    else gsap.ticker.add(paint)
+    stop = flight(false)
+    window.scrollTo(0, y)
+    ScrollTrigger.refresh()
+  })
   document.fonts.ready.then(() => {
     ScrollTrigger.refresh()
     document.body.dataset.ready = 'true'

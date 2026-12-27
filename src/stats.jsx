@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { motionOff, subscribeMotion } from './motion.js'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { CalendarDays } from 'lucide-react'
 
 // Illustrative match counts, Seven days per column. Only the demo uses these fixtures.
@@ -114,7 +115,7 @@ function Results({period, accounts, activity}) {
   const data = activity.slice(-period)
   const total = data.reduce((n, day) => n + day.games, 0)
   const wins = data.reduce((n, day) => n + day.wins, 0)
-  const reduced = useReducedMotion()
+  const reduced = useSyncExternalStore(subscribeMotion, motionOff)
   return <motion.div initial={reduced ? false : {opacity: 0.6, y: 5}} animate={{opacity: 1, y: 0}}
     transition={{duration: 0.18}}>
     <dl className="scoreline">

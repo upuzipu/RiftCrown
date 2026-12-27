@@ -136,14 +136,14 @@ header {
 }
 nav {
   gap: 2.55vw;
-  margin-left: 6vw;
+  margin-left: 2vw;
 }
 nav a,
 .tools a {
   padding-block: 12px;
 }
 .tools {
-  gap: 2.25vw;
+  gap: 1.65vw;
 }
 .tools .outline {
   padding: 0.86em 1.45em;
@@ -184,24 +184,38 @@ nav a,
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
-.briefing p::after {
-  content: '';
+.briefing p:last-child { text-align: right; }
+.leaders, .orbits {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.leaders {
+  opacity: 0;
+  stroke: var(--swatch);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  fill: none;
+}
+.orbits svg {
   position: absolute;
-  inset: auto -2vw 0 0;
-  height: 0.85vw;
-  border-bottom: 1px solid;
-  border-right: 1px solid;
-  transform: skew(44deg);
+  width: clamp(66px, 5vw, 108px);
+  height: auto;
+  color: var(--bright);
+  stroke-width: .8;
+  animation: orbit 12s ease-in-out infinite alternate;
+  will-change: transform;
 }
-.briefing p:last-child {
-  text-align: right;
-}
-.briefing p:last-child::after {
-  inset-inline: -2vw 0;
-  transform: scaleX(-1) skew(44deg);
-}
-.briefing [data-section='about'] p::after {
-  inset-inline: 0;
+.orbits svg:nth-child(odd) { top: 43%; left: 7%; }
+.orbits svg:nth-child(even) { top: 63%; left: 4%; animation-duration: 9s; animation-delay: -5s; }
+.orbits svg:nth-child(3) { left: auto; right: 7%; animation-delay: -8s; }
+.orbits svg:nth-child(4) { left: auto; right: 4%; animation-delay: -2s; }
+@keyframes orbit {
+  from { transform: translate3d(-12%, -24%, 0) rotate(-35deg); }
+  to { transform: translate3d(12%, 24%, 0) rotate(195deg); }
 }
 .briefing strong {
   display: block;
@@ -224,8 +238,8 @@ main {
   --view: calc(100svh - var(--top));
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.hub) main,
-  #home .wrap > * {
+  body:not(.hub) main:not([data-flat]),
+  main:not([data-flat]) .rounds li {
     will-change: transform;
   }
   body:not(.hub) main:not([data-flat]) {
@@ -406,6 +420,7 @@ section h2 {
   transform-origin: center top;
 }
 .rounds b {
+  display: inline-block;
   font: 500 1.25vw/1 var(--mono);
   color: var(--accent);
 }
@@ -563,7 +578,7 @@ details p {
     --edge: #908883;
     --cast: #000c;
 
-    transition: text-shadow 360ms ease;
+
   }
   :is(#home, #prizes) :is(h1, h2, .pot) {
     --edge: color-mix(in srgb, var(--swatch) 53%, black);
@@ -670,4 +685,51 @@ input {
 input:focus {
   outline: 1px solid var(--accent);
   outline-offset: 0;
+}
+
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+  gap: .6em;
+  min-height: 44px;
+}
+.motion-toggle i {
+  display: block;
+  width: 35px;
+  height: 20px;
+  border-radius: 12px;
+  background: #636367;
+  padding: 3px;
+  transition: background-color .18s;
+}
+.motion-toggle i::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+  transition: transform .18s;
+}
+.motion-toggle[aria-checked="true"] i {
+  background: var(--swatch);
+}
+.motion-toggle[aria-checked="true"] i::before {
+  transform: translateX(15px);
+  background: var(--bg);
+}
+.motion-toggle:disabled { cursor: default; }
+@media (max-width: 1330px) {
+  .motion-toggle span { display: none; }
+}
+@media (max-width: 440px) {
+  .hub header .tools { gap: 7px; }
+  .hub header .outline { padding-inline: 8px; }
+  .hub header .directory { font-size: 16px; }
+}
+:root[data-static] *, :root[data-static] *::before, :root[data-static] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
 }

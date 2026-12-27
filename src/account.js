@@ -86,6 +86,7 @@ async function stats(history) {
 }
 
 function wear(id) {
+  if (avatars.querySelector('[aria-pressed="true"]')?.value === id) return
   const theme = themes[id]
   chooseTheme(id)
   switchModel(id)
@@ -126,6 +127,7 @@ function update(next, index = 0, preserve = false) {
       : 'Загрузка матчей из Riot пока не настроена.'
     stats()
   }
+  if (!changed && preserve && index === editing) return
   edit(index, preserve)
 }
 

@@ -29,6 +29,25 @@
     </div>
   </header>
   <canvas id="space" aria-hidden="true"></canvas>
+  <div class="orbits" aria-hidden="true" hidden>
+    <svg viewBox="-50 -50 100 100">
+      <g id="orbit">
+        <ellipse rx="44" ry="11" transform="rotate(-28)"/>
+        <ellipse rx="44" ry="11" transform="rotate(-20)"/>
+        <ellipse rx="44" ry="11" transform="rotate(-12)"/>
+        <ellipse rx="44" ry="11" transform="rotate(-4)"/>
+        <ellipse rx="44" ry="11" transform="rotate(4)"/>
+        <ellipse rx="44" ry="11" transform="rotate(12)"/>
+        <ellipse rx="44" ry="11" transform="rotate(20)"/>
+        <ellipse rx="44" ry="11" transform="rotate(28)"/>
+        <path d="M-5 0H5 M0 -5V5"/>
+      </g>
+    </svg>
+    <svg viewBox="-50 -50 100 100"><use href="#orbit"/></svg>
+    <svg viewBox="-50 -50 100 100"><use href="#orbit"/></svg>
+    <svg viewBox="-50 -50 100 100"><use href="#orbit"/></svg>
+  </div>
+  <svg class="leaders" aria-hidden="true"><path/><path/></svg>
   <aside class="briefing" aria-hidden="true">
     <div data-section="home" hidden>
       <p>Драфт · 5 на 5<strong>13–14 марта 2027</strong></p>

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { setupMotion, motionOff, subscribeMotion } from './motion.js'
+import { useState, useSyncExternalStore } from 'react'
 import * as Accordion from '@radix-ui/react-accordion'
 import { ChevronDown, LockKeyhole } from 'lucide-react'
 import { animate } from 'motion/mini'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 
 const questions = [
   ['Нужна своя команда?', 'Нет. Капитаны по очереди выберут игроков из общего пула. В каждой команде будет пять человек.'],
@@ -13,7 +14,7 @@ const questions = [
 // Arc UI Accordion, adapted to the shared tournament and profile help.
 export function Help() {
   const [open, setOpen] = useState('')
-  const reduced = useReducedMotion()
+  const reduced = useSyncExternalStore(subscribeMotion, motionOff)
   return <div className="help">
     <h2>Частые вопросы</h2>
     <Accordion.Root type="single" collapsible value={open} onValueChange={setOpen}>
@@ -46,14 +47,15 @@ export function PlayerInfo() {
   </>
 }
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+
 export function setupHub() {
+  setupMotion()
   if (import.meta.env.MODE !== 'pages') {
     const organizer = document.querySelector('.organizer')
     organizer.href = '/draft.html'
     organizer.hidden = false
   }
-  if (!reduced.matches) {
+  if (!motionOff()) {
     animate(document.querySelector('main h1'), { transform: ['translateY(12px)', 'translateY(0)'] },
       {duration: 0.32, ease: [0.2, 0.75, 0.3, 1]})
   }
@@ -64,12 +66,12 @@ export function tilt(panel) {
     panel.style.transform = ''
   }
   panel.onpointermove = (event) => {
-    if (reduced.matches || event.pointerType !== 'mouse') return
+    if (motionOff() || event.pointerType !== 'mouse') return
     const box = panel.getBoundingClientRect()
     const x = (event.clientX - box.left) / box.width * 2 - 1
     const y = (event.clientY - box.top) / box.height * 2 - 1
     panel.style.transform = 'perspective(1200px) rotateY(' + x * 5 + 'deg) rotateX(' + -y * 4 + 'deg)'
   }
   panel.onpointerleave = reset
-  reduced.addEventListener('change', reset)
+  subscribeMotion(reset)
 }
