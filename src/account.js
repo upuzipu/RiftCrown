@@ -1,3 +1,8 @@
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Check, LoaderCircle, RotateCcw } from 'lucide-react'
+import { setupHub, PlayerInfo } from './hub.jsx'
+import { drawHelmet } from './helmet.js'
 import { validRiotId, invalidRiotId } from './riot-id.js'
 
 const el = (selector) => document.querySelector(selector)
@@ -11,6 +16,44 @@ const save = form.querySelector('button')
 const logout = el('#logout')
 const login = el('.discord-button')
 
+const content = createRoot(el('#player-content'))
+const demo = import.meta.env.MODE === 'pages' || new URLSearchParams(location.search).has('demo')
+let savedId = ''
+let timer
+
+setupHub()
+drawHelmet(el('#helmet'))
+
+// Arc UI action button states, driven by the native form for keyboard submission.
+const icon = document.createElement('span')
+save.prepend(icon)
+const saveIcon = createRoot(icon)
+function saving(state = 'idle') {
+  clearTimeout(timer)
+  const pending = state === 'pending'
+  const done = state === 'success'
+  save.disabled = field.readOnly = pending
+  save.setAttribute('aria-busy', String(pending))
+  saveIcon.render(pending ? createElement(LoaderCircle) : done ? createElement(Check) : null)
+  el('#save-label').textContent = pending ? 'Сохраняем' : done ? 'Сохранено' : 'Сохранить'
+  if (done) timer = setTimeout(saving, 2400)
+}
+
+function syncField(value) {
+  const next = value || ''
+  if (next === savedId || field.readOnly) return
+  const editing = field.value !== savedId && field.value !== next
+  savedId = next
+  saving()
+  if (editing) {
+    feedback.textContent = 'Riot ID изменён в другой вкладке. Ваш ввод сохранён в поле.'
+    return
+  }
+  field.value = next
+  field.removeAttribute('aria-invalid')
+  feedback.textContent = 'Riot ID обновлён в другой вкладке.'
+}
+
 const messages = {
   expired: 'Ссылка для входа устарела. Попробуйте ещё раз.',
   cancelled: 'Вход отменён.',
@@ -19,6 +62,7 @@ const messages = {
 }
 
 function guest(message, configured) {
+  logout.hidden = true
   member.hidden = true
   form.hidden = true
   field.value = ''
@@ -31,10 +75,12 @@ function guest(message, configured) {
 function showProfile(user, riotId, onSave) {
   el('#display-name').textContent = user.name
   el('#username').textContent = '@' + user.username
-  field.value = riotId || ''
+  savedId = field.value = riotId || ''
+  logout.hidden = demo
   member.hidden = false
   form.hidden = false
   field.oninput = () => {
+    saving()
     field.removeAttribute('aria-invalid')
     feedback.textContent = ''
   }
@@ -58,7 +104,9 @@ function demoProfile() {
   status.textContent = ''
   el('.identity .label').textContent = 'Демопрофиль'
   el('#id-hint').textContent = 'Демо работает без Discord. Изменения видны только в этом браузере.'
-  logout.hidden = true
+  const reset = document.createElement('span')
+  el('#reset-demo').prepend(reset)
+  createRoot(reset).render(createElement(RotateCcw))
   el('#demo-tools').hidden = false
   el('#demo-tools a').hidden = import.meta.env.MODE === 'pages'
   try {
@@ -71,17 +119,25 @@ function demoProfile() {
   showProfile({ name: 'Вега', username: 'vega.demo' }, riotId, (value) => {
     try {
       localStorage.setItem(key, value)
-      field.value = value
+      savedId = field.value = value
+      saving('success')
       feedback.textContent = 'Riot ID сохранён в этом браузере.'
     } catch {
       feedback.textContent = 'Браузер заблокировал сохранение. Проверьте настройки хранилища.'
     }
   })
+  window.addEventListener('storage', (event) => {
+    if ((event.key === key || event.key === null) && event.storageArea === localStorage) {
+      syncField(validRiotId(event.newValue) ? event.newValue : example)
+    }
+  })
   el('#reset-demo').onclick = () => {
+    saving()
     field.value = example
     field.removeAttribute('aria-invalid')
     try {
       localStorage.removeItem(key)
+      savedId = example
       feedback.textContent = 'Исходный Riot ID восстановлен.'
     } catch {
       feedback.textContent = 'Пример восстановлен только до обновления страницы.'
@@ -104,8 +160,10 @@ async function initAccount() {
     document.addEventListener('visibilitychange', async () => {
       if (document.hidden) return
       try {
+        const before = savedId
         const latest = await profile()
-        if (latest.user?.id !== user?.id) location.reload()
+        if (latest.user?.id !== user?.id) return location.reload()
+        if (user && !member.hidden && savedId === before) syncField(latest.riotId)
       } catch {
         status.textContent = 'Не удалось проверить сессию. Обновите страницу.'
       }
@@ -113,7 +171,7 @@ async function initAccount() {
     if (!user) return guest(configured ? notice : messages.setup, configured)
     status.textContent = notice
     showProfile(user, riotId, async (value) => {
-      save.disabled = field.readOnly = true
+      saving('pending')
       feedback.textContent = 'Сохраняем…'
       try {
         const response = await fetch('/api/profile', {
@@ -128,12 +186,13 @@ async function initAccount() {
           feedback.textContent = data.error || 'Не удалось сохранить Riot ID.'
           return
         }
-        field.value = data.riotId
+        savedId = field.value = data.riotId
+        saving('success')
         feedback.textContent = 'Riot ID сохранён.'
       } catch {
         feedback.textContent = 'Не удалось сохранить Riot ID. Проверьте соединение.'
       } finally {
-        save.disabled = field.readOnly = false
+        if (save.disabled) saving()
       }
     })
     logout.onclick = async () => {
@@ -151,11 +210,15 @@ async function initAccount() {
   }
 }
 
-if (import.meta.env.MODE === 'pages' || new URLSearchParams(location.search).has('demo')) {
+if (demo) {
   demoProfile()
+  import('./stats.jsx').then(({ Stats }) => content.render(createElement(Stats))).catch(() => {
+    el('#player-content').textContent = 'Не удалось загрузить пример статистики. Обновите страницу.'
+  })
 } else {
   initAccount()
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) location.reload()
-  })
+  content.render(createElement(PlayerInfo))
 }
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) location.reload()
+})
