@@ -7,7 +7,7 @@
     "build": "vite build",
     "build:pages": "vite build --mode pages --outDir .local/pages-build",
     "preview": "vite preview",
-    "test": "node tests/account.mjs && node tests/draft.mjs && node tests/draft-ui.mjs && node tests/desktop.mjs && node tests/routes.mjs",
+    "test": "node tests/account.mjs && node tests/draft.mjs && node tests/draft-ui.mjs && node tests/desktop.mjs && node tests/routes.mjs && node tests/scrims.mjs",
     "lint": "eslint src server tests vite.config.js && stylelint \"src/**/*.css\""
   },
   "dependencies": {

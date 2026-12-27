@@ -17,12 +17,13 @@ export default defineConfig(({ mode }) => {
       // Preserve direct links and the existing Discord /account callback.
       if (req.method === 'GET' || req.method === 'HEAD') {
         req.url = req.url.replace(/^\/tournaments\/?(?=\?|$)/, '/')
-          .replace(/^\/(account|tournaments\/rift-crown)(?=\?|$)/, '/$1/')
+          .replace(/^\/(account|tournaments\/rift-crown(?:\/(?:scrims|team))?)(?=\?|$)/, '/$1/')
       }
       next()
     })
   }
-  const input = ['index.html', 'account/index.html', 'tournaments/rift-crown/index.html']
+  const input = ['index.html', 'account/index.html', 'tournaments/rift-crown/index.html',
+    'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html']
   if (!pages) input.push('draft.html')
   return {
     publicDir: false,
@@ -33,7 +34,7 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         input,
         onLog(level, log, handler) {
-          // All four entry points are browser documents with no server components.
+          // All entry points are browser documents with no server components.
           if (log.code === 'MODULE_LEVEL_DIRECTIVE' && log.message.includes('use client')) return
           handler(level, log)
         },
