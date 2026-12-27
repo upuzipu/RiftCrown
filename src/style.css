@@ -150,6 +150,7 @@ nav a,
 }
 .briefing {
   position: fixed;
+  opacity: 0;
   top: calc(var(--top) + 4vh);
   inset-inline: 0;
   z-index: 3;
@@ -216,11 +217,12 @@ main {
   --view: calc(100svh - var(--top));
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.hub) main {
+  body:not(.hub) main,
+  #home .wrap > * {
     will-change: transform;
   }
   body:not(.hub) main:not([data-flat]) {
-    --view: calc((100svh - var(--top)) * 1.34);
+    --view: calc((100svh - var(--top)) * 1.69);
 
     margin-bottom: calc(100svh - var(--top) - var(--view));
   }
@@ -271,13 +273,18 @@ section {
 #home {
   display: flex;
   align-items: center;
-  min-height: calc(var(--view) + var(--top));
-  padding-block: calc(var(--top) + 5.2vw) 5.2vw;
+  min-height: 100svh;
+  padding-block: calc(var(--top) + 3vw) 3vw;
 }
 #home .art {
   top: var(--top);
   height: calc(100% - var(--top));
   width: 55vw;
+}
+
+/* Compensate for the foreshortening on the far left of the page. */
+#home .wrap > * {
+  transform: skewX(calc(6deg * var(--tilt))) scaleY(calc(1 + 0.14 * var(--tilt)));
 }
 .eyebrow {
   font: 700 clamp(14px, 1.1vw, 20px)/1.4 var(--mono);
@@ -296,18 +303,15 @@ section {
     1.24em 0 var(--accent);
 }
 #home h1 {
-  margin: 2vw 0 2.5vw -0.045em;
-  font-weight: 850;
-  font-size: clamp(118px, 11.45vw, 275px);
-  letter-spacing: -0.048em;
+  margin: 2vw 0 2.5vw -0.04em;
+  font-weight: 800;
+  font-size: clamp(112px, 10.8vw, 255px);
+  letter-spacing: -0.045em;
   text-transform: uppercase;
-  line-height: 0.86;
-  -webkit-text-stroke: 0.02em;
+  line-height: 0.91;
 }
 #home h1 span {
   display: block;
-  transform: skewX(-8deg) scaleX(0.99);
-  transform-origin: left center;
 }
 .facts {
   font-weight: 680;
@@ -366,6 +370,9 @@ h2,
 h2 {
   font-size: 5.7vw;
 }
+section h2 {
+  letter-spacing: -0.045em;
+}
 .lead {
   font-size: 1.64vw;
   line-height: 1.43;
@@ -399,7 +406,7 @@ h2 {
 .rounds h3 {
   margin: 2.1vw 0 0.7vw;
   font-size: 2.25vw;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
 }
 .rounds p,
 details p {
@@ -546,16 +553,6 @@ details p {
   width: 51vw;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #home .wrap {
-    transform: translateY(6vh);
-  }
-  #home .art {
-    top: calc(var(--top) + 12vh);
-    height: calc(100% - var(--top) - 12vh);
-  }
-  #home h1 {
-    margin-block: 3vw;
-  }
   section {
     font-size: clamp(20px, 1.7vw, 35px);
     padding-block: 9vw;
