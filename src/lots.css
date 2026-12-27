@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   width: min(372px, calc(100vw - 24px));
-  max-height: min(430px, var(--radix-popover-content-available-height));
+  max-height: min(470px, var(--radix-popover-content-available-height));
   overflow: hidden;
   color: var(--ink);
   background: #202024;
@@ -98,11 +98,186 @@
   color: var(--bg);
   background: var(--swatch);
 }
+.request {
+  --paper: #f3efe6;
+  --pen: #1f3fae;
+
+  margin: 8px;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  color: #17171a;
+  background: var(--paper);
+  border-radius: 11px;
+  scrollbar-width: none;
+  animation: request-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes request-in {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    rotate: 2deg;
+  }
+}
+.request-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -12px;
+}
+.request-head button {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.hub .request button:hover {
+  color: inherit;
+}
+.request h2 {
+  outline: none;
+}
+.request dl {
+  margin: 4px 0 12px;
+  font-size: 15px;
+}
+.request dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid #17171a26;
+}
+.request dt {
+  color: #5a5760;
+}
+.request dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.sign-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 132px;
+}
+.sign {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--pen);
+  background: #fffdf8;
+  border-radius: 10px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1), height 600ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 600ms;
+}
+.sign[data-signed] {
+  width: 158px;
+  height: 44px;
+  border-radius: 22px;
+  cursor: default;
+}
+.sign-face {
+  position: absolute;
+  inset: 0;
+  transition: scale 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms 160ms;
+}
+.sign[data-signed] .sign-face {
+  opacity: 0;
+  scale: 0.35;
+}
+.hub .sign-face svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sign-line {
+  position: absolute;
+  inset: 94px 24px auto;
+  height: 1px;
+  background: #17171a4d;
+}
+.sign-hint {
+  position: absolute;
+  inset: 102px 0 auto;
+  color: #5a5760;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.sign-name {
+  position: absolute;
+  inset: 34px 24px auto;
+  font: italic 44px/1.3 'Segoe Script', 'Snell Roundhand', 'Bradley Hand', cursive;
+  text-align: center;
+}
+.sign-done {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #137a42;
+  font-size: 16px;
+  font-weight: 750;
+  white-space: nowrap;
+  animation: sign-done 320ms 380ms both;
+}
+.hub .sign-done svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+@keyframes sign-done {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+.sign-frame .text-link {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  font-size: 14px;
+  border: 0;
+}
+.request-sign {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  color: #fff;
+  background: #17171a;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 750;
+}
+.hub .request-sign:hover {
+  color: #fff;
+}
+.request-sign:disabled {
+  color: #5a5760;
+  background: #17171a1f;
+}
 @media (prefers-reduced-motion: reduce) {
   .lots,
   .lots[data-state='closed'] {
     animation: none;
   }
+  .request,
+  .sign-done {
+    animation: none;
+  }
+  .sign,
+  .sign-face,
   .hub .lots li svg {
     transition: none;
   }
