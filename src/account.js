@@ -28,6 +28,67 @@ function guest(message, configured) {
   status.textContent = message
 }
 
+function showProfile(user, riotId, onSave) {
+  el('#display-name').textContent = user.name
+  el('#username').textContent = '@' + user.username
+  field.value = riotId || ''
+  member.hidden = false
+  form.hidden = false
+  field.oninput = () => {
+    field.removeAttribute('aria-invalid')
+    feedback.textContent = ''
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault()
+    const value = field.value.trim().normalize()
+    if (!validRiotId(value)) {
+      field.setAttribute('aria-invalid', 'true')
+      feedback.textContent = invalidRiotId
+      field.focus()
+      return
+    }
+    onSave(value)
+  }
+}
+
+function demoProfile() {
+  const key = 'rift-crown:demo:riot-id'
+  const example = 'Вега#RU1'
+  let riotId = example
+  status.textContent = ''
+  el('.identity .label').textContent = 'Демопрофиль'
+  el('#id-hint').textContent = 'Демо работает без Discord. Изменения видны только в этом браузере.'
+  logout.hidden = true
+  el('#demo-tools').hidden = false
+  el('#demo-tools a').hidden = import.meta.env.MODE === 'pages'
+  try {
+    const saved = localStorage.getItem(key)
+    if (validRiotId(saved)) riotId = saved
+  } catch {
+    feedback.textContent = 'Хранилище браузера недоступно. Показан пример.'
+  }
+
+  showProfile({ name: 'Вега', username: 'vega.demo' }, riotId, (value) => {
+    try {
+      localStorage.setItem(key, value)
+      field.value = value
+      feedback.textContent = 'Riot ID сохранён в этом браузере.'
+    } catch {
+      feedback.textContent = 'Браузер заблокировал сохранение. Проверьте настройки хранилища.'
+    }
+  })
+  el('#reset-demo').onclick = () => {
+    field.value = example
+    field.removeAttribute('aria-invalid')
+    try {
+      localStorage.removeItem(key)
+      feedback.textContent = 'Исходный Riot ID восстановлен.'
+    } catch {
+      feedback.textContent = 'Пример восстановлен только до обновления страницы.'
+    }
+  }
+}
+
 async function profile() {
   const response = await fetch('/api/me', { cache: 'no-store' })
   if (!response.ok) throw Error()
@@ -51,24 +112,7 @@ async function initAccount() {
     })
     if (!user) return guest(configured ? notice : messages.setup, configured)
     status.textContent = notice
-    el('#display-name').textContent = user.name
-    el('#username').textContent = '@' + user.username
-    field.value = riotId || ''
-    member.hidden = false
-    form.hidden = false
-    field.oninput = () => {
-      field.removeAttribute('aria-invalid')
-      feedback.textContent = ''
-    }
-    form.onsubmit = async (event) => {
-      event.preventDefault()
-      const value = field.value.trim().normalize()
-      if (!validRiotId(value)) {
-        field.setAttribute('aria-invalid', 'true')
-        feedback.textContent = invalidRiotId
-        field.focus()
-        return
-      }
+    showProfile(user, riotId, async (value) => {
       save.disabled = field.readOnly = true
       feedback.textContent = 'Сохраняем…'
       try {
@@ -91,7 +135,7 @@ async function initAccount() {
       } finally {
         save.disabled = field.readOnly = false
       }
-    }
+    })
     logout.onclick = async () => {
       logout.disabled = true
       try {
@@ -107,9 +151,8 @@ async function initAccount() {
   }
 }
 
-if (import.meta.env.MODE === 'pages') {
-  el('#visitor p').textContent = 'В серверной версии профиль связан с Discord. В нём можно указать один Riot ID для всех турниров.'
-  guest('Демоверсия на GitHub Pages. Вход и сохранение профиля недоступны.', false)
+if (import.meta.env.MODE === 'pages' || new URLSearchParams(location.search).has('demo')) {
+  demoProfile()
 } else {
   initAccount()
   window.addEventListener('pageshow', (event) => {
