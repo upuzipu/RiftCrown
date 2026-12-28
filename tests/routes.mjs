@@ -3,6 +3,37 @@ import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
 import { mkdir } from 'node:fs/promises'
 
+async function checkCatalogNavigation(page) {
+  const links = page.locator('header nav a:visible')
+  const base = '/RiftCrown/tournaments/'
+  const event = base + 'rift-crown/'
+  assert.deepEqual(await links.evaluateAll(items => items.map(a => a.getAttribute('href'))), [
+    base, event + 'scrims/', event + 'team/', event,
+    ...['#about', '#schedule', '#prizes', '#faq', '#join'].map(hash => event + hash),
+  ])
+  assert.equal(await page.locator('header [aria-current="page"]').textContent(), 'Турниры')
+  const rects = () => links.evaluateAll(items => items.map(a => a.getBoundingClientRect().toJSON()))
+  const weight = link => link.evaluate(async a => {
+    await Promise.all(a.getAnimations().map(anim => anim.finished))
+    return Number(getComputedStyle(a).fontWeight)
+  })
+  const before = await rects()
+  const scrims = links.nth(1)
+  assert.equal(await weight(scrims), 500)
+  await scrims.hover()
+  assert.equal(await weight(scrims), 800)
+  await page.mouse.move(0, 0)
+  await links.first().press('Tab')
+  assert.equal(await scrims.evaluate(a => a.matches(':focus-visible')), true)
+  assert.equal(await weight(scrims), 800)
+  assert.deepEqual(await rects(), before)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const mobile = await rects()
+  assert.equal(mobile.length, before.length)
+  assert(mobile.every(rect => rect.left >= 0 && rect.right <= 390 && rect.height >= 44))
+  await page.setViewportSize({ width: 1512, height: 945 })
+}
+
 async function checkPagesDemo(browser) {
   const options = { mode: 'pages', build: { outDir: '.local/pages-build' } }
   await build(options)
@@ -15,6 +46,8 @@ async function checkPagesDemo(browser) {
   })
   try {
     await page.goto(server.resolvedUrls.local[0])
+    await page.evaluate(async () => { await document.fonts.ready })
+    await checkCatalogNavigation(page)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.hover('.event-art')
     assert.equal(await page.locator('.event-art').evaluate(el => getComputedStyle(el).transform), 'none')

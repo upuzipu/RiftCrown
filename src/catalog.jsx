@@ -51,6 +51,9 @@ function Program() {
 }
 
 setupHub()
+for (const link of document.querySelectorAll('header nav a')) {
+  link.dataset.label = link.textContent
+}
 
 const render = animateArt()
 tilt(document.querySelector('.event-art'))
