@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <script>
+          try {
+            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#c49b86","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="description" content="Драфт игроков Rift Crown: капитаны по очереди набирают команды из карт.">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-ClQyKfFQ.svg">
+  <title>Драфт игроков · Rift Crown</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-vzIx2MQ7.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-BCMDdg1b.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-CHXzQUv_.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rotate-ccw-Cs33j1e7.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-DyTMPEwn.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/as-number-DI4jcWXH.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/depth-B0ikeWiQ.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/matches-CHQnOtsv.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-yvqi9wMo.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/createLucideIcon-iLsAQimR.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/depth-CfF7krOV.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-BH0h6Dj6.css">
+</head>
+<body class="hub player-draft">
+  <header>
+    <a class="brand" href="/RiftCrown/tournaments/rift-crown/" aria-label="CTL — Rift Crown"><span aria-hidden="true"></span></a>
+    <div class="tools">
+      <a href="/RiftCrown/tournaments/rift-crown/draft/" aria-current="page">Драфт</a>
+      <a href="/RiftCrown/tournaments/rift-crown/scrims/">Скримы</a>
+      <a href="/RiftCrown/tournaments/rift-crown/team/">Моя команда</a>
+      <a class="outline" href="/RiftCrown/account/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+    </div>
+  </header>
+  <main>
+    <h1>Драфт игроков</h1>
+    <p class="subtitle">Соберите состав. Выберите сильнейших.</p>
+    <div id="player-draft"></div>
+  </main>
+</body>
+</html>
