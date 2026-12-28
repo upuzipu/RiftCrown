@@ -8,6 +8,7 @@
   <link rel="icon" href="/src/citadel-icon.svg">
   <link rel="stylesheet" href="/src/style.css">
   <link rel="stylesheet" href="/src/hub.css">
+  <link rel="stylesheet" href="/src/catalog.css">
   <title>Турниры по League of Legends · CTL</title>
   <script>
     if (/^#(home|about|schedule|prizes|faq|join)$/.test(location.hash))
@@ -16,9 +17,22 @@
 </head>
 <body class="hub tournaments">
   <header>
-    <a class="brand" href="%BASE_URL%tournaments/" aria-label="CTL — Турниры" aria-current="page"><span aria-hidden="true"></span></a>
+    <a class="brand" href="%BASE_URL%" aria-label="CTL — на главную"><span aria-hidden="true"></span></a>
+    <nav aria-label="Площадка">
+      <a href="%BASE_URL%tournaments/" aria-current="page">Турниры</a>
+      <a href="%BASE_URL%tournaments/rift-crown/scrims/">Скримы</a>
+      <a href="%BASE_URL%tournaments/rift-crown/team/">Моя команда</a>
+      <a class="organizer" hidden>Драфт чемпионов</a>
+    </nav>
+    <nav class="event-nav" aria-label="Разделы Rift Crown">
+      <a href="%BASE_URL%tournaments/rift-crown/">Rift Crown</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#about">Формат</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#schedule">Расписание</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#prizes">Призы</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#faq">Вопросы</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#join">Участие</a>
+    </nav>
     <div class="tools">
-      <a class="text-link organizer" hidden>Драфт чемпионов</a>
       <a class="outline" href="%BASE_URL%account/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
     </div>
   </header>
