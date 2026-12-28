@@ -159,6 +159,18 @@ try {
   await button(page, 'Продолжить').waitFor()
   await rival.close()
 
+  // A captain's card shows the players of the team.
+  await page.getByRole('button', { name: /^Вега, это вы/ }).press('Enter')
+  const captain = page.getByRole('dialog', { name: 'Вега' })
+  await captain.getByText(name, { exact: true }).waitFor()
+  assert.equal(await captain.getByText('Ещё не выбран').count(), 3)
+  await shot('captain')
+  await page.keyboard.press('Escape')
+  await captain.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: /^Гром,/ }).click()
+  assert.equal(await page.getByRole('dialog', { name: 'Гром' }).getByText('Ещё не выбран').count(), 4)
+  await page.getByRole('dialog').getByRole('button', { name: 'Закрыть' }).click()
+
   // The deck shows every player. A taken one is marked with the captain.
   const pile = button(page, 'Посмотреть игроков в колоде')
   await page.mouse.move(0, 0)
@@ -196,7 +208,7 @@ try {
   await deck.waitFor()
   await page.locator('.ld-root.is-running').waitFor()
   await deck.waitFor({ state: 'hidden' })
-  await page.getByText('Круг 2', { exact: true }).waitFor()
+  await page.locator('.round-news', { hasText: 'Круг 2' }).waitFor()
   assert(await pile.isDisabled(), 'the deck stays closed during the shuffle')
   await cards.first().waitFor()
   assert.equal(await pile.getAttribute('aria-label'), 'Посмотреть игроков в колоде. В пуле: 96.')

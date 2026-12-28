@@ -215,6 +215,19 @@
   100% { box-shadow: 0 0 0 2px #fff, 0 0 26px 8px var(--team); }
 }
 
+.player-draft .bench-open {
+  position: absolute;
+  top: -12px;
+  left: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 12px);
+  z-index: 1;
+  min-height: 0;
+  border-radius: 8px;
+}
+.bench li:has(.bench-open:focus-visible) {
+  z-index: 3;
+}
 .bench-pick {
   position: absolute;
   left: 50%;
@@ -264,35 +277,33 @@
   align-items: start;
 }
 
-/* The deck lies on the left, the hand on the right. The deck may run over the whole table. */
+/* The deck lies on the left beside the table, the hand is on the table. The deck may run over the whole table. */
 .deal-area {
   --deck: clamp(104px, 9.4vw, 170px);
-  --plinth: clamp(14px, 1.3vw, 24px);
+
+  --table: calc(var(--deck) + clamp(24px, 2.4vw, 44px) + clamp(12px, 1.4vw, 26px));
 
   position: relative;
   display: grid;
   grid-template-columns: var(--deck) minmax(0, 1fr);
   gap: 30px clamp(44px, 5vw, 92px);
-  padding: 44px clamp(24px, 2.4vw, 44px) 24px;
-  background: radial-gradient(ellipse at 62% 40%, #e0683a66, #0000 65%), repeating-linear-gradient(45deg, #ffffff08 0 1px, #0000 1px 22px), repeating-linear-gradient(-45deg, #ffffff08 0 1px, #0000 1px 22px), linear-gradient(120deg, #57203bf2, #2c2458f2 55%, #15345cf2);
-  border: 1px solid #ffffff40;
-  border-radius: 16px;
+  padding: 44px clamp(24px, 2.4vw, 44px) 24px 6px;
 }
-
-/* The deck has a place of its own beside the hand. */
 .deal-area::before {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--deck) + clamp(24px, 2.4vw, 44px) * 2);
-  background: linear-gradient(#0b0d10b3, #0b0d1080);
-  border-right: 1px solid #fff3;
-  border-radius: 15px 0 0 15px;
-  transition: opacity 400ms;
+  inset: 0 0 0 var(--table);
+  background: radial-gradient(ellipse at 62% 40%, #e0683a66, #0000 65%), repeating-linear-gradient(45deg, #ffffff08 0 1px, #0000 1px 22px), repeating-linear-gradient(-45deg, #ffffff08 0 1px, #0000 1px 22px), linear-gradient(120deg, #57203bf2, #2c2458f2 55%, #15345cf2);
+  border: 1px solid #ffffff40;
+  border-radius: 16px;
+  transition: left 520ms cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* The table grows under the deck while it is shuffled in the middle. */
 .deal-area:has([data-centre])::before {
-  opacity: 0;
+  left: 0;
 }
+
 .living-deck {
   --ld-width: calc(var(--deck) * 0.92);
   --ld-left: calc(var(--deck) / 2);
@@ -345,7 +356,8 @@
   grid-area: 2 / 1;
   align-self: center;
   text-align: center;
-  color: var(--muted);
+  color: var(--ink);
+  text-shadow: 0 1px 6px #000, 0 0 12px #000;
   transition: opacity 300ms;
 }
 .deck-count b {
@@ -539,6 +551,82 @@
 }
 
 /* Deck */
+.captain-dialog {
+  width: min(900px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--team) 42%, #0000), #0000 60%), linear-gradient(120deg, #3a1a33, #221f45 55%, #14304f);
+  border: 1px solid color-mix(in srgb, var(--team) 70%, #fff);
+  border-radius: 16px;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.captain-dialog::backdrop {
+  background: #000a;
+}
+.captain-dialog > div {
+  padding: 24px;
+}
+.captain-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.captain-head .captain-card {
+  --size: 96px;
+}
+.player-draft .captain-head h2 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.2;
+}
+.player-draft .captain-head .close {
+  position: static;
+  align-self: start;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+}
+.player-draft .captain-hand {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+.captain-hand li {
+  min-width: 0;
+}
+.captain-hand p {
+  color: var(--muted);
+}
+.captain-pick {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 9 / 16;
+  margin-bottom: 10px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed #ffffff59;
+  border-radius: 12px;
+}
+.captain-hand [data-full] .captain-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  overflow: hidden;
+  text-align: left;
+  color: var(--ink);
+  background: var(--art) 50% 0 / cover, #34343a;
+  border: 3px solid color-mix(in srgb, var(--team) 60%, #fff);
+  box-shadow: 0 10px 24px #0008;
+  animation: hand-out 460ms calc(120ms + var(--i) * 70ms) backwards cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes hand-out {
+  0% { transform: translate(calc((var(--i) + 1) * -60%), -70%) rotate(-14deg) scale(0.5); opacity: 0; }
+}
 .deck-dialog {
   width: min(1240px, 100vw - 32px);
   max-height: calc(100dvh - 32px);
@@ -1003,6 +1091,16 @@
     grid-area: 2 / 1;
     margin-top: 18px;
   }
+  .deal-area {
+    padding-left: 12px;
+  }
+  .deal-area::before {
+    inset: 306px 0 0;
+    transition-property: top;
+  }
+  .deal-area:has([data-centre])::before {
+    top: 0;
+  }
   .hand {
     grid-area: 3 / 1;
     margin-inline: -12px;
@@ -1037,6 +1135,16 @@
   .deck-dialog > div {
     padding-inline: 16px;
   }
+  .captain-dialog > div {
+    padding: 16px;
+  }
+  .captain-head .captain-card {
+    --size: 72px;
+  }
+  .player-draft .captain-hand {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
   .deck-player {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1053,12 +1161,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .deal-area::before,
   .card-back,
   .fan-art,
   .fan-card .captain-card {
     transition: none;
   }
   .fan-card,
+  .bench-pick,
+  .captain-hand [data-full] .captain-pick,
   .bench li[data-active] .captain-card {
     animation: none;
   }

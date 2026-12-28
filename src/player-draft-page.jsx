@@ -60,21 +60,75 @@ function DemoBar({ state, viewer }) {
   </div>
 }
 
+// A modal window that grows out of a card on the page and goes back into it.
+function usePopup(open, origin) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    const node = dialog.current
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (open && !node.open) {
+      node.showModal()
+      const from = document.querySelector(origin).getBoundingClientRect()
+      const box = node.getBoundingClientRect()
+      node.style.transformOrigin = `${from.left + from.width / 2 - box.left}px ${from.top + from.height / 2 - box.top}px`
+      if (!reduce) node.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+    }
+    if (open || !node.open) return
+    if (reduce) return node.close()
+    const leaving = node.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.75)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
+    leaving.onfinish = () => {
+      node.close()
+      leaving.cancel()
+    }
+    return () => leaving.cancel()
+  }, [open, origin])
+  return dialog
+}
+
+// The captain and the four players of the team, in the order of the rounds.
+function CaptainDialog({ captain, taken, mine, open, onClose }) {
+  const dialog = usePopup(open, `[data-captain="${captain.id}"]`)
+  return <dialog ref={dialog} className="captain-dialog" aria-labelledby="captain-title" style={{ '--team': captain.color }} onClose={onClose}
+    onCancel={event => { event.preventDefault(); onClose() }} onClick={event => event.target === dialog.current && onClose()}>
+    <div>
+      <div className="captain-head">
+        <CaptainCard captain={captain}/>
+        <div><p>{mine ? 'Вы капитан' : 'Капитан'}, {roles[captain.role]}</p><h2 id="captain-title">{captain.name}</h2><p>Выбрано игроков: {taken.length} из {rounds}</p></div>
+        <button type="button" className="close" aria-label="Закрыть" onClick={onClose}><X/></button>
+      </div>
+      <ol className="captain-hand">{Array.from({ length: rounds }, (_, index) => {
+        const player = taken[index]
+        return <li key={player?.id ?? 'empty-' + index} style={player && { ...art(player), '--i': index }} data-full={!!player || undefined}>
+          <div className="captain-pick">{player ? <><span className="card-role">{roles[player.role]}</span>
+            <span className="card-copy"><strong>{player.name}</strong><span className="rank">{player.rank}</span></span></> : <span>Ещё не выбран</span>}</div>
+          <p>Круг {index + 1}</p>
+          {player && <p>{player.champions.map(item => item.name).join(', ')}</p>}
+        </li>
+      })}</ol>
+    </div>
+  </dialog>
+}
+
 // All captains stay in sight. Each one is a named card, the players it has taken fan out behind it.
 function Bench({ state, viewer }) {
+  const [shown, show] = useState(captains[0])
+  const [open, setOpen] = useState(false)
   const active = captainAt(state.picks.length)
-  return <ol className="bench" aria-label="Капитаны">
+  const teamOf = captain => state.picks.filter((id, turn) => captainAt(turn) === captain).map(id => players[id])
+  return <><ol className="bench" aria-label="Капитаны">
     {captains.map(captain => {
-      const taken = state.picks.filter((id, turn) => captainAt(turn) === captain).map(id => players[id])
+      const taken = teamOf(captain)
       return <li key={captain.id} data-captain={captain.id} data-active={captain === active || undefined} aria-current={captain === active ? 'step' : undefined}
-        style={{ '--team': captain.color, '--count': taken.length }} data-mine={captain.id === viewer || undefined}
-        aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, выбрано игроков: ${taken.length}`}>
+        style={{ '--team': captain.color, '--count': taken.length }} data-mine={captain.id === viewer || undefined}>
         {taken.map((player, index) => <span key={player.id} className="bench-pick" style={{ ...art(player), '--i': index }}/>)}
         <CaptainCard captain={captain}/>
         <span className="bench-name">{captain.id === viewer ? 'Вы' : captain.name}</span>
+        <button type="button" className="bench-open" aria-haspopup="dialog" onClick={() => { show(captain); setOpen(true) }}
+          aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, выбрано игроков: ${taken.length}`}/>
       </li>
     })}
   </ol>
+  <CaptainDialog captain={shown} taken={teamOf(shown)} mine={shown.id === viewer} open={open} onClose={() => setOpen(false)}/></>
 }
 
 // The light, the ring and the sparks of a choice. They play once, when the card is chosen.
@@ -149,31 +203,12 @@ function Lineup({ picks, captain }) {
 // All players in five fans, one for each role. A search or a role lays the found cards side by side.
 // A card that is already taken shows its captain.
 function DeckDialog({ picks, open, onClose, onClosed }) {
-  const dialog = useRef(null)
+  const dialog = usePopup(open, '.ld-anchor')
   const [present, setPresent] = useState(false)
   const [shown, show] = useState(players[0].id)
   const [query, search] = useState('')
   const [role, filter] = useState('')
   if (open && !present) setPresent(true)
-  useEffect(() => {
-    const node = dialog.current
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (open && !node.open) {
-      node.showModal()
-      const deck = document.querySelector('.ld-anchor').getBoundingClientRect()
-      const box = node.getBoundingClientRect()
-      node.style.transformOrigin = `${deck.left + deck.width / 2 - box.left}px ${deck.top + deck.height / 2 - box.top}px`
-      if (!reduce) node.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
-    }
-    if (open || !node.open) return
-    if (reduce) return node.close()
-    const leaving = node.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.75)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
-    leaving.onfinish = () => {
-      node.close()
-      leaving.cancel()
-    }
-    return () => leaving.cancel()
-  }, [open])
   function finish() {
     setPresent(false)
     search('')
