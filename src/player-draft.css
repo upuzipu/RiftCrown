@@ -1,15 +1,34 @@
 .player-draft {
   --bg: #0b0d10;
-  --panel: #14181d;
-  --line: #292e36;
+  --panel: #12161ddb;
+  --line: #ffffff26;
   --ink: #f3f4f6;
-  --muted: #a7adb7;
+  --muted: #bcc2cc;
 
+  isolation: isolate;
   min-height: 100vh;
   color: var(--ink);
   background: var(--bg);
 }
+.backdrop,
+.backdrop span {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.backdrop span {
+  background: var(--scene) 50% 20% / cover;
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0b0d1040, #0b0d1080 70%, #0b0d10a6), linear-gradient(90deg, #ff5b2838, #0000 40%, #7a5cff38);
+}
 .player-draft main {
+  position: relative;
+  z-index: 0;
   overflow-x: clip;
 }
 .player-draft h1 {
@@ -19,7 +38,8 @@
 }
 .player-draft .subtitle {
   margin-top: 4px;
-  color: var(--muted);
+  color: var(--ink);
+  text-shadow: 0 1px 8px #000;
 }
 .player-draft header .outline {
   color: var(--ink);
@@ -99,132 +119,133 @@
   min-height: 44px;
 }
 
-/* A captain is always a portrait in a crowned shield, a player is always a card. */
-.shield {
-  --crowned: polygon(0 18%, 25% 27%, 50% 0, 75% 27%, 100% 18%, 100% 74%, 50% 100%, 0 74%);
-
+/* A captain is a named card with a metal frame of the team colour and a crown in the corner. */
+.captain-card {
   position: relative;
+  display: block;
   flex-shrink: 0;
-  width: var(--size, 34px);
-  height: calc(var(--size, 34px) * 1.16);
-}
-.shield > span {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  clip-path: var(--crowned);
+  width: var(--size, 30px);
+  aspect-ratio: 5 / 7;
   background: linear-gradient(115deg, color-mix(in srgb, var(--team) 45%, #0a0a0c), var(--team) 26%, #fff 42%, var(--team) 56%, color-mix(in srgb, var(--team) 40%, #0a0a0c) 78%, var(--team));
+  border-radius: calc(var(--size, 30px) * 0.1);
+  box-shadow: 0 4px 10px #0007;
 }
-.shield > span::before {
+.captain-card > span {
+  position: absolute;
+  inset: calc(var(--size, 30px) * 0.05);
+  overflow: hidden;
+  background: var(--art) 50% 12% / cover, #34343a;
+  border-radius: calc(var(--size, 30px) * 0.06);
+}
+.captain-card > span::before {
   content: '';
   position: absolute;
-  inset: calc(var(--size, 34px) * 0.06);
-  clip-path: var(--crowned);
-  filter: brightness(1.2);
-  background: linear-gradient(#0000 65%, color-mix(in srgb, var(--team) 60%, #0000)), var(--portrait) 50% 25% / 145%, #34343a;
+  inset: 0;
+  background: linear-gradient(135deg, var(--team) 21%, #0000 21.5%), linear-gradient(#0000 50%, color-mix(in srgb, var(--team) 55%, #0b0d10cc));
+}
+.captain-card > span::after {
+  content: '';
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(110deg, #0000 42%, #fffb 50%, #0000 58%);
+  transform: translateX(-70%);
+}
+.bench li:is(:hover, [data-active]) .captain-card > span::after {
+  transform: translateX(70%);
+  transition: transform 800ms ease-out;
+}
+.player-draft .captain-card svg {
+  position: absolute;
+  top: 3%;
+  left: 5%;
+  width: 24%;
+  height: auto;
+  fill: #14100e;
+  stroke: #14100e;
 }
 .bench {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 12px 2px;
-  padding: 22px 10px 12px;
+  gap: 30px 6px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.player-draft .bench {
+  padding: 38px clamp(8px, 1.6vw, 30px) 18px;
+}
 .bench li {
-  --size: clamp(34px, 3.5vw, 62px);
+  position: relative;
+}
+.bench .captain-card {
+  --size: clamp(30px, 4.1vw, 76px);
 
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
-  padding: 10px 0 8px;
-}
-.bench li > :not(.bench-frame, .bench-crown) {
-  position: relative;
-}
-.bench-frame {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--team) 38%, transparent), color-mix(in srgb, var(--swatch) 10%, transparent) 72%);
-  border: 1px solid var(--swatch);
-  border-radius: 10px;
-}
-.player-draft .bench-crown {
-  position: absolute;
-  top: -26px;
-  z-index: 1;
-  width: 26px;
-  height: 26px;
-  fill: var(--swatch);
-  stroke: var(--swatch);
+  margin-inline: auto;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms;
 }
 .bench-name {
-  font-size: 13px;
-  line-height: 1.2;
-  color: var(--muted);
-}
-.bench .shield {
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), filter 260ms;
-}
-.bench li:hover .shield {
-  transform: translateY(-4px) scale(1.08);
-  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--team) 50%, transparent));
-}
-.bench li[data-active] .shield {
-  transform: translateY(-5px) scale(1.16);
-  animation: captain-glow 1.8s ease-in-out infinite alternate;
-}
-.bench .shield > span::after,
-.turn .shield > span::after {
-  content: '';
   position: absolute;
-  inset: -20% -60%;
-  background: linear-gradient(110deg, #0000 42%, #fffc 50%, #0000 58%);
-  transform: translateX(-70%);
+  inset: auto 0 0.4em;
+  text-align: center;
+  font-size: clamp(9px, 0.85vw, 14px);
+  line-height: 1.2;
+  font-weight: 750;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.bench li:is(:hover, [data-active]) .shield > span::after,
-.turn .shield > span::after {
-  transform: translateX(70%);
-  transition: transform 800ms ease-out;
+.bench li:hover {
+  z-index: 3;
+}
+.bench li:hover :is(.captain-card, .bench-name) {
+  transform: translateY(-6px);
+}
+.bench li[data-active] {
+  z-index: 2;
+}
+.bench li[data-active] .captain-card {
+  transform: translateY(-8px) scale(1.2);
+  animation: captain-glow 1.6s ease-in-out infinite alternate;
+}
+.bench li[data-active] .bench-name {
+  transform: translateY(-2px) scale(1.15);
 }
 @keyframes captain-glow {
-  0% { filter: drop-shadow(0 0 3px var(--team)); }
-  100% { filter: drop-shadow(0 0 12px var(--team)); }
+  0% { box-shadow: 0 0 0 2px #fff, 0 0 10px 2px var(--team); }
+  100% { box-shadow: 0 0 0 2px #fff, 0 0 26px 8px var(--team); }
 }
-[data-mine] .bench-name {
-  color: var(--swatch);
-  font-weight: 750;
+
+.bench-pick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: clamp(26px, 3.6vw, 66px);
+  aspect-ratio: 5 / 7;
+  margin-left: clamp(-33px, -1.8vw, -13px);
+  background: var(--art) 50% 10% / cover, #34343a;
+  border: 1px solid #dfe3e8;
+  border-radius: 6px;
+  transform-origin: 50% 110%;
+  transform: translateY(-13px) rotate(calc((var(--i) - (var(--count) - 1) / 2) * 15deg));
+  animation: join 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
-[data-active] .bench-name {
-  color: var(--ink);
-  font-weight: 750;
-}
-.dots {
-  display: flex;
-  gap: 5px;
-}
-.dots i {
-  width: 6px;
-  height: 6px;
-  background: #fff3;
-  transform: rotate(45deg);
-  transition: background 300ms, box-shadow 300ms;
-}
-.dots [data-full] {
-  background: var(--team);
-  box-shadow: 0 0 6px var(--team);
+@keyframes join {
+  0% { transform: none; }
 }
 .turn-news {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 1.5em;
-  margin-block: 14px 20px;
-  color: var(--swatch);
+  width: fit-content;
+  min-height: 38px;
+  margin-block: 14px;
+  padding-inline: 16px;
+  color: #ff8a63;
+  border-radius: 99px;
   font-weight: 700;
+}
+.turn-news:not(:empty) {
+  background: #12161de6;
 }
 
 .turn-news:not(:empty)::before {
@@ -245,15 +266,32 @@
 
 /* The deck lies on the left, the hand on the right. The deck may run over the whole table. */
 .deal-area {
-  --deck: clamp(104px, 9.6vw, 170px);
+  --deck: clamp(104px, 9.4vw, 170px);
+  --plinth: clamp(14px, 1.3vw, 24px);
 
+  position: relative;
   display: grid;
   grid-template-columns: var(--deck) minmax(0, 1fr);
-  gap: 30px clamp(20px, 2.2vw, 40px);
-  padding: 44px clamp(16px, 1.7vw, 30px) 24px;
-  background: radial-gradient(ellipse at 50% 60%, #301c1466, transparent 70%), linear-gradient(130deg, #121922, #0d1117);
-  border: 1px solid var(--line);
+  gap: 30px clamp(44px, 5vw, 92px);
+  padding: 44px clamp(24px, 2.4vw, 44px) 24px;
+  background: radial-gradient(ellipse at 62% 40%, #e0683a66, #0000 65%), repeating-linear-gradient(45deg, #ffffff08 0 1px, #0000 1px 22px), repeating-linear-gradient(-45deg, #ffffff08 0 1px, #0000 1px 22px), linear-gradient(120deg, #57203bf2, #2c2458f2 55%, #15345cf2);
+  border: 1px solid #ffffff40;
   border-radius: 16px;
+}
+
+/* The deck has a place of its own beside the hand. */
+.deal-area::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--deck) + clamp(24px, 2.4vw, 44px) * 2);
+  background: linear-gradient(#0b0d10b3, #0b0d1080);
+  border-right: 1px solid #fff3;
+  border-radius: 15px 0 0 15px;
+  transition: opacity 400ms;
+}
+.deal-area:has([data-centre])::before {
+  opacity: 0;
 }
 .living-deck {
   --ld-width: calc(var(--deck) * 0.92);
@@ -280,8 +318,8 @@
   display: grid;
   place-items: center;
   aspect-ratio: 9 / 16;
-  color: #46505c;
-  border: 1px dashed #303b48;
+  color: #ffffff59;
+  border: 1px dashed #ffffff40;
   border-radius: 12px;
   font-size: 22px;
   transition: opacity 300ms;
@@ -294,10 +332,16 @@
   position: absolute;
   inset: 0;
 }
+
+/* Backs in the hand are steel blue, so they never look like the orange deck. */
+.player-card .card-back {
+  filter: hue-rotate(195deg) saturate(0.8) brightness(1.5);
+}
 .player-card {
   pointer-events: auto;
 }
 .player-draft .deck-count {
+  position: relative;
   grid-area: 2 / 1;
   align-self: center;
   text-align: center;
@@ -371,9 +415,6 @@
   --rim: var(--swatch);
 
   z-index: 2;
-}
-.player-card[data-away] .card-back {
-  filter: brightness(0.85);
 }
 .card-role {
   align-self: start;
@@ -672,7 +713,7 @@
 .fan-art .card-copy strong {
   font-size: 14px;
 }
-.fan-card .shield {
+.fan-card .captain-card {
   position: absolute;
   top: 6px;
   left: 5px;
@@ -684,7 +725,7 @@
 .fan-card[data-shown] {
   z-index: 10;
 }
-.fan-card[data-shown] :is(.fan-art, .shield) {
+.fan-card[data-shown] :is(.fan-art, .captain-card) {
   transform: translateY(-14px);
 }
 .fan-card[data-shown] .fan-art {
@@ -783,10 +824,10 @@
 .turn > * {
   position: relative;
 }
-.turn .shield {
-  --size: 74px;
+.turn .captain-card {
+  --size: 76px;
 
-  filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--team) 45%, transparent));
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--team) 45%, transparent);
 }
 .turn-head > div {
   flex: 1;
@@ -865,7 +906,7 @@
   gap: 10px;
   font-size: var(--small);
 }
-.queue li > span:last-child:not(.shield) {
+.queue li > span:last-child:not(.captain-card) {
   margin-left: auto;
   color: var(--muted);
 }
@@ -972,13 +1013,6 @@
   .hand[data-waiting] {
     display: none;
   }
-  .dots {
-    gap: 3px;
-  }
-  .dots i {
-    width: 5px;
-    height: 5px;
-  }
   .hand-cards {
     width: max-content;
     padding: 34px 22px;
@@ -1021,11 +1055,11 @@
 @media (prefers-reduced-motion: reduce) {
   .card-back,
   .fan-art,
-  .fan-card .shield {
+  .fan-card .captain-card {
     transition: none;
   }
   .fan-card,
-  .bench li[data-active] .shield {
+  .bench li[data-active] .captain-card {
     animation: none;
   }
   .burst,

@@ -14,8 +14,18 @@ import './bell.js'
 const image = (kind, champion) => `url(https://ddragon.leagueoflegends.com/cdn/img/champion/${kind}/${champion.id}_0.jpg)`
 const art = player => ({ '--art': image('loading', player.champions[0]), '--rank': player.color })
 
-function Shield({ captain }) {
-  return <span className="shield" style={{ '--team': captain.color, '--portrait': image('tiles', captain.champion) }} aria-hidden="true"><span/></span>
+function CaptainCard({ captain }) {
+  return <span className="captain-card" style={{ '--team': captain.color, '--art': image('loading', captain.champion) }} aria-hidden="true"><span><Crown/></span></span>
+}
+
+// Twisted Fate deals the cards behind the table. Every round has its own scene.
+const scenes = [13, 5, 3, 45]
+function Backdrop({ round }) {
+  const scene = scenes[Math.min(round, rounds) - 1]
+  return <div className="backdrop" aria-hidden="true"><AnimatePresence>
+    <motion.span key={scene} style={{ '--scene': `url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/TwistedFate_${scene}.jpg)` }}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.4 }}/>
+  </AnimatePresence></div>
 }
 
 function Clock({ state }) {
@@ -50,20 +60,18 @@ function DemoBar({ state, viewer }) {
   </div>
 }
 
-// All captains stay in sight. The frame walks along the row and back, like the snake order.
+// All captains stay in sight. Each one is a named card, the players it has taken fan out behind it.
 function Bench({ state, viewer }) {
   const active = captainAt(state.picks.length)
   return <ol className="bench" aria-label="Капитаны">
     {captains.map(captain => {
-      const count = team(state.picks, captain).filter(Boolean).length
+      const taken = state.picks.filter((id, turn) => captainAt(turn) === captain).map(id => players[id])
       return <li key={captain.id} data-captain={captain.id} data-active={captain === active || undefined} aria-current={captain === active ? 'step' : undefined}
-        style={{ '--team': captain.color }} data-mine={captain.id === viewer || undefined}
-        aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, выбрано игроков: ${count}`}>
-        {captain === active && <motion.span className="bench-frame" layoutId="bench-frame" transition={{ duration: 0.4 }}/>}
-        {captain === active && <Crown className="bench-crown" aria-hidden="true"/>}
-        <Shield captain={captain}/>
+        style={{ '--team': captain.color, '--count': taken.length }} data-mine={captain.id === viewer || undefined}
+        aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, выбрано игроков: ${taken.length}`}>
+        {taken.map((player, index) => <span key={player.id} className="bench-pick" style={{ ...art(player), '--i': index }}/>)}
+        <CaptainCard captain={captain}/>
         <span className="bench-name">{captain.id === viewer ? 'Вы' : captain.name}</span>
-        <span className="dots" aria-hidden="true">{Array.from({ length: rounds }, (_, i) => <i key={i} data-full={i < count || undefined}/>)}</span>
       </li>
     })}
   </ol>
@@ -98,7 +106,7 @@ function Card({ player, index, chosen, away, disabled, onChoose }) {
     open: { x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0, transition: { duration: 0.6, delay: index * 0.09, ease: [0.16, 0.7, 0.25, 1] } },
     picked: chosen ? { x: 0, y: -14, scale: 1.09, rotate: 0, rotateY: 0, transition: { type: 'spring', stiffness: 260, damping: 18 } }
       : { x: 0, y: 0, scale: 0.93, rotate: 0, rotateY: 180, transition: { duration: 0.45, delay: index * 0.04 } },
-    // The taken card comes forward and flies to the shield of its captain, the others go back to the deck.
+    // The taken card comes forward and flies to its captain, the others go back to the deck.
     gone: taken => {
       const target = taken?.id === player.id && document.querySelector(`[data-captain="${taken.captain}"]`)
       if (!target) return { ...deckPose(index), rotateY: 180, transition: { duration: 0.42, delay: index * 0.04, ease: [0.5, 0, 0.7, 1] } }
@@ -198,7 +206,7 @@ function DeckDialog({ picks, open, onClose, onClosed }) {
         {player && <div className="deck-player" style={art(player)} aria-live="polite">
           <h3>{player.riotId}</h3><p>{roles[player.role]}, <span className="rank">{player.rank}</span></p>
           <p>Любимые чемпионы: {player.champions.map(item => item.name).join(', ')}</p>
-          <p className="deck-owner">{owner ? <><Shield captain={owner}/>В команде капитана {owner.name}</> : 'Ещё в колоде'}</p>
+          <p className="deck-owner">{owner ? <><CaptainCard captain={owner}/>В команде капитана {owner.name}</> : 'Ещё в колоде'}</p>
         </div>}
       </div>
       {!player && <p className="deck-empty">Никого не нашли. Попробуйте другое имя или роль.</p>}
@@ -213,7 +221,7 @@ function DeckDialog({ picks, open, onClose, onClosed }) {
               <input type="radio" name="deck-player" checked={item === player} onChange={() => show(item.id)}
                 aria-label={`${item.name}, ${item.rank}, ${captain ? 'капитан ' + captain.name : 'в колоде'}`}/>
               <span className="fan-art"><span className="card-copy"><strong>{item.name}</strong><span className="rank">{item.rank}</span></span></span>
-              {captain && <Shield captain={captain}/>}
+              {captain && <CaptainCard captain={captain}/>}
             </label>
           })}</div>
         </fieldset>
@@ -266,7 +274,7 @@ function Deck({ picks, round, waiting, mixing }) {
 
 function Teams({ picks }) {
   return <ul className="teams">{captains.map(captain => <li key={captain.id}>
-    <h3><Shield captain={captain}/>{captain.name}</h3>
+    <h3><CaptainCard captain={captain}/>{captain.name}</h3>
     <dl>{team(picks, captain).map((player, role) => <div key={role}><dt>{roles[role]}</dt>
       <dd>{role === captain.role ? captain.name : player?.name ?? '—'}</dd></div>)}</dl>
   </li>)}</ul>
@@ -307,6 +315,7 @@ function Draft() {
   }, [live, viewer])
 
   return <MotionConfig reducedMotion="user">
+    <Backdrop round={round}/>
     <DemoBar state={state} viewer={viewer}/>
     <Bench state={state} viewer={viewer}/>
     <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p>
@@ -337,16 +346,16 @@ function Draft() {
       </div>
       <aside>
         <div className="turn" data-mine={mine || undefined} style={{ '--team': captain.color, '--art': image('loading', captain.champion) }}>
-          <div className="turn-head"><Shield captain={captain}/><div><p>{mine ? 'Ваш ход, капитан' : 'Выбирает капитан'}</p><h2>{captain.name}</h2><p>{roles[captain.role]}</p></div><Clock state={state}/></div>
+          <div className="turn-head"><CaptainCard captain={captain}/><div><p>{mine ? 'Ваш ход, капитан' : 'Выбирает капитан'}</p><h2>{captain.name}</h2><p>{roles[captain.role]}</p></div><Clock state={state}/></div>
           <p>{live ? '' : waiting ? 'Драфт не начался. ' : 'Пауза. '}Круг {round} из {rounds}, выбор {turn + 1} из {players.length}</p>
           <div className="progress" aria-hidden="true"><span style={{ width: turn / players.length * 100 + '%' }}/></div>
           <Lineup picks={state.picks} captain={captain}/>
         </div>
         {choice && <div className="chosen"><h3>{choice.riotId}</h3><p>{roles[choice.role]}, {choice.rank}</p><p>Любимые чемпионы: {choice.champions.map(item => item.name).join(', ')}</p></div>}
         <div className="queue"><h3>Следующие</h3><ol>{[1, 2, 3, 4].map(offset => captainAt(turn + offset)).filter(Boolean)
-          .map((item, index) => <li key={index}><Shield captain={item}/>{item.name}{item.id === viewer && ' (вы)'}</li>)}</ol></div>
+          .map((item, index) => <li key={index}><CaptainCard captain={item}/>{item.name}{item.id === viewer && ' (вы)'}</li>)}</ol></div>
         {last && <div className="queue"><h3>Последние выборы</h3><ol>{state.picks.slice(-3).map((id, index, list) => ({ id, turn: turn - list.length + index })).reverse()
-          .map(item => <li key={item.turn}><Shield captain={captainAt(item.turn)}/>{captainAt(item.turn).name}<span>{players[item.id].name}</span></li>)}</ol></div>}
+          .map(item => <li key={item.turn}><CaptainCard captain={captainAt(item.turn)}/>{captainAt(item.turn).name}<span>{players[item.id].name}</span></li>)}</ol></div>}
       </aside>
     </div>}
     {over ? <div className="results"><h2>Составы собраны</h2><Teams picks={state.picks}/></div>
