@@ -3,11 +3,13 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import {
-  canRedeal, captainAt, captains, finished, hand, initialState, pause, pick, players, redeal, restore, roles, running, skipTo, start, step, team,
-  timeLeft, turnTime,
+  canRedeal, captainAt, captains, finished, hand, initialState, pause, pick, players, redeal, restore, roles, running, shuffleTime, shuffling, skipTo, start, step,
+  takenBy, team, timeLeft, turnTime,
 } from '../src/player-draft.js'
 
-const now = 1_800_000_000_000
+const begin = 1_800_000_000_000
+// The first captain chooses after the shuffle.
+const now = begin + shuffleTime
 assert.equal(captains.length, 32)
 assert.equal(players.length, 128)
 assert.equal(new Set(players.map(item => item.riotId)).size, 128)
@@ -15,7 +17,11 @@ assert(players.every(item => item.champions.every(champion => champion.id)))
 assert.deepEqual([0, 31, 32, 63, 64, 127].map(turn => captainAt(turn).id), [0, 31, 31, 0, 0, 0], 'the queue is a snake')
 assert.equal(captainAt(128), undefined)
 
-let state = start(initialState(), now)
+let state = start(initialState(), begin)
+assert(shuffling(state, now - 1) && !shuffling(state, now))
+assert.equal(timeLeft(state, begin), turnTime, 'the shuffle takes no time from the captain')
+assert.equal(pick(state, 0, 0, hand(state)[0].id, now - 1), state, 'nobody chooses during the shuffle')
+assert.equal(step(state, 1, now), state)
 const [first] = hand(state)
 assert.equal(hand(state).length, 5)
 assert.equal(new Set(hand(state).map(item => item.role)).size, 4, 'every missing role is dealt')
@@ -36,6 +42,8 @@ assert.equal(timeLeft(start(stopped, now + 99999), now + 99999), 20000)
 
 const picked = pick(state, 0, 0, first.id, now)
 assert.equal(team(picked.picks, captains[0])[first.role], players[first.id])
+assert.equal(takenBy(picked.picks, first.id), captains[0])
+assert.equal(takenBy(state.picks, first.id), undefined)
 assert.equal(pick(picked, 0, 0, first.id, now), picked, 'the second tab is too late')
 assert.equal(step(picked, 0, now + 500), picked)
 assert.equal(step(picked, 0, now + 3100).picks.length, 2, 'the demo plays for a rival')
@@ -46,14 +54,17 @@ assert.equal(players[late.picks[0]].strength, Math.min(...hand(state).map(item =
 
 // Many drafts end with complete teams, whatever the captains take.
 for (let seed = 1; seed <= 40; seed++) {
-  let draft = start(initialState(seed), now)
+  let time = begin
+  let draft = start(initialState(seed), time)
   while (!finished(draft)) {
     const turn = draft.picks.length
     const captain = captainAt(turn)
     if ((seed + turn) % 3 === 0 && canRedeal(draft)) draft = redeal(draft, captain.id, turn)
+    assert.equal(shuffling(draft, time), turn % 32 === 0, 'the deck is shuffled once a round')
+    time += shuffleTime
     const cards = hand(draft)
     assert(cards.length, 'there is always a card')
-    draft = pick(draft, captain.id, turn, cards[(seed + turn) % cards.length].id, now)
+    draft = pick(draft, captain.id, turn, cards[(seed + turn) % cards.length].id, time)
     assert.equal(draft.picks.length, turn + 1)
   }
   assert(!running(draft))
@@ -100,10 +111,13 @@ try {
   await open(guest)
   await guest.getByLabel('Смотреть как').selectOption('-1')
   await button(page, 'Начать драфт').press('Enter')
+  await page.getByText('Перемешиваем колоду').waitFor()
   const cards = page.locator('.player-card')
   await page.locator('.player-card:enabled').first().waitFor()
   const labels = target => target.locator('.player-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
   assert.equal((await labels(page)).length, 5)
+  // A background tab finishes its animation later.
+  for (const target of [rival, guest]) await target.locator('.player-card').first().waitFor()
   assert.deepEqual(await labels(rival), await labels(page), 'everyone sees the same cards')
   for (const target of [rival, guest]) assert.equal(await target.locator('.player-card:enabled').count(), 0)
   const before = await labels(page)
@@ -144,6 +158,22 @@ try {
   await button(guest, 'Пауза').click()
   await button(page, 'Продолжить').waitFor()
   await rival.close()
+
+  // The deck shows every player. A taken one is marked with the captain.
+  await button(page, 'Посмотреть всех').press('Enter')
+  const deck = page.getByRole('dialog', { name: 'Колода игроков' })
+  assert.equal(await deck.getByRole('radio').count(), 128)
+  assert.equal(await deck.locator('[data-taken]').count(), 2)
+  await deck.getByRole('radio', { name: new RegExp('^' + name + ',.*капитан Вега') }).press('Space')
+  await deck.getByText('В команде капитана Вега').waitFor()
+  await page.keyboard.press('ArrowRight')
+  assert(!(await deck.locator('h3').textContent()).startsWith(name + '#'))
+  await shot('deck')
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert(await deck.evaluate(node => node.scrollWidth <= node.clientWidth), 'the deck fits a phone')
+  await page.setViewportSize({ width: 1512, height: 945 })
+  await page.keyboard.press('Escape')
+  assert(await button(page, 'Посмотреть всех').evaluate(node => node === document.activeElement))
 
   // The rest of the draft is played by the demo.
   await button(page, 'До моего хода').click()

@@ -4,6 +4,8 @@ import { champions } from './matches.js'
 export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
 export const rounds = 4
 export const turnTime = 30000
+// The deck is shuffled at the start of every round. This time is not taken from the captain.
+export const shuffleTime = 3400
 const handSize = 5
 const botDelay = 2900
 
@@ -72,6 +74,7 @@ export function team(picks, captain) {
   picks.forEach((id, turn) => { if (captainAt(turn) === captain) lineup[players[id].role] = players[id] })
   return lineup
 }
+export const takenBy = (picks, id) => captainAt(picks.includes(id) ? picks.indexOf(id) : total)
 const missing = (picks, captain) => team(picks, captain).flatMap((player, role) => player || role === captain.role ? [] : [role])
 
 function deal(state, pool, salt) {
@@ -97,18 +100,22 @@ export const running = state => state.ends !== null
 export const finished = state => state.picks.length >= total
 export const timeLeft = (state, now) => running(state) ? Math.max(0, Math.min(turnTime, state.ends - now)) : state.left
 
+const opensRound = turn => turn % captains.length === 0
+export const shuffling = (state, now) => running(state) && state.ends - now > turnTime
+
 const mayAct = (state, viewer, turn) => running(state) && state.picks.length === turn && captainAt(turn)?.id === viewer
 function take(state, player, now) {
   const next = { ...state, picks: [...state.picks, player.id], redealt: false, left: turnTime }
-  return { ...next, ends: finished(next) || !running(state) ? null : now + turnTime }
+  return { ...next, ends: finished(next) || !running(state) ? null : now + turnTime + (opensRound(next.picks.length) ? shuffleTime : 0) }
 }
 // `turn` is the turn the captain saw: a late answer from another tab changes nothing.
 export function pick(state, viewer, turn, id, now) {
-  const player = mayAct(state, viewer, turn) && timeLeft(state, now) > 0 && hand(state).find(item => item.id === id)
+  const player = mayAct(state, viewer, turn) && !shuffling(state, now) && timeLeft(state, now) > 0 && hand(state).find(item => item.id === id)
   return player ? take(state, player, now) : state
 }
 export const redeal = (state, viewer, turn) => mayAct(state, viewer, turn) && canRedeal(state) ? { ...state, redealt: true } : state
-export const start = (state, now) => running(state) || finished(state) ? state : { ...state, ends: now + state.left }
+export const start = (state, now) => running(state) || finished(state) ? state
+  : { ...state, ends: now + state.left + (opensRound(state.picks.length) && state.left === turnTime ? shuffleTime : 0) }
 export const pause = (state, now) => running(state) ? { ...state, ends: null, left: timeLeft(state, now) } : state
 
 const strongest = state => hand(state).reduce((best, item) => item.strength < best.strength ? item : best)
