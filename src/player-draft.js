@@ -41,7 +41,7 @@ export const captains = ['Вега', 'Орион', 'Гром', 'Полночь',
     champion: champion(pools[id % roles.length][(Math.floor(id / roles.length) + 2) % 8]) }))
 
 // The first rank is the highest.
-const ranks = [['Мастер', '#d58cff'], ['Алмаз', '#8fb8ff'], ['Изумруд', '#5fd6a0'], ['Платина', '#7bc6da'], ['Золото', '#e6c069']]
+const ranks = [['Мастер', '#a855f7', 'M'], ['Алмаз', '#5b8def', 'D'], ['Изумруд', '#1fa971', 'E'], ['Платина', '#35a3b8', 'P'], ['Золото', '#d9a21b', 'G']]
 const divisions = ['I', 'II', 'III', 'IV']
 // Every role has exactly as many players as there are teams without it, so a captain never runs out of choice.
 export const players = (() => {
@@ -52,12 +52,29 @@ export const players = (() => {
     const tier = Math.floor(next() * ranks.length)
     const division = tier ? Math.floor(next() * divisions.length) : 0
     return {
-      id, role, name: names[id], riotId: names[id] + '#RU1',
-      rank: ranks[tier][0] + (tier ? ' ' + divisions[division] : ''), color: ranks[tier][1], strength: tier * divisions.length + division,
+      id, role, name: names[id], riotId: names[id] + '#DEMO',
+      rank: ranks[tier][0] + (tier ? ' ' + divisions[division] : ''), color: ranks[tier][1],
+      // The usual short form of a rank, such as M or D2.
+      short: ranks[tier][2] + (tier ? division + 1 : ''), strength: tier * divisions.length + division,
       champions: shuffle(pools[role], next).slice(0, 3).map(champion),
     }
   })
 })()
+
+// The averages of the season and the accounts that the player has linked to the tournament. A stronger player has a better KDA.
+const account = riotId => ({ riotId, url: 'https://op.gg/lol/summoners/ru/' + encodeURIComponent(riotId.replace('#', '-')) })
+export function details(player) {
+  const next = random(9000 + player.id)
+  const support = player.role === 4
+  const kills = (support ? 1.4 : 5.2) + next() * 3
+  const deaths = 3.4 + player.strength / 9 + next()
+  const assists = (support ? 9.5 : 5) + next() * 4
+  return {
+    games: 60 + Math.floor(next() * 240), wins: Math.round(57 - player.strength / 2.5 + next() * 4),
+    kills, deaths, assists, kda: (kills + assists) / deaths,
+    accounts: [player.riotId, ...player.id % 3 ? [] : [player.name + ' 2#DEMO']].map(account),
+  }
+}
 
 const total = captains.length * rounds
 // A snake: every second round goes backwards.
