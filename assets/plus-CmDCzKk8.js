@@ -1,0 +1,1 @@
+import{t}from"./createLucideIcon-DCuvLJiM.js";var e={name:`loader-circle`,size:24,node:[[`path`,{d:`M21 12a9 9 0 1 1-6.219-8.56`,key:`13zald`}]],aliases:[`loader-2`]};e.node;var n=t(e),r={name:`plus`,size:24,node:[[`path`,{d:`M5 12h14`,key:`1ays0h`}],[`path`,{d:`M12 5v14`,key:`s699le`}]]};r.node;var i=t(r);export{n,i as t};

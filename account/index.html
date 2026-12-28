@@ -15,20 +15,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Профиль игрока для турниров по League of Legends. Вход через Discord и настройка Riot ID.">
-  <link rel="icon" href="/RiftCrown/assets/citadel-icon-ClQyKfFQ.svg">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
   <title>Личный кабинет · CTL</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-DTojLWVk.js"></script>
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-DCGbOSpy.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-CHXzQUv_.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-Bk6tfjj6.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/plus-BXNdESti.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rotate-ccw-Cs33j1e7.js">
+  <script type="module" crossorigin src="/RiftCrown/assets/index-mSpXXKWx.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-I04d3LKt.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-DCuvLJiM.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-D5UA9umL.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/plus-CmDCzKk8.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rotate-ccw-BtLeTvMp.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/theme-D3GJbmSr.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-DyTMPEwn.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scroll-timeline-BpS1BcWg.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/hub-C4GQCVud.js">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-DLGiBVHj.css">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/createLucideIcon-iLsAQimR.css">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-DYsarLo2.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scroll-timeline---tsIpCY.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/hub-H205CLwj.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-P_-Uh9qm.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/createLucideIcon-BvM3DeQE.css">
 </head>
 <body class="hub account">
   <header>
@@ -84,17 +84,20 @@
           </div>
           <div class="row-head account-head">
             <h3>Аккаунты Riot</h3>
-            <button type="button" class="inline-action" id="add-id">Добавить</button>
+            <button type="button" class="inline-action" id="add-id" aria-controls="riot-profile" aria-expanded="false">Добавить</button>
           </div>
           <div id="accounts" role="group" aria-label="Аккаунт для редактирования"></div>
           <form id="riot-profile" hidden novalidate>
-            <label for="riot-id">Riot ID</label>
+            <div class="row-head">
+              <label for="riot-id">Riot ID</label>
+              <button type="button" id="cancel-id" class="inline-action">Отмена</button>
+            </div>
             <div class="riot-edit">
               <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
               <button type="submit" class="cta"><span id="save-label">Сохранить</span></button>
             </div>
-            <p id="save-note" role="status"></p>
           </form>
+          <p id="save-note" role="status"></p>
           <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
         </div>
       </article>
