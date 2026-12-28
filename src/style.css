@@ -231,6 +231,22 @@ main {
   --view: calc(100svh - var(--top));
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* A subpixel tilt exercises perspective on the first paint. Keep the shadow
+     the same colour as the hero and the translucent labels behind it. */
+  [data-preparing-flight] main {
+    transform: perspective(1350px) rotateX(.0001deg);
+  }
+  [data-preparing-flight] #home h1 {
+    text-shadow: 0 .14em .075em var(--swatch);
+  }
+  [data-preparing-flight] .briefing {
+    z-index: 0;
+    opacity: 1;
+  }
+  [data-preparing-flight] .briefing [data-section="home"] p {
+    opacity: .5;
+    transform: translateY(40vh) scale(.8);
+  }
   body:not(.hub) main:not([data-flat]),
   main:not([data-flat]) .rounds li {
     will-change: transform;
