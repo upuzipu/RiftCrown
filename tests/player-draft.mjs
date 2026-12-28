@@ -10,12 +10,12 @@ import {
 const begin = 1_800_000_000_000
 // The first captain chooses after the shuffle.
 const now = begin + shuffleTime
-assert.equal(captains.length, 32)
-assert.equal(players.length, 128)
-assert.equal(new Set(players.map(item => item.riotId)).size, 128)
+assert.equal(captains.length, 8)
+assert.equal(players.length, 32)
+assert.equal(new Set(players.map(item => item.riotId)).size, 32)
 assert(players.every(item => item.champions.every(champion => champion.id)))
-assert.deepEqual([0, 31, 32, 63, 64, 127].map(turn => captainAt(turn).id), [0, 31, 31, 0, 0, 0], 'the queue is a snake')
-assert.equal(captainAt(128), undefined)
+assert.deepEqual([0, 7, 8, 15, 16, 31].map(turn => captainAt(turn).id), [0, 7, 7, 0, 0, 0], 'the queue is a snake')
+assert.equal(captainAt(32), undefined)
 
 let state = start(initialState(), begin)
 assert(shuffling(state, now - 1) && !shuffling(state, now))
@@ -60,7 +60,7 @@ for (let seed = 1; seed <= 40; seed++) {
     const turn = draft.picks.length
     const captain = captainAt(turn)
     if ((seed + turn) % 3 === 0 && canRedeal(draft)) draft = redeal(draft, captain.id, turn)
-    assert.equal(shuffling(draft, time), turn % 32 === 0, 'the deck is shuffled once a round')
+    assert.equal(shuffling(draft, time), turn % 8 === 0, 'the deck is shuffled once a round')
     time += shuffleTime
     const cards = hand(draft)
     assert(cards.length, 'there is always a card')
@@ -68,7 +68,7 @@ for (let seed = 1; seed <= 40; seed++) {
     assert.equal(draft.picks.length, turn + 1)
   }
   assert(!running(draft))
-  assert.equal(new Set(draft.picks).size, 128)
+  assert.equal(new Set(draft.picks).size, 32)
   for (const captain of captains) assert(team(draft.picks, captain).every((player, role) => role === captain.role ? !player : player.role === role))
   assert.deepEqual(restore(JSON.parse(JSON.stringify(draft))), draft)
 }
@@ -99,7 +99,7 @@ try {
   const shot = name => page.screenshot({ path: '.local/player-draft/' + name + '.png', fullPage: true })
   const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow')
   await open(page)
-  assert.equal(await page.locator('.bench li').count(), 32)
+  assert.equal(await page.locator('.bench li').count(), 8)
   await shot('waiting')
 
   // Captains play in two tabs, a spectator watches in the third one.
@@ -177,7 +177,7 @@ try {
   await pile.press('Enter')
   const deck = page.getByRole('dialog', { name: 'Колода игроков' })
   await deck.waitFor()
-  assert.equal(await deck.getByRole('radio').count(), 128)
+  assert.equal(await deck.getByRole('radio').count(), 32)
   assert.equal(await deck.locator('[data-taken]').count(), 2)
   await deck.getByRole('radio', { name: new RegExp('^' + name + ',.*капитан Вега') }).press('Space')
   await deck.getByText('В команде капитана Вега').waitFor()
@@ -187,11 +187,12 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   assert(await deck.evaluate(node => node.scrollWidth <= node.clientWidth), 'the deck fits a phone')
   await page.setViewportSize({ width: 1512, height: 945 })
-  await deck.getByRole('searchbox').fill('ЛИс')
-  assert.equal(await deck.getByRole('radio').count(), 16)
+  await deck.getByRole('searchbox').fill('ВОл')
+  const named = players.filter(item => item.name.toLowerCase().includes('вол'))
+  assert.equal(await deck.getByRole('radio').count(), named.length)
   await deck.getByLabel('Роль', { exact: true }).selectOption('1')
-  const found = await deck.getByRole('radio').count()
-  assert(found > 0 && found < 16)
+  const found = named.filter(item => item.role === 1).length
+  assert.equal(await deck.getByRole('radio').count(), found)
   await deck.getByRole('searchbox').fill('нет такого')
   await deck.getByText('Никого не нашли').waitFor()
   await page.keyboard.press('Escape')
@@ -201,9 +202,9 @@ try {
   // A new round closes the open deck and shuffles it.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   let late = start(initialState(7), begin)
-  while (late.picks.length < 31) late = pick(late, late.picks.length, late.picks.length, hand(late)[0].id, late.ends - 1)
+  while (late.picks.length < 7) late = pick(late, late.picks.length, late.picks.length, hand(late)[0].id, late.ends - 1)
   await guest.evaluate(value => localStorage.setItem('rift-crown:player-draft', JSON.stringify({ ...value, bots: false, ends: Date.now() + 3000 })), late)
-  await page.waitForFunction(() => document.querySelector('.bench [aria-current]').dataset.captain === '31')
+  await page.waitForFunction(() => document.querySelector('.bench [aria-current]').dataset.captain === '7')
   await pile.click()
   await deck.waitFor()
   await page.locator('.ld-root.is-running').waitFor()
@@ -211,7 +212,7 @@ try {
   await page.locator('.round-news', { hasText: 'Круг 2' }).waitFor()
   assert(await pile.isDisabled(), 'the deck stays closed during the shuffle')
   await cards.first().waitFor()
-  assert.equal(await pile.getAttribute('aria-label'), 'Посмотреть игроков в колоде. В пуле: 96.')
+  assert.equal(await pile.getAttribute('aria-label'), 'Посмотреть игроков в колоде. В пуле: 24.')
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
   // The rest of the draft is played by the demo.
@@ -224,8 +225,8 @@ try {
   await fits()
   await button(guest, 'До конца').click()
   await page.getByRole('heading', { name: 'Составы собраны' }).waitFor()
-  assert.equal(await page.locator('.teams > li').count(), 32)
-  assert.equal(await page.locator('.teams dd').count(), 32 * roles.length)
+  assert.equal(await page.locator('.teams > li').count(), 8)
+  assert.equal(await page.locator('.teams dd').count(), 8 * roles.length)
   assert.equal(await page.locator('.teams dd', { hasText: '—' }).count(), 0)
   await fits()
   await page.setViewportSize({ width: 1512, height: 945 })

@@ -150,10 +150,6 @@
   background: linear-gradient(110deg, #0000 42%, #fffb 50%, #0000 58%);
   transform: translateX(-70%);
 }
-.bench li:is(:hover, [data-active]) .captain-card > span::after {
-  transform: translateX(70%);
-  transition: transform 800ms ease-out;
-}
 .player-draft .captain-card svg {
   position: absolute;
   top: 3%;
@@ -163,87 +159,352 @@
   fill: #14100e;
   stroke: #14100e;
 }
+
+/* Captains */
 .bench {
+  --columns: 8;
+
   display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 30px 6px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.player-draft .bench {
-  padding: 38px clamp(8px, 1.6vw, 30px) 18px;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  container-type: inline-size;
 }
 .bench li {
-  position: relative;
-}
-.bench .captain-card {
-  --size: clamp(30px, 4.1vw, 76px);
+  --w: calc(100cqw / var(--columns));
 
-  margin-inline: auto;
-  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms;
+  position: relative;
+  transition: flex-grow 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.player-draft .bench-open {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  min-height: 0;
+  border-radius: 12px;
+}
+.seat,
+.seat-front,
+.seat-frame,
+.seat-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* The picture is 16:9. Its face stands at --at-x and --at-y of the seat, --head is the size of the head. */
+.hero {
+  position: absolute;
+  left: calc(var(--at-x) - var(--face-x) * var(--head) * var(--heads));
+  top: calc(var(--at-y) - var(--face-y) * var(--head) * var(--heads) * 9 / 16);
+  width: calc(var(--head) * var(--heads));
+  aspect-ratio: 16 / 9;
+  background: var(--wide) 50% / cover;
+  mask: var(--mask) 50% / cover;
+  transition: left 600ms cubic-bezier(0.16, 1, 0.3, 1), top 600ms cubic-bezier(0.16, 1, 0.3, 1), width 600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .bench-name {
   position: absolute;
-  inset: auto 0 0.4em;
+  z-index: 3;
   text-align: center;
-  font-size: clamp(9px, 0.85vw, 14px);
-  line-height: 1.2;
-  font-weight: 750;
+  line-height: 1.1;
   color: #fff;
-  text-shadow: 0 1px 3px #000, 0 0 6px #000;
-  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  text-shadow: 0 2px 4px #000, 0 0 12px #000c;
 }
-.bench li:hover {
-  z-index: 3;
+.bench-name b {
+  display: block;
+  font-size: clamp(14px, calc(var(--w) * 0.14), 26px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
-.bench li:hover :is(.captain-card, .bench-name) {
-  transform: translateY(-6px);
+.bench-name small {
+  font-size: clamp(11px, calc(var(--w) * 0.085), 15px);
+  font-weight: 600;
+  color: #dfe3e8;
 }
-.bench li[data-active] {
-  z-index: 2;
-}
-.bench li[data-active] .captain-card {
-  transform: translateY(-8px) scale(1.2);
-  animation: captain-glow 1.6s ease-in-out infinite alternate;
-}
-.bench li[data-active] .bench-name {
-  transform: translateY(-2px) scale(1.15);
-}
-@keyframes captain-glow {
-  0% { box-shadow: 0 0 0 2px #fff, 0 0 10px 2px var(--team); }
-  100% { box-shadow: 0 0 0 2px #fff, 0 0 26px 8px var(--team); }
-}
-
-.player-draft .bench-open {
+.bench-picks {
   position: absolute;
-  top: -12px;
-  left: -2px;
-  width: calc(100% + 4px);
-  height: calc(100% + 12px);
-  z-index: 1;
-  min-height: 0;
-  border-radius: 8px;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
 }
-.bench li:has(.bench-open:focus-visible) {
-  z-index: 3;
+.bench-picks i {
+  background: #0b0d1099;
+  border: 1px dashed #ffffff73;
 }
-.bench-pick {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: clamp(26px, 3.6vw, 66px);
-  aspect-ratio: 5 / 7;
-  margin-left: clamp(-33px, -1.8vw, -13px);
-  background: var(--art) 50% 10% / cover, #34343a;
-  border: 1px solid #dfe3e8;
-  border-radius: 6px;
-  transform-origin: 50% 110%;
-  transform: translateY(-13px) rotate(calc((var(--i) - (var(--count) - 1) / 2) * 15deg));
-  animation: join 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+.bench-picks [data-full] {
+  background: var(--art) 50% 8% / 135%, #34343a;
+  border: 1px solid color-mix(in srgb, var(--team) 55%, #fff);
+  animation: join 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes join {
-  0% { transform: none; }
+  0% { transform: scale(2.2); filter: brightness(3); }
+}
+
+/* heroes: no frames at all, the captains stand in a row behind the table */
+.bench[data-look="heroes"] li {
+  --head: calc(var(--w) * 0.43);
+  --at-x: 50%;
+  --at-y: calc(var(--w) * 0.56);
+
+  height: calc(var(--w) * 1.76);
+}
+.bench[data-look="heroes"] {
+  margin-top: 74px;
+}
+[data-look="heroes"] li[data-active] .seat-front .hero {
+  animation: breathe 2.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to { transform: translateY(-1.6%) scale(1.015); }
+}
+[data-look="heroes"] .seat-frame {
+  top: auto;
+  bottom: calc(var(--w) * 0.52);
+  left: 2%;
+  width: 96%;
+  height: calc(var(--w) * 0.27);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--team) 75%, #fff), color-mix(in srgb, var(--team) 60%, #0000) 45%, #0000);
+  opacity: 0.55;
+}
+[data-look="heroes"] .seat-scene {
+  display: none;
+}
+[data-look="heroes"] .seat-front {
+  inset: -30% -28% calc(var(--w) * 0.5);
+  mask: linear-gradient(#000 72%, #0000 98%), linear-gradient(90deg, #0000, #000 20% 80%, #0000);
+  mask-composite: intersect;
+  filter: brightness(0.72) saturate(0.85);
+  transition: filter 400ms, transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: 50% 100%;
+}
+[data-look="heroes"] .seat-front .hero {
+  margin-top: calc(var(--w) * 0.528);
+}
+[data-look="heroes"] li:hover .seat-front {
+  filter: none;
+  transform: scale(1.06);
+}
+[data-look="heroes"] li[data-active] {
+  z-index: 2;
+}
+[data-look="heroes"] li[data-active] .seat-front {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 14px var(--team));
+  transform: scale(1.24);
+}
+[data-look="heroes"] li[data-active] .seat-frame {
+  opacity: 1;
+}
+[data-look="heroes"] li[data-active] .seat::before {
+  content: '';
+  position: absolute;
+  inset: -26% -18% calc(var(--w) * 0.6);
+  background: linear-gradient(#0000, color-mix(in srgb, var(--team) 60%, #fff9) 60%, #0000);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  opacity: 0.4;
+  filter: blur(6px);
+}
+[data-look="heroes"] .bench-name {
+  inset: auto 0 calc(var(--w) * 0.36);
+}
+[data-look="heroes"] .bench-picks {
+  inset: auto 0 0;
+  gap: 3%;
+}
+[data-look="heroes"] .bench-picks i {
+  width: calc(var(--w) * 0.19);
+  height: calc(var(--w) * 0.26);
+  border-radius: 5px;
+}
+
+/* ribbon: one slanted band, the captain on turn opens wide and leans out of it */
+.bench[data-look="ribbon"] {
+  display: flex;
+  margin-top: 58px;
+  padding-inline: 1%;
+}
+.bench[data-look="ribbon"] li {
+  --head: calc(var(--w) * 0.5);
+  --at-x: 50%;
+  --at-y: calc(var(--w) * 0.62);
+  --slant: calc(var(--w) * 0.26);
+
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(var(--w) * 1.62);
+}
+[data-look="ribbon"] .seat {
+  right: calc(var(--slant) * -0.5 + 3px);
+  left: calc(var(--slant) * -0.5 + 3px);
+}
+[data-look="ribbon"] .seat-frame {
+  background: linear-gradient(115deg, var(--team), #fff 30%, var(--team) 50%, color-mix(in srgb, var(--team) 40%, #000));
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+}
+[data-look="ribbon"] .seat-scene {
+  inset: 3px;
+  clip-path: polygon(var(--slant) 0, calc(100% - 2px) 0, calc(100% - var(--slant) - 1px) 100%, 1px 100%);
+  overflow: hidden;
+  background: #14161b;
+}
+[data-look="ribbon"] .seat-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0000 45%, #0b0d10e6 88%), linear-gradient(color-mix(in srgb, var(--team) 26%, #0000), #0000 60%);
+}
+[data-look="ribbon"] .seat-scene .hero {
+  top: min(0px, var(--at-y) - var(--face-y) * var(--head) * var(--heads) * 9 / 16);
+  margin: -3px;
+  filter: brightness(0.8);
+}
+[data-look="ribbon"] .seat-front {
+  opacity: 0;
+  inset: -30% -8% 0;
+  mask: linear-gradient(#000 45%, #0000 66%), linear-gradient(90deg, #0000, #000 14% 86%, #0000);
+  mask-composite: intersect;
+  transition: opacity 400ms;
+}
+[data-look="ribbon"] .seat-front .hero {
+  margin-top: calc(var(--w) * 0.486);
+}
+[data-look="ribbon"] li[data-active] {
+  --head: calc(var(--w) * 0.72);
+  --at-y: calc(var(--w) * 0.5);
+
+  flex-grow: 2.1;
+  z-index: 2;
+}
+[data-look="ribbon"] li[data-active] .seat {
+  filter: drop-shadow(0 0 16px var(--team));
+}
+[data-look="ribbon"] li[data-active] .seat-front {
+  opacity: 1;
+}
+[data-look="ribbon"] li:is([data-active], :hover) .seat-scene .hero {
+  filter: none;
+}
+[data-look="ribbon"] .bench-name {
+  inset: auto 18% calc(var(--w) * 0.36) 6%;
+}
+[data-look="ribbon"] .bench-picks {
+  inset: auto 20% calc(var(--w) * 0.09) 2%;
+  gap: 2px;
+}
+[data-look="ribbon"] .bench-picks i {
+  width: calc(var(--w) * 0.17);
+  height: calc(var(--w) * 0.21);
+  clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%);
+  background-color: #ffffff30;
+  border: 0;
+}
+[data-look="ribbon"] li[data-active] .bench-name b {
+  font-size: clamp(18px, calc(var(--w) * 0.22), 38px);
+}
+
+/* chips: a casino chip, the champion looks out of it */
+.bench[data-look="chips"] li {
+  --chip: calc(var(--w) * 0.86);
+  --head: calc(var(--w) * 0.37);
+  --at-x: 50%;
+  --at-y: calc(var(--chip) * 0.36);
+
+  height: calc(var(--w) * 1.42);
+}
+[data-look="chips"] .seat {
+  inset: calc(var(--w) * 0.1) auto auto 7%;
+  width: var(--chip);
+  height: var(--chip);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-look="chips"] .seat-frame {
+  border-radius: 50%;
+  box-shadow: 0 10px 22px #000a;
+}
+[data-look="chips"] .seat-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #0000 82%, #0005 84% 86%, #0000 88% 96%, #0006 100%),
+    radial-gradient(circle at 32% 20%, #fff8, #0000 46%),
+    repeating-conic-gradient(from -11deg, #f6f1e8 0 22deg, var(--team) 0 45deg);
+}
+[data-look="chips"] .seat-scene {
+  inset: 11%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--team), color-mix(in srgb, var(--team) 45%, #0b0d10) 60%, #0b0d10);
+  box-shadow: 0 0 0 2px #f6f1e8, inset 0 0 14px #000c;
+}
+[data-look="chips"] .seat-scene .hero {
+  margin: calc(var(--chip) * -0.11);
+  margin-left: 0;
+}
+[data-look="chips"] .seat-front {
+  inset: -40% 0 0;
+  mask: radial-gradient(31% 42% at 50% 58%, #000 96%, #0000);
+}
+[data-look="chips"] .seat-front .hero {
+  margin-top: calc(var(--chip) * 0.4);
+}
+.bench[data-look="chips"] {
+  margin-top: 54px;
+}
+[data-look="chips"] li:hover .seat {
+  transform: translateY(-6px);
+}
+[data-look="chips"] li[data-active] {
+  z-index: 2;
+}
+[data-look="chips"] li[data-active] .seat {
+  transform: scale(1.17);
+}
+[data-look="chips"] li[data-active] .seat-frame {
+  box-shadow: 0 0 0 3px #fff, 0 0 34px 8px var(--team);
+}
+[data-look="chips"] li[data-active] .seat-frame::before {
+  animation: chip 9s linear infinite;
+}
+@keyframes chip {
+  to { transform: rotate(1turn); }
+}
+[data-look="chips"] .bench-name {
+  inset: auto 0 0;
+}
+[data-look="chips"] .bench-picks {
+  inset: calc(var(--w) * 0.79) 0 auto;
+  align-items: flex-start;
+  gap: 2%;
+}
+[data-look="chips"] .bench-picks i {
+  width: calc(var(--w) * 0.21);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+[data-look="chips"] .bench-picks :is(i:first-child, i:last-child) {
+  margin-top: calc(var(--w) * -0.09);
+}
+[data-look="chips"] li[data-active] .bench-picks {
+  transform: translateY(calc(var(--w) * 0.05)) scale(1.1);
+}
+@media (max-width: 740px) {
+  .bench {
+    --columns: 4;
+  }
+  .bench[data-look="ribbon"] {
+    flex-wrap: wrap;
+    row-gap: 34px;
+  }
+  .bench[data-look="ribbon"] li {
+    flex-basis: 21%;
+  }
+  .bench[data-look="ribbon"] li[data-active] {
+    --head: calc(var(--w) * 0.6);
+
+    flex-grow: 8;
+  }
 }
 .turn-news {
   display: flex;
@@ -1047,11 +1308,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 940px) {
-  .bench {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-}
 @media (max-width: 740px) {
   .hub.player-draft {
     --top: 108px;
@@ -1070,9 +1326,6 @@
   }
   .player-draft .tools a:nth-child(3) {
     left: calc(var(--frame) + 164px);
-  }
-  .bench-name {
-    font-size: 10px;
   }
   .deal-area {
     --deck: 100%;
@@ -1168,9 +1421,9 @@
     transition: none;
   }
   .fan-card,
-  .bench-pick,
-  .captain-hand [data-full] .captain-pick,
-  .bench li[data-active] .captain-card {
+  .bench i,
+  .bench .seat-frame::before,
+  .captain-hand [data-full] .captain-pick {
     animation: none;
   }
   .burst,

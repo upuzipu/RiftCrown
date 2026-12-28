@@ -1,6 +1,6 @@
 import { champions } from './matches.js'
 
-// Rules of the player draft: 32 captains take 128 players in four rounds. Captains and players are fictional.
+// Rules of the player draft: 8 captains take 32 players in four rounds. Captains and players are fictional.
 export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
 export const rounds = 4
 export const turnTime = 30000
@@ -36,9 +36,7 @@ const pools = [
 const champion = name => ({ name, id: champions[name] })
 
 const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
-export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф', 'Феникс', 'Сокол', 'Буран', 'Вихрь', 'Титан', 'Клык',
-  'Комета', 'Рубин', 'Янтарь', 'Север', 'Ястреб', 'Молот', 'Призрак', 'Пламя', 'Маяк', 'Шторм', 'Барс', 'Гранит', 'Искра', 'Кобальт', 'Рысь',
-  'Зенит', 'Ворон', 'Лотос'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length],
+export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length],
     // No two captains share a portrait.
     champion: champion(pools[id % roles.length][(Math.floor(id / roles.length) + 2) % 8]) }))
 

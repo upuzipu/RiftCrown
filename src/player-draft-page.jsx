@@ -18,6 +18,20 @@ function CaptainCard({ captain }) {
   return <span className="captain-card" style={{ '--team': captain.color, '--art': image('loading', captain.champion) }} aria-hidden="true"><span><Crown/></span></span>
 }
 
+// Where the face is on the wide picture of a champion, in shares of its size, and how many heads fit its width.
+const faces = {
+  Garen: [0.493, 0.32, 8], Viego: [0.5, 0.25, 6.4], Viktor: [0.522, 0.26, 6.4], Ezreal: [0.512, 0.31, 6.8],
+  Leona: [0.478, 0.31, 8.4], Darius: [0.522, 0.26, 7], Diana: [0.505, 0.31, 7.4], Azir: [0.485, 0.27, 8],
+}
+const masks = import.meta.glob('./captains/*.webp', { eager: true, query: '?url', import: 'default' })
+const look = new URLSearchParams(location.search).get('captains') ?? 'heroes'
+// The champion of a captain without the background of the picture.
+function Hero({ captain, scene }) {
+  const [x, y, heads] = faces[captain.champion.id]
+  return <i className="hero" style={{ '--face-x': x, '--face-y': y, '--heads': heads, '--wide': image('centered', captain.champion),
+    '--mask': scene ? 'none' : `url(${masks[`./captains/${captain.champion.id}.webp`]})` }}/>
+}
+
 // Twisted Fate deals the cards behind the table. Every round has its own scene.
 const scenes = [13, 5, 3, 45]
 function Backdrop({ round }) {
@@ -115,14 +129,15 @@ function Bench({ state, viewer }) {
   const [open, setOpen] = useState(false)
   const active = captainAt(state.picks.length)
   const teamOf = captain => state.picks.filter((id, turn) => captainAt(turn) === captain).map(id => players[id])
-  return <><ol className="bench" aria-label="Капитаны">
+  return <><ol className="bench" data-look={look} aria-label="Капитаны">
     {captains.map(captain => {
       const taken = teamOf(captain)
       return <li key={captain.id} data-captain={captain.id} data-active={captain === active || undefined} aria-current={captain === active ? 'step' : undefined}
         style={{ '--team': captain.color, '--count': taken.length }} data-mine={captain.id === viewer || undefined}>
-        {taken.map((player, index) => <span key={player.id} className="bench-pick" style={{ ...art(player), '--i': index }}/>)}
-        <CaptainCard captain={captain}/>
-        <span className="bench-name">{captain.id === viewer ? 'Вы' : captain.name}</span>
+        <span className="seat" aria-hidden="true"><span className="seat-frame"><span className="seat-scene"><Hero captain={captain} scene={look === 'ribbon'}/></span></span><span className="seat-front"><Hero captain={captain}/></span></span>
+        <span className="bench-name"><b>{captain.id === viewer ? 'Вы' : captain.name}</b><small>{roles[captain.role]}</small></span>
+        <span className="bench-picks" aria-hidden="true">{Array.from({ length: rounds }, (_, index) => <i key={taken[index]?.id ?? 'empty-' + index}
+          data-full={!!taken[index] || undefined} style={taken[index] && art(taken[index])}/>)}</span>
         <button type="button" className="bench-open" aria-haspopup="dialog" onClick={() => { show(captain); setOpen(true) }}
           aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, выбрано игроков: ${taken.length}`}/>
       </li>
