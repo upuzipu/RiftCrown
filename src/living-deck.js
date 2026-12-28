@@ -1,4 +1,4 @@
-// The living deck: rest, hover, fan and reshuffle. It draws the deck and never changes the order of the players.
+// The living deck: rest, hover and reshuffle. It draws the deck and never changes the order of the players.
 import back from './card-back.webp'
 import './living-deck.css'
 
@@ -16,8 +16,6 @@ export class LivingDeck {
     this.running = null
     this.activeKey = null
     this.completedKeys = new Set()
-    this.expanded = false
-    this.inspectRun = null
     this.interactionEnabled = true
     this.pointerFrame = 0
     this.phase = 'idle'
@@ -29,7 +27,6 @@ export class LivingDeck {
     this.trigger = document.createElement('button')
     this.trigger.type = 'button'; this.trigger.className = 'ld-trigger'
     this.trigger.setAttribute('aria-haspopup', 'dialog')
-    this.trigger.setAttribute('aria-expanded', 'false')
     this.trigger.innerHTML = '<span class="ld-trigger-hint">Смотреть игроков <span aria-hidden="true">↗</span></span>'
     root.append(this.trigger)
     this.cards = Array.from({ length: 10 }, (_, index) => {
@@ -42,9 +39,9 @@ export class LivingDeck {
       surface.append(image); life.append(surface); card.append(life); this.stack.append(card)
       card.style.transform = this.rest(index)
       const depth = 9 - index
-      life.style.setProperty('--ld-peek-x', `${depth < 4 ? -depth * 6 : 0}px`)
-      life.style.setProperty('--ld-peek-y', `${depth < 4 ? -9 - depth * 2 : 0}px`)
-      life.style.setProperty('--ld-peek-r', `${depth < 4 ? -depth * 2.2 : 0}deg`)
+      life.style.setProperty('--ld-peek-x', `${-depth * 5}px`)
+      life.style.setProperty('--ld-peek-y', `${-6 - depth}px`)
+      life.style.setProperty('--ld-peek-r', `${-depth * 2.4}deg`)
       return card
     })
     this.setPlayerCount(playerCount)
@@ -97,9 +94,8 @@ export class LivingDeck {
     this.trigger.setAttribute('aria-label', `Посмотреть игроков в колоде. В пуле: ${this.playerCount}.`)
   }
   syncTrigger() {
-    this.trigger.disabled = this.destroyed || !this.interactionEnabled || this.playerCount === 0 || !!this.running || !!this.inspectRun
-    this.trigger.setAttribute('aria-expanded', String(this.expanded))
-    if (!this.trigger.disabled && !this.expanded && (this.trigger.matches(':focus-visible') || (this.finePointer.matches && this.trigger.matches(':hover')))) this.hover(true)
+    this.trigger.disabled = this.destroyed || !this.interactionEnabled || this.playerCount === 0 || !!this.running
+    if (!this.trigger.disabled && (this.trigger.matches(':focus-visible') || (this.finePointer.matches && this.trigger.matches(':hover')))) this.hover(true)
   }
   setInteractionEnabled(enabled) {
     this.interactionEnabled = Boolean(enabled)
@@ -108,50 +104,13 @@ export class LivingDeck {
   }
   hover(active) {
     cancelAnimationFrame(this.pointerFrame)
-    const allowed = active && !this.destroyed && !this.running && !this.inspectRun && !this.expanded && this.interactionEnabled && this.playerCount > 0
+    const allowed = active && !this.destroyed && !this.running && this.interactionEnabled && this.playerCount > 0
     this.root.classList.toggle('is-hovered', Boolean(allowed))
     if (!allowed) { this.root.style.removeProperty('--ld-tilt-x'); this.root.style.removeProperty('--ld-tilt-y'); }
   }
-  fanPose(index) {
-    const stride = Math.max(3, Math.min(10, (this.root.clientWidth - this.anchor.clientWidth - 66) / 12))
-    return `translate3d(${(index - 4.5) * stride}px,${-14 - Math.sin(index / 9 * Math.PI) * 12}px,0) rotate(${(index - 4.5) * 2.4}deg)`
-  }
+  // The list opens at once, the deck itself only moves under the pointer.
   open() {
-    if (this.destroyed) return Promise.resolve({ status: 'destroyed' })
-    if (this.inspectRun) return this.inspectRun
-    if (this.expanded) return Promise.resolve({ status: 'open' })
-    if (this.running || !this.interactionEnabled || this.playerCount === 0) return Promise.resolve({ status: 'busy' })
-    this.hover(false); this.expanded = true
-    this.root.classList.add('is-open'); this.emit('opening')
-    this.inspectRun = Promise.resolve().then(async () => {
-      await Promise.all(this.cards.map((card, index) => this.animate(card, [
-        { transform: this.rest(index) }, { transform: this.fanPose(index) }
-      ], { duration: 420, delay: (9 - index) * 12, easing: 'cubic-bezier(.16,1,.3,1)' }, true)))
-      if (this.destroyed) return { status: 'destroyed' }
-      this.emit('open')
-      this.root.dispatchEvent(new CustomEvent('deck:opened', { bubbles: true }))
-      return { status: 'open' }
-    }).finally(() => { this.inspectRun = null; this.syncTrigger(); })
-    this.syncTrigger()
-    return this.inspectRun
-  }
-  async close() {
-    if (this.inspectRun) await this.inspectRun
-    if (this.destroyed) return { status: 'destroyed' }
-    if (!this.expanded) return { status: 'closed' }
-    this.expanded = false; this.emit('closing')
-    this.inspectRun = Promise.resolve().then(async () => {
-      await Promise.all(this.cards.map((card, index) => this.animate(card, [
-        { transform: card.style.transform }, { transform: this.rest(index) }
-      ], { duration: 340, delay: index * 6, easing: 'cubic-bezier(.3,0,.2,1)' }, true)))
-      this.root.classList.remove('is-open')
-      if (this.destroyed) return { status: 'destroyed' }
-      this.emit('idle')
-      this.root.dispatchEvent(new CustomEvent('deck:closed', { bubbles: true }))
-      return { status: 'closed' }
-    }).finally(() => { this.inspectRun = null; this.syncTrigger(); })
-    this.syncTrigger()
-    return this.inspectRun
+    if (!this.trigger.disabled) this.root.dispatchEvent(new CustomEvent('deck:opened', { bubbles: true }))
   }
   updateVisibility() {
     this.root.classList.toggle('is-suspended', document.hidden || !this.inView)
@@ -185,7 +144,6 @@ export class LivingDeck {
     this.validRound(round)
     const key = String(roundKey ?? `round:${round}`)
     if (this.running) return this.activeKey === key ? this.running : Promise.resolve({ status: 'busy', activeKey: this.activeKey })
-    if (this.expanded || this.inspectRun) return Promise.resolve({ status: 'busy', reason: 'inspecting' })
     if (!force && this.completedKeys.has(key)) return Promise.resolve({ status: 'duplicate', round })
     if (this.playerCount === 0) return Promise.resolve({ status: 'empty', round })
     this.activeKey = key
