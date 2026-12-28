@@ -41,16 +41,16 @@
   font-size: clamp(14px, 1vw, 18px);
   color: var(--muted);
 }
-.tournaments .event-nav a:first-child {
+.tournaments :where(.event-nav) a:first-child {
   color: var(--ink);
-  font-weight: 750;
+  font-weight: 650;
 }
 .tournaments .event-nav a:first-child::after {
+  content: '';
+  position: absolute;
   inset: 30% calc(var(--gap) / -2) 30% auto;
   width: 1px;
-  height: auto;
   background: var(--line);
-  transform: none;
 }
 
 /* Reserve the bold label's width without a second accessible name. */
@@ -60,20 +60,15 @@
   height: 0;
   font-weight: 800;
 }
-.tournaments nav a::after {
+.tournaments nav a[aria-current]::after {
   content: '';
   position: absolute;
   inset: auto 0 3px;
   height: 2px;
   background: var(--swatch);
-  transform: scaleX(0);
-  transition: transform 180ms ease;
 }
 .tournaments nav a:is([aria-current], :hover, :focus-visible) {
   color: var(--ink);
-}
-.tournaments nav a:is([aria-current], :hover, :focus-visible)::after {
-  transform: scaleX(1);
 }
 .tournaments .switcher button {
   width: 7em;
