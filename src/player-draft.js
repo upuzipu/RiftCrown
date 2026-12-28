@@ -5,7 +5,7 @@ export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Подде�
 export const rounds = 4
 export const turnTime = 30000
 // The deck is shuffled at the start of every round. This time is not taken from the captain.
-export const shuffleTime = 3400
+export const shuffleTime = 3600
 const handSize = 5
 const botDelay = 2900
 
@@ -26,14 +26,6 @@ function shuffle(list, next) {
   return result
 }
 
-const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
-export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф', 'Феникс', 'Сокол', 'Буран', 'Вихрь', 'Титан', 'Клык',
-  'Комета', 'Рубин', 'Янтарь', 'Север', 'Ястреб', 'Молот', 'Призрак', 'Пламя', 'Маяк', 'Шторм', 'Барс', 'Гранит', 'Искра', 'Кобальт', 'Рысь',
-  'Зенит', 'Ворон', 'Лотос'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length] }))
-
-// The first rank is the highest.
-const ranks = [['Мастер', '#d58cff'], ['Алмаз', '#8fb8ff'], ['Изумруд', '#5fd6a0'], ['Платина', '#7bc6da'], ['Золото', '#e6c069']]
-const divisions = ['I', 'II', 'III', 'IV']
 const pools = [
   ['Орн', 'Камилла', 'Гарен', 'Дариус', 'Джакс', 'Фиора', 'Гнар', 'Сион'],
   ['Ли Син', 'Вай', 'Вьего', 'Диана', 'Элиза', 'Нидали', 'Экко', 'Грейвз'],
@@ -41,6 +33,18 @@ const pools = [
   ['Джинкс', 'Кейтлин', 'Эзреаль', 'Кай’Са', 'Эш', 'Джин', 'Люциан', 'Тристана'],
   ['Треш', 'Лулу', 'Леона', 'Наутилус', 'Пайк', 'Ракан', 'Моргана', 'Нами'],
 ]
+const champion = name => ({ name, id: champions[name] })
+
+const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
+export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф', 'Феникс', 'Сокол', 'Буран', 'Вихрь', 'Титан', 'Клык',
+  'Комета', 'Рубин', 'Янтарь', 'Север', 'Ястреб', 'Молот', 'Призрак', 'Пламя', 'Маяк', 'Шторм', 'Барс', 'Гранит', 'Искра', 'Кобальт', 'Рысь',
+  'Зенит', 'Ворон', 'Лотос'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length],
+    // No two captains share a portrait.
+    champion: champion(pools[id % roles.length][(Math.floor(id / roles.length) + 2) % 8]) }))
+
+// The first rank is the highest.
+const ranks = [['Мастер', '#d58cff'], ['Алмаз', '#8fb8ff'], ['Изумруд', '#5fd6a0'], ['Платина', '#7bc6da'], ['Золото', '#e6c069']]
+const divisions = ['I', 'II', 'III', 'IV']
 // Every role has exactly as many players as there are teams without it, so a captain never runs out of choice.
 export const players = (() => {
   const next = random(30)
@@ -52,7 +56,7 @@ export const players = (() => {
     return {
       id, role, name: names[id], riotId: names[id] + '#RU1',
       rank: ranks[tier][0] + (tier ? ' ' + divisions[division] : ''), color: ranks[tier][1], strength: tier * divisions.length + division,
-      champions: shuffle(pools[role], next).slice(0, 3).map(name => ({ name, id: champions[name] })),
+      champions: shuffle(pools[role], next).slice(0, 3).map(champion),
     }
   })
 })()

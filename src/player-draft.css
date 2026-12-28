@@ -99,20 +99,29 @@
   min-height: 44px;
 }
 
-/* A captain is always a shield with a crowned top, a player is always a card. */
+/* A captain is always a portrait in a crowned shield, a player is always a card. */
 .shield {
-  display: grid;
-  place-items: center;
+  --crowned: polygon(0 18%, 25% 27%, 50% 0, 75% 27%, 100% 18%, 100% 74%, 50% 100%, 0 74%);
+
+  position: relative;
   flex-shrink: 0;
-  width: var(--size, 32px);
-  height: calc(var(--size, 32px) * 1.12);
-  padding-top: calc(var(--size, 32px) * 0.16);
-  color: var(--bg);
-  background: var(--team);
-  clip-path: polygon(0 18%, 25% 30%, 50% 0, 75% 30%, 100% 18%, 100% 74%, 50% 100%, 0 74%);
-  font-size: calc(var(--size, 32px) * 0.34);
-  line-height: 1;
-  font-weight: 800;
+  width: var(--size, 34px);
+  height: calc(var(--size, 34px) * 1.16);
+}
+.shield > span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: var(--crowned);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--team) 45%, #0a0a0c), var(--team) 26%, #fff 42%, var(--team) 56%, color-mix(in srgb, var(--team) 40%, #0a0a0c) 78%, var(--team));
+}
+.shield > span::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--size, 34px) * 0.06);
+  clip-path: var(--crowned);
+  filter: brightness(1.2);
+  background: linear-gradient(#0000 65%, color-mix(in srgb, var(--team) 60%, #0000)), var(--portrait) 50% 25% / 145%, #34343a;
 }
 .bench {
   display: grid;
@@ -124,7 +133,7 @@
   border-radius: 12px;
 }
 .bench li {
-  --size: clamp(32px, 2.9vw, 50px);
+  --size: clamp(34px, 3.5vw, 62px);
 
   position: relative;
   display: grid;
@@ -139,13 +148,13 @@
 .bench-frame {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--swatch) 14%, transparent);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--team) 38%, transparent), color-mix(in srgb, var(--swatch) 10%, transparent) 72%);
   border: 1px solid var(--swatch);
   border-radius: 10px;
 }
 .player-draft .bench-crown {
   position: absolute;
-  top: -17px;
+  top: -26px;
   z-index: 1;
   width: 26px;
   height: 26px;
@@ -157,22 +166,56 @@
   line-height: 1.2;
   color: var(--muted);
 }
+.bench .shield {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), filter 260ms;
+}
+.bench li:hover .shield {
+  transform: translateY(-4px) scale(1.08);
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--team) 50%, transparent));
+}
+.bench li[data-active] .shield {
+  transform: translateY(-5px) scale(1.16);
+  animation: captain-glow 1.8s ease-in-out infinite alternate;
+}
+.bench .shield > span::after,
+.turn .shield > span::after {
+  content: '';
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(110deg, #0000 42%, #fffc 50%, #0000 58%);
+  transform: translateX(-70%);
+}
+.bench li:is(:hover, [data-active]) .shield > span::after,
+.turn .shield > span::after {
+  transform: translateX(70%);
+  transition: transform 800ms ease-out;
+}
+@keyframes captain-glow {
+  0% { filter: drop-shadow(0 0 3px var(--team)); }
+  100% { filter: drop-shadow(0 0 12px var(--team)); }
+}
+[data-mine] .bench-name {
+  color: var(--swatch);
+  font-weight: 750;
+}
 [data-active] .bench-name {
   color: var(--ink);
   font-weight: 750;
 }
 .dots {
   display: flex;
-  gap: 3px;
+  gap: 5px;
 }
 .dots i {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: #fff4;
+  background: #fff3;
+  transform: rotate(45deg);
+  transition: background 300ms, box-shadow 300ms;
 }
 .dots [data-full] {
-  background: var(--swatch);
+  background: var(--team);
+  box-shadow: 0 0 6px var(--team);
 }
 .turn-news {
   display: flex;
@@ -195,15 +238,82 @@
 /* Table */
 .draft-table {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 420px);
-  gap: clamp(20px, 2.4vw, 44px);
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 24.5vw, 420px);
+  gap: clamp(20px, 1.9vw, 36px);
   align-items: start;
 }
+
+/* The deck lies on the left, the hand on the right. The deck may run over the whole table. */
+.deal-area {
+  --deck: clamp(104px, 9.6vw, 170px);
+
+  display: grid;
+  grid-template-columns: var(--deck) minmax(0, 1fr);
+  gap: 30px clamp(20px, 2.2vw, 40px);
+  padding: 44px clamp(16px, 1.7vw, 30px) 24px;
+  background: radial-gradient(ellipse at 50% 60%, #301c1466, transparent 70%), linear-gradient(130deg, #121922, #0d1117);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.living-deck {
+  --ld-width: calc(var(--deck) * 0.92);
+  --ld-left: calc(var(--deck) / 2);
+
+  grid-area: 1 / 1 / 2 / -1;
+}
+.living-deck[data-centre] {
+  --ld-left: 50%;
+}
+.living-deck .ld-trigger {
+  pointer-events: auto;
+}
+.hand {
+  z-index: 1;
+  grid-area: 1 / 2;
+  min-width: 0;
+  pointer-events: none;
+}
+.hand-cards {
+  position: relative;
+}
+.hand-slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 9 / 16;
+  color: #46505c;
+  border: 1px dashed #303b48;
+  border-radius: 12px;
+  font-size: 22px;
+  transition: opacity 300ms;
+}
+.hand[data-hidden] .hand-slot,
+.deck-count[data-hidden] {
+  opacity: 0;
+}
+.deal {
+  position: absolute;
+  inset: 0;
+}
+.player-card {
+  pointer-events: auto;
+}
+.player-draft .deck-count {
+  grid-area: 2 / 1;
+  align-self: center;
+  text-align: center;
+  color: var(--muted);
+  transition: opacity 300ms;
+}
+.deck-count b {
+  color: var(--ink);
+  font-size: 1.3em;
+  font-variant-numeric: tabular-nums;
+}
 .deal,
-.deck-cards {
+.hand-cards {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(10px, 1.5vw, 24px);
+  gap: clamp(8px, 1.1vw, 20px);
   perspective: 1400px;
 }
 .player-card {
@@ -295,6 +405,7 @@
   transition: filter 300ms;
 }
 .rank {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -376,29 +487,6 @@
   }
 }
 
-/* Shuffle. The box keeps the height of five dealt cards. */
-.reshuffle {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(10px, 1.5vw, 24px);
-}
-.pile {
-  position: relative;
-  grid-column: 3;
-  aspect-ratio: 9 / 16;
-}
-.pile .card-back {
-  transform: translateY(calc(var(--i) * -1px));
-  animation: riffle 1.1s calc(var(--i) * 28ms) 2 cubic-bezier(0.5, 0, 0.3, 1) backwards;
-}
-@keyframes riffle {
-  0%,
-  100% { transform: translateY(calc(var(--i) * -1px)); }
-  38% { transform: translate(calc(var(--side) * 78%), calc(var(--i) * -2px)) rotate(calc(var(--side) * 9deg)); }
-  52% { transform: translate(calc(var(--side) * 78%), calc(var(--i) * -2px)) rotate(calc(var(--side) * 9deg)); }
-  78% { transform: translate(calc(var(--side) * 14%), calc(var(--i) * -2px - 16px)) rotate(calc(var(--side) * -3deg)); }
-}
 .round-news {
   text-align: center;
 }
@@ -410,42 +498,6 @@
 }
 
 /* Deck */
-.deck-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 34px;
-  margin-top: 28px;
-  padding: 16px 20px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.deck-panel > div:nth-child(2) {
-  flex: 1 1 300px;
-}
-.deck-panel p {
-  color: var(--muted);
-}
-.deck-panel ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.deck-panel b {
-  color: var(--ink);
-}
-.mini-pile {
-  position: relative;
-  width: 58px;
-  aspect-ratio: 9 / 16;
-}
-.mini-pile .card-back {
-  border-radius: 5px;
-  transform: translate(calc(var(--i) * 5px), calc(var(--i) * -2px)) rotate(calc(var(--i) * 3deg));
-}
 .deck-dialog {
   width: min(1240px, 100vw - 32px);
   max-height: calc(100dvh - 32px);
@@ -454,6 +506,7 @@
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 16px;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 .deck-dialog::backdrop {
@@ -488,6 +541,45 @@
   justify-content: center;
   width: 44px;
   height: 44px;
+}
+.deck-search {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.deck-search label {
+  position: relative;
+  flex: 1 1 220px;
+}
+.player-draft .deck-search svg {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  translate: 0 -50%;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.deck-search :is(input, select) {
+  height: 44px;
+  padding-inline: 13px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #4a515b;
+  border-radius: 8px;
+}
+.deck-search input {
+  display: block;
+  width: 100%;
+  padding-left: 42px;
+}
+.player-draft .deck-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--muted);
 }
 .deck-player {
   grid-column: 1 / -1;
@@ -546,6 +638,12 @@
 .fan-card:last-child {
   flex: 0 0 var(--width);
 }
+.fan[data-grid] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--width));
+  gap: 18px 14px;
+  overflow: visible;
+}
 .fan-card input {
   position: absolute;
   inset: 0;
@@ -600,20 +698,6 @@
 @keyframes fan {
   from { transform: translateX(calc(var(--i) * -100%)); }
 }
-.deck {
-  position: relative;
-}
-.deck .card-back {
-  position: relative;
-  aspect-ratio: 9 / 16;
-  transform: none;
-}
-.deck .cta {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  box-shadow: 0 0 0 8px var(--bg);
-}
 .deal-actions {
   position: relative;
   z-index: 3;
@@ -622,8 +706,11 @@
   justify-content: center;
   align-items: center;
   gap: 12px;
+  grid-area: 2 / 2;
   min-height: 60px;
-  margin-top: 26px;
+}
+.deal-actions[data-wide] {
+  grid-column: 1 / -1;
 }
 .deal-actions p {
   color: var(--muted);
@@ -656,6 +743,8 @@
   gap: 18px;
 }
 .turn {
+  position: relative;
+  overflow: hidden;
   padding: 16px 20px 20px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -680,6 +769,27 @@
   height: 100%;
   background: var(--swatch);
   transition: width 400ms;
+}
+.turn::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 30%;
+  height: 170px;
+  background: var(--art) 50% 16% / cover;
+  opacity: 0.32;
+  mask: linear-gradient(90deg, #0000, #000 60%), linear-gradient(#000 35%, #0000);
+  mask-composite: intersect;
+}
+.turn > * {
+  position: relative;
+}
+.turn .shield {
+  --size: 74px;
+
+  filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--team) 45%, transparent));
+}
+.turn-head > div {
+  flex: 1;
 }
 .turn-head {
   display: flex;
@@ -719,17 +829,15 @@
   font-size: clamp(9px, 0.72vw, 12px);
   font-weight: 700;
 }
-.slots [data-captain-slot] {
-  color: var(--bg);
-  background: var(--team);
-  border: 0;
-}
-.slots [data-full] {
+.slots :is([data-full], [data-captain-slot]) {
   align-items: end;
   background: var(--art) 50% 10% / cover, #34343a;
   border: 0;
 }
-.slots [data-full] span {
+.slots [data-captain-slot] {
+  box-shadow: inset 0 0 0 2px var(--team);
+}
+.slots :is([data-full], [data-captain-slot]) span {
   width: 100%;
   padding-block: 3px;
   text-align: center;
@@ -805,10 +913,12 @@
 .teams dd {
   font-weight: 650;
 }
-@media (max-width: 940px) {
+@media (max-width: 1180px) {
   .draft-table {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (max-width: 940px) {
   .bench {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
@@ -835,12 +945,54 @@
   .bench-name {
     font-size: 10px;
   }
-  .deal,
-  .deck-cards {
-    grid-template-columns: repeat(5, 150px);
-    padding: 34px 22px;
+  .deal-area {
+    --deck: 100%;
+
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 26px 12px 18px;
+  }
+  .living-deck {
+    --ld-width: 116px;
+
+    grid-area: 1 / 1;
+    height: 224px;
+  }
+  .player-draft .deck-count {
+    grid-area: 2 / 1;
+    margin-top: 18px;
+  }
+  .hand {
+    grid-area: 3 / 1;
+    margin-inline: -12px;
     overflow-x: auto;
     scrollbar-width: none;
+    pointer-events: auto;
+  }
+  .hand[data-waiting] {
+    display: none;
+  }
+  .dots {
+    gap: 3px;
+  }
+  .dots i {
+    width: 5px;
+    height: 5px;
+  }
+  .hand-cards {
+    width: max-content;
+    padding: 34px 22px;
+  }
+  .deal,
+  .hand-cards {
+    grid-template-columns: repeat(5, 150px);
+  }
+  .deal {
+    inset: 34px 22px;
+  }
+  .deal-actions,
+  .deal-actions[data-wide] {
+    grid-area: 4 / 1;
   }
   .deal-actions > * {
     width: 100%;
@@ -857,9 +1009,6 @@
   .player-draft .deck-player > :nth-child(n) {
     grid-area: auto;
   }
-  .deck-panel > div:nth-child(2) {
-    flex-basis: 150px;
-  }
   .fan {
     overflow-x: auto;
     scrollbar-width: none;
@@ -867,13 +1016,6 @@
   .fan-card {
     flex-basis: 34px;
     min-width: 34px;
-  }
-  .reshuffle {
-    grid-template-columns: 1fr 150px 1fr;
-    padding-block: 34px;
-  }
-  .pile {
-    grid-column: 2;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -883,7 +1025,7 @@
     transition: none;
   }
   .fan-card,
-  .pile .card-back {
+  .bench li[data-active] .shield {
     animation: none;
   }
   .burst,

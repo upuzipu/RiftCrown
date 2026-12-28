@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Crown, FastForward, Pause, Play, RotateCcw, Shuffle, Undo2, X } from 'lucide-react'
+import { Crown, FastForward, Pause, Play, RotateCcw, Search, Shuffle, Undo2, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   canRedeal, captainAt, captains, finished, hand, pause, pick, players, redeal, roles, rounds, running, shuffling, skipTo, start, step,
@@ -8,12 +8,14 @@ import {
 } from './player-draft.js'
 import { current, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
 import { MetalRim, useDepth } from './depth.jsx'
+import { LivingDeck } from './living-deck.js'
 import './bell.js'
 
-const art = player => ({ '--art': `url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${player.champions[0].id}_0.jpg)`, '--rank': player.color })
+const image = (kind, champion) => `url(https://ddragon.leagueoflegends.com/cdn/img/champion/${kind}/${champion.id}_0.jpg)`
+const art = player => ({ '--art': image('loading', player.champions[0]), '--rank': player.color })
 
 function Shield({ captain }) {
-  return <span className="shield" style={{ '--team': captain.color }} aria-hidden="true">{captain.name.slice(0, 2)}</span>
+  return <span className="shield" style={{ '--team': captain.color, '--portrait': image('tiles', captain.champion) }} aria-hidden="true"><span/></span>
 }
 
 function Clock({ state }) {
@@ -55,7 +57,8 @@ function Bench({ state, viewer }) {
     {captains.map(captain => {
       const count = team(state.picks, captain).filter(Boolean).length
       return <li key={captain.id} data-captain={captain.id} data-active={captain === active || undefined} aria-current={captain === active ? 'step' : undefined}
-        aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, выбрано игроков: ${count}`}>
+        style={{ '--team': captain.color }} data-mine={captain.id === viewer || undefined}
+        aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, выбрано игроков: ${count}`}>
         {captain === active && <motion.span className="bench-frame" layoutId="bench-frame" transition={{ duration: 0.4 }}/>}
         {captain === active && <Crown className="bench-crown" aria-hidden="true"/>}
         <Shield captain={captain}/>
@@ -74,27 +77,38 @@ function Burst() {
   </span>
 }
 
+// Where the deck lies, seen from the place of a card. On the first render there is no deck yet.
+function deckPose(index) {
+  const place = document.querySelectorAll('.hand-slot')[index]?.getBoundingClientRect()
+  const deck = document.querySelector('.ld-anchor')?.getBoundingClientRect()
+  if (!place || !deck) return { x: 0, y: -90, scale: 1, rotate: 0 }
+  return {
+    x: deck.left + deck.width / 2 - place.left - place.width / 2, y: deck.top + deck.height / 2 - place.top - place.height / 2,
+    scale: deck.width / place.width, rotate: -6,
+  }
+}
+
 // A chosen card shines in front of the others, which turn face down until the captain changes their mind.
 function Card({ player, index, chosen, away, disabled, onChoose }) {
   const node = useRef(null)
   const depth = useDepth()
   const variants = {
     // No opacity here: it would flatten the card and show its mirrored face.
-    dealt: { y: -90, rotateY: 180 },
-    open: { x: 0, y: 0, scale: 1, rotateY: 0, transition: { duration: 0.5, delay: index * 0.08 } },
-    picked: chosen ? { y: -14, scale: 1.09, rotateY: 0, transition: { type: 'spring', stiffness: 260, damping: 18 } }
-      : { y: 0, scale: 0.93, rotateY: 180, transition: { duration: 0.45, delay: index * 0.04 } },
+    dealt: () => ({ ...deckPose(index), rotateY: 180 }),
+    open: { x: 0, y: 0, scale: 1, rotate: 0, rotateY: 0, transition: { duration: 0.6, delay: index * 0.09, ease: [0.16, 0.7, 0.25, 1] } },
+    picked: chosen ? { x: 0, y: -14, scale: 1.09, rotate: 0, rotateY: 0, transition: { type: 'spring', stiffness: 260, damping: 18 } }
+      : { x: 0, y: 0, scale: 0.93, rotate: 0, rotateY: 180, transition: { duration: 0.45, delay: index * 0.04 } },
     // The taken card comes forward and flies to the shield of its captain, the others go back to the deck.
     gone: taken => {
       const target = taken?.id === player.id && document.querySelector(`[data-captain="${taken.captain}"]`)
-      if (!target) return { rotateY: 180, scale: 0.9, transition: { duration: 0.35 } }
+      if (!target) return { ...deckPose(index), rotateY: 180, transition: { duration: 0.42, delay: index * 0.04, ease: [0.5, 0, 0.7, 1] } }
       const card = node.current
       const area = card.parentElement.getBoundingClientRect()
       const to = target.getBoundingClientRect()
       return {
         x: [null, 0, to.left + to.width / 2 - area.left - card.offsetLeft - card.offsetWidth / 2 + card.parentElement.scrollLeft],
         y: [null, -14, to.top + to.height / 2 - area.top - card.offsetTop - card.offsetHeight / 2],
-        scale: [null, 1.09, 0.12], rotateY: 0, transition: { duration: 0.95, times: [0, 0.4, 1], ease: ['easeOut', [0.5, 0, 0.3, 1]] },
+        scale: [null, 1.09, 0.12], rotate: 0, rotateY: 0, transition: { duration: 0.95, times: [0, 0.4, 1], ease: ['easeOut', [0.5, 0, 0.3, 1]] },
       }
     },
   }
@@ -118,50 +132,85 @@ function Card({ player, index, chosen, away, disabled, onChoose }) {
 function Lineup({ picks, captain }) {
   return <ul className="slots" aria-label={'Состав капитана ' + captain.name}>
     {team(picks, captain).map((player, role) => <li key={role} data-full={!!player || undefined} data-captain-slot={role === captain.role || undefined}
-      style={player ? art(player) : { '--team': captain.color }} title={player?.name}>
+      style={player ? art(player) : { '--team': captain.color, '--art': image('loading', captain.champion) }} title={player?.name}>
       <span>{role === captain.role ? 'Капитан' : role === 4 ? 'Сапп' : roles[role]}</span>
     </li>)}
   </ul>
 }
 
-// Two halves of the pile fall into each other twice.
-function Reshuffle() {
-  return <motion.div className="reshuffle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-    <div className="pile" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <span key={i} className="card-back" style={{ '--i': i, '--side': i % 2 ? 1 : -1 }}/>)}</div>
-  </motion.div>
-}
-
-// The whole deck is laid out as five fans, one for each role. A card that is already taken shows its captain.
-function DeckDialog({ picks, open, onClose }) {
+// All players in five fans, one for each role. A search or a role lays the found cards side by side.
+// A card that is already taken shows its captain.
+function DeckDialog({ picks, open, onClose, onClosed }) {
   const dialog = useRef(null)
+  const [present, setPresent] = useState(false)
   const [shown, show] = useState(players[0].id)
+  const [query, search] = useState('')
+  const [role, filter] = useState('')
+  if (open && !present) setPresent(true)
   useEffect(() => {
-    if (open && !dialog.current.open) dialog.current.showModal()
-    if (!open) dialog.current.close()
+    const node = dialog.current
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (open && !node.open) {
+      node.showModal()
+      const deck = document.querySelector('.ld-anchor').getBoundingClientRect()
+      const box = node.getBoundingClientRect()
+      node.style.transformOrigin = `${deck.left + deck.width / 2 - box.left}px ${deck.top + deck.height / 2 - box.top}px`
+      if (!reduce) node.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+    }
+    if (open || !node.open) return
+    if (reduce) return node.close()
+    const leaving = node.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.75)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
+    leaving.onfinish = () => {
+      node.close()
+      leaving.cancel()
+    }
+    return () => leaving.cancel()
   }, [open])
-  const player = players[shown]
-  const owner = takenBy(picks, shown)
-  return <dialog ref={dialog} className="deck-dialog" aria-labelledby="deck-title" onClose={onClose}
-    onClick={event => event.target === dialog.current && dialog.current.close()}>
-    {open && <div>
+  function finish() {
+    setPresent(false)
+    search('')
+    filter('')
+    onClose()
+    onClosed()
+  }
+  const text = query.trim().toLocaleLowerCase('ru')
+  const found = players.filter(item => (!role || item.role === Number(role)) && item.name.toLocaleLowerCase('ru').includes(text))
+  const player = found.find(item => item.id === shown) ?? found[0]
+  const owner = player && takenBy(picks, player.id)
+  return <dialog ref={dialog} className="deck-dialog" aria-labelledby="deck-title" onClose={finish}
+    onCancel={event => { event.preventDefault(); onClose() }}
+    onKeyDown={event => {
+      // A filled search field would keep the key for itself.
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      onClose()
+    }}
+    onClick={event => event.target === dialog.current && onClose()}>
+    {present && <div>
       <div className="deck-head">
         <h2 id="deck-title">Колода игроков</h2>
-        <button type="button" className="close" aria-label="Закрыть" onClick={() => dialog.current.close()}><X/></button>
-        <div className="deck-player" style={art(player)} aria-live="polite">
+        <button type="button" className="close" aria-label="Закрыть" onClick={onClose}><X/></button>
+        <div className="deck-search">
+          <label><Search aria-hidden="true"/><input type="search" aria-label="Найти игрока" placeholder="Найти игрока" autoComplete="off" value={query} onChange={event => search(event.target.value)}/></label>
+          <select aria-label="Роль" value={role} onChange={event => filter(event.target.value)}>
+            <option value="">Все роли</option>{roles.map((item, index) => <option key={item} value={index}>{item}</option>)}</select>
+        </div>
+        {player && <div className="deck-player" style={art(player)} aria-live="polite">
           <h3>{player.riotId}</h3><p>{roles[player.role]}, <span className="rank">{player.rank}</span></p>
           <p>Любимые чемпионы: {player.champions.map(item => item.name).join(', ')}</p>
           <p className="deck-owner">{owner ? <><Shield captain={owner}/>В команде капитана {owner.name}</> : 'Ещё в колоде'}</p>
-        </div>
+        </div>}
       </div>
-      {roles.map((role, index) => {
-        const cards = players.filter(item => item.role === index)
-        return <fieldset key={role}>
-          <legend>{role}<span>осталось {cards.filter(item => !picks.includes(item.id)).length} из {cards.length}</span></legend>
-          <div className="fan">{cards.map((item, place) => {
+      {!player && <p className="deck-empty">Никого не нашли. Попробуйте другое имя или роль.</p>}
+      {roles.map((name, index) => {
+        const cards = found.filter(item => item.role === index)
+        return cards.length > 0 && <fieldset key={name}>
+          <legend>{name}<span>осталось {cards.filter(item => !picks.includes(item.id)).length} из {cards.length}</span></legend>
+          <div className="fan" data-grid={!!text || !!role || undefined}>{cards.map((item, place) => {
             const captain = takenBy(picks, item.id)
-            return <label key={item.id} className="fan-card" data-taken={!!captain || undefined} data-shown={item.id === shown || undefined}
+            return <label key={item.id} className="fan-card" data-taken={!!captain || undefined} data-shown={item === player || undefined}
               style={{ ...art(item), '--i': place }} onPointerEnter={event => event.pointerType === 'mouse' && show(item.id)}>
-              <input type="radio" name="deck-player" checked={item.id === shown} onChange={() => show(item.id)}
+              <input type="radio" name="deck-player" checked={item === player} onChange={() => show(item.id)}
                 aria-label={`${item.name}, ${item.rank}, ${captain ? 'капитан ' + captain.name : 'в колоде'}`}/>
               <span className="fan-art"><span className="card-copy"><strong>{item.name}</strong><span className="rank">{item.rank}</span></span></span>
               {captain && <Shield captain={captain}/>}
@@ -173,16 +222,46 @@ function DeckDialog({ picks, open, onClose }) {
   </dialog>
 }
 
-function DeckPanel({ picks }) {
+// The deck lies on the table for the whole draft. It moves to the middle before the start and for every shuffle.
+function Deck({ picks, round, waiting, mixing }) {
+  const root = useRef(null)
+  const deck = useRef(null)
   const [open, setOpen] = useState(false)
-  const rest = players.filter(player => !picks.includes(player.id))
-  return <div className="deck-panel">
-    <div className="mini-pile" aria-hidden="true">{[0, 1, 2, 3].map(i => <span key={i} className="card-back" style={{ '--i': i }}/>)}</div>
-    <div><h3>Колода игроков</h3><p>Осталось {rest.length} из {players.length}</p>
-      <ul>{roles.map((role, index) => <li key={role}>{role} <b>{rest.filter(player => player.role === index).length}</b></li>)}</ul></div>
-    <button type="button" className="outline-action" onClick={() => setOpen(true)}>Посмотреть всех</button>
-    <DeckDialog picks={picks} open={open} onClose={() => setOpen(false)}/>
-  </div>
+  const [mixed, setMixed] = useState(false)
+  const count = players.length - picks.length
+  useEffect(() => {
+    const node = root.current
+    const living = deck.current = new LivingDeck(node, { playerCount: players.length })
+    const show = () => setOpen(true)
+    node.addEventListener('deck:opened', show)
+    return () => {
+      node.removeEventListener('deck:opened', show)
+      living.destroy()
+    }
+  }, [])
+  useEffect(() => {
+    deck.current.round = round
+    deck.current.setPlayerCount(count)
+  }, [count, round])
+  useEffect(() => {
+    if (!mixing) return
+    let gone = false
+    const living = deck.current
+    living.setInteractionEnabled(false)
+    living.close().then(() => gone || living.reshuffle({ round, force: true })).then(() => gone || setMixed(true))
+    return () => {
+      gone = true
+      living.setInteractionEnabled(true)
+      setMixed(false)
+      setOpen(false)
+    }
+  }, [mixing, round])
+  return <>
+    <div ref={root} className="living-deck" data-centre={waiting || mixing && !mixed || undefined}/>
+    <p className="deck-count" data-hidden={waiting || mixing || undefined}>В колоде <b>{count}</b></p>
+    <DeckDialog picks={picks} open={open && !mixing} onClose={() => setOpen(false)}
+      onClosed={() => deck.current.close().then(() => deck.current.trigger.focus({ preventScroll: true }))}/>
+  </>
 }
 
 function Teams({ picks }) {
@@ -233,31 +312,32 @@ function Draft() {
     <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p>
     {!over && <div className="draft-table">
       <div className="deal-area">
-        {waiting ? <div className="deck">
-          <div className="deck-cards" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} className="card-back"/>)}</div>
-          <button type="button" className="cta" onClick={() => update(value => start(value, Date.now()))}>Начать драфт</button>
-        </div> : <>
-          <AnimatePresence mode="wait" custom={last}>
-            {mixing ? <Reshuffle key={'round-' + round}/> : <motion.div key={state.seed + '-' + turn + (state.redealt ? '-again' : '')} className="deal" initial="dealt" animate={choice ? 'picked' : 'open'} exit="gone">
-              {cards.map((player, index) => <Card key={player.id} player={player} index={index} chosen={player === choice} away={!!choice && player !== choice}
-                disabled={!mine || !live} onChoose={() => select(choice ? null : player.id)}/>)}
-            </motion.div>}
-          </AnimatePresence>
-          <div className="deal-actions">
-            {mixing ? <p className="round-news"><strong>Круг {round}</strong>Перемешиваем колоду</p> : mine ? <>
+        <Deck picks={state.picks} round={round} waiting={waiting} mixing={mixing}/>
+        <div className="hand" data-hidden={waiting || mixing || undefined} data-waiting={waiting || undefined}>
+          <div className="hand-cards">
+            {[1, 2, 3, 4, 5].map(place => <span key={place} className="hand-slot" aria-hidden="true">{place}</span>)}
+            <AnimatePresence mode="wait" custom={last}>
+              {!waiting && !mixing && <motion.div key={state.seed + '-' + turn + (state.redealt ? '-again' : '')} className="deal" initial="dealt" animate={choice ? 'picked' : 'open'} exit="gone">
+                {cards.map((player, index) => <Card key={player.id} player={player} index={index} chosen={player === choice} away={!!choice && player !== choice}
+                  disabled={!mine || !live} onChoose={() => select(choice ? null : player.id)}/>)}
+              </motion.div>}
+            </AnimatePresence>
+          </div>
+        </div>
+        <div className="deal-actions" data-wide={waiting || mixing || undefined}>
+          {waiting ? <button type="button" className="cta" onClick={() => update(value => start(value, Date.now()))}>Начать драфт</button>
+            : mixing ? <p className="round-news"><strong>Круг {round}</strong>Перемешиваем колоду</p> : mine ? <>
               <button type="button" className="cta" disabled={!choice || !live} onClick={() => update(value => pick(value, viewer, turn, selected, Date.now()))}>
                 {choice ? 'Забрать: ' + choice.name : 'Выберите карту'}</button>
               {choice ? <button type="button" className="outline-action" onClick={() => select(null)}><Undo2/>Выбрать другую</button>
                 : <button type="button" className="outline-action" disabled={!live || !canRedeal(state)} onClick={() => update(value => redeal(value, viewer, turn))}>
                   <Shuffle/>{state.redealt ? 'Уже пересдали' : 'Пересдать карты'}</button>}
             </> : <p>Эти карты выпали капитану {captain.name}</p>}
-          </div>
-        </>}
-        <DeckPanel picks={state.picks}/>
+        </div>
       </div>
       <aside>
-        <div className="turn" data-mine={mine || undefined}>
-          <div className="turn-head"><div><p>{mine ? 'Ваш ход, капитан' : 'Выбирает капитан'}</p><h2>{captain.name}</h2></div><Clock state={state}/></div>
+        <div className="turn" data-mine={mine || undefined} style={{ '--team': captain.color, '--art': image('loading', captain.champion) }}>
+          <div className="turn-head"><Shield captain={captain}/><div><p>{mine ? 'Ваш ход, капитан' : 'Выбирает капитан'}</p><h2>{captain.name}</h2><p>{roles[captain.role]}</p></div><Clock state={state}/></div>
           <p>{live ? '' : waiting ? 'Драфт не начался. ' : 'Пауза. '}Круг {round} из {rounds}, выбор {turn + 1} из {players.length}</p>
           <div className="progress" aria-hidden="true"><span style={{ width: turn / players.length * 100 + '%' }}/></div>
           <Lineup picks={state.picks} captain={captain}/>
