@@ -89,6 +89,7 @@ try {
   assert.equal(await page.locator('#home').evaluate((el) => el.getBoundingClientRect().width), 1512)
   const titleShadow = () => page.locator('#home h1').evaluate((el) => getComputedStyle(el).textShadow)
   assert.equal(await titleShadow(), 'none')
+  assert.equal(await page.locator('body[data-preparing-flight]').count(), 0)
   assert(await page.locator('#home .kern-t').evaluate((el) => parseFloat(getComputedStyle(el).marginLeft) > 0))
   await page.mouse.wheel(0, 144)
   await page.waitForFunction(() => scrollY > 0)

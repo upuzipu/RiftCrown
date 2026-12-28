@@ -50,6 +50,7 @@ function flight(initial) {
   page.toggleAttribute('data-flat', reduced)
   for (const note of briefing.children) note.hidden = reduced
   let top, height, width, sections, roundStart, view, tilted, type
+  const finishPrep = () => document.body.removeAttribute('data-preparing-flight')
   const farWidth = 0.32, nearWidth = 0.84
   // Cache layout coordinates before applying the camera. Each note travels with
   // its own target, even while the next section is entering the frame.
@@ -141,11 +142,11 @@ function flight(initial) {
   const camera = { progress: 0 }
   function project() {
     const t = camera.progress
-    briefing.style.opacity = gsap.utils.clamp(0, 1, (t - .88) / .12)
+    briefing.style.opacity = t ? gsap.utils.clamp(0, 1, (t - .88) / .12) : ''
     ornaments.hidden = false
     ornaments.toggleAttribute('data-playing', t > 0)
     if (!t) {
-      page.style.transform = 'none'
+      page.style.transform = ''
       liftText(scrollY)
       return
     }
@@ -190,6 +191,7 @@ function flight(initial) {
       page.style.transformOrigin = '50% ' + (y + top) + 'px'
       // Even a one-pixel scroll holds the full tilt until the page returns to zero.
       if (tilted !== (y > 0)) {
+        finishPrep()
         tilted = page.toggleAttribute('data-tilted', y > 0)
         gsap.to(camera, {
           progress: Number(tilted),
@@ -218,6 +220,11 @@ function flight(initial) {
     }
   }
   measure()
+  // Paint the first perspective, soft shadow and translucent callouts before input.
+  if (initial && !reduced && !tilted && (!location.hash || location.hash === '#home')) {
+    document.body.setAttribute('data-preparing-flight', '')
+    requestAnimationFrame(() => requestAnimationFrame(finishPrep))
+  }
   const trigger = ScrollTrigger.create({ start: 0, end: 'max', onRefresh: measure, onUpdate: () => update(scrollY) })
   if (reduced) return () => {
     controller.abort()
@@ -270,6 +277,7 @@ function flight(initial) {
   gsap.ticker.add(tick)
   return () => {
     controller.abort()
+    finishPrep()
     gsap.ticker.remove(tick)
     gsap.killTweensOf(camera)
     trigger.kill()
