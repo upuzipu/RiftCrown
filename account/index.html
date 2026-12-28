@@ -64,17 +64,20 @@
           </div>
           <div class="row-head account-head">
             <h3>Аккаунты Riot</h3>
-            <button type="button" class="inline-action" id="add-id">Добавить</button>
+            <button type="button" class="inline-action" id="add-id" aria-controls="riot-profile" aria-expanded="false">Добавить</button>
           </div>
           <div id="accounts" role="group" aria-label="Аккаунт для редактирования"></div>
           <form id="riot-profile" hidden novalidate>
-            <label for="riot-id">Riot ID</label>
+            <div class="row-head">
+              <label for="riot-id">Riot ID</label>
+              <button type="button" id="cancel-id" class="inline-action">Отмена</button>
+            </div>
             <div class="riot-edit">
               <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
               <button type="submit" class="cta"><span id="save-label">Сохранить</span></button>
             </div>
-            <p id="save-note" role="status"></p>
           </form>
+          <p id="save-note" role="status"></p>
           <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
         </div>
       </article>

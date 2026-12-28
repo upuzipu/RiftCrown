@@ -9,7 +9,7 @@ export function RiotCards({ ids, editing, select, unlink }) {
   return ids.map((id, i) => {
     const [name, tag] = id.split('#')
     return <div className="riot-card" key={id}>
-      <button type="button" className="riot-select" aria-label={id} aria-pressed={i === editing} onClick={() => select(i)}>
+      <button type="button" className="riot-select" title={id} aria-label={id} aria-pressed={i === editing} onClick={() => select(i)}>
         <strong>{name}</strong><span>#{tag}</span>
       </button>
       <button type="button" className="riot-unlink" aria-label={'Отвязать ' + id} onClick={() => unlink(id)}>

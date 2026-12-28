@@ -438,14 +438,21 @@
   outline-offset: 2px;
 }
 #accounts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 162px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: .55em 0 1em;
 }
 .riot-card {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
+}
+.riot-select strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .riot-select, .inline-action, #riot-profile label {
   font-size: var(--small);
@@ -453,8 +460,10 @@
   font-weight: 680;
 }
 .riot-select {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  gap: 0;
+  white-space: nowrap;
+  min-height: 48px;
   width: 100%;
   height: 100%;
   padding: 12px 44px 12px 14px;
@@ -462,11 +471,10 @@
   background: #ffffff05;
   border: 1px solid var(--line);
   border-radius: 8px;
-  overflow-wrap: anywhere;
 }
 .riot-select span {
+  flex: none;
   color: var(--muted);
-  font-size: .88em;
 }
 .riot-card:hover .riot-select { border-color: var(--muted); }
 .riot-card .riot-select[aria-pressed="true"] {
@@ -562,7 +570,7 @@
   margin-top: 0.5em;
   color: var(--ink);
 }
-#riot-profile:has([aria-invalid]) #save-note {
+#riot-profile:has([aria-invalid]) + #save-note {
   color: var(--bright);
 }
 .next-event {

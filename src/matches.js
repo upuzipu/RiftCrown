@@ -1,4 +1,4 @@
-import { captain, finished, home, teamById } from './scrims.js'
+import { captain, finished, home, teamById, teams } from './scrims.js'
 
 // Fictional match results.
 // A custom game leaves no public record in the Riot API, so real results need another source.
@@ -51,17 +51,42 @@ function random(seed) {
   }
 }
 
+// Item order for the fictional end-of-game builds, Data Dragon 15.1.1.
+function demoItems({ champion, role, gold }) {
+  const tank = ['Ornn', 'Malphite', 'Sion', 'KSante', 'Amumu', 'Zac', 'Sejuani', 'Galio'].includes(champion.id)
+  let items
+  if (role === support) {
+    items = ['Lulu', 'Sona', 'Janna', 'Karma', 'Nami'].includes(champion.id)
+      ? [3870, 3158, 6617, 3504, 3107, 3222] : [3869, 3047, 3190, 3109, 3050, 3075]
+  } else if (tank) items = [3068, 3047, 3075, 3065, 2502, 3083]
+  else if (role === 3) items = [6672, 3006, 3031, 3094, 3036, 3072]
+  else if (role === 2 || ['Gwen', 'Elise', 'Nidalee', 'Rumble', 'Kennen', 'Zyra', 'Diana', 'Lillia', 'Ekko', 'Fiddlesticks'].includes(champion.id)) {
+    items = [6653, 3020, 4645, 3089, 3135, 3157]
+  } else items = [3078, 3111, 3053, 6333, 3074, 3026]
+  const costs = role === support ? [400, 1600, 3800, 6100, 8400, 11000] : [3400, 4700, 7900, 11500, 14800, 18200]
+  return [...items.map((item, i) => gold >= costs[i] ? item : 0), [3340, 3364, 3363, 3363, 3364][role]]
+}
+
 export function match({ id, opponent, date, time, type }) {
+  const solo = type === 'Одиночная игра'
   const next = random(id)
   const win = next() < 0.55
   const seconds = Math.round(1200 + next() * 1100)
   const minutes = seconds / 60
+  const offset = solo ? Math.floor(next() * teams.length) : 0
+  const picked = new Set()
   const sides = [home, teamById(opponent)].map((team, index) => ({
-    team, win: index ? !win : win,
-    players: team.players.map((player, role) => ({
-      id: player.id, role,
-      champion: { name: player.champions[Math.floor(next() * 3)][0] }, kills: 0, deaths: 0, assists: 0,
-    })),
+    team: solo ? {name: index ? 'Соперники' : 'Ваша команда'} : team, win: index ? !win : win,
+    players: team.players.map((member, role) => {
+      const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
+      const available = player.champions.filter(([name]) => !picked.has(name))
+      const [name] = available[Math.floor(next() * available.length)]
+      picked.add(name)
+      return {
+        id: player.id, name: player.riotId.split('#')[0], role, self: player.id === captain,
+        champion: { name, id: champions[name] }, kills: 0, deaths: 0, assists: 0,
+      }
+    }),
   }))
   // Every kill gives one death to the other side, so the totals always agree.
   for (const [index, side] of sides.entries()) {
@@ -75,18 +100,32 @@ export function match({ id, opponent, date, time, type }) {
     }
   }
   for (const side of sides) {
-    side.kills = side.players.reduce((sum, player) => sum + player.kills, 0)
-    side.deaths = side.players.reduce((sum, player) => sum + player.deaths, 0)
     for (const player of side.players) {
       const role = roles[player.role]
-      player.champion.id = champions[player.champion.name]
       player.cs = Math.round(minutes * role.cs * (0.85 + next() * 0.25))
       player.vision = Math.round(minutes * role.vision * (0.7 + next() * 0.6))
-      player.damage = role.damage * (0.7 + next() * 0.4) + player.kills * 1.5
+      player.damage = Math.round(minutes * 30 * (role.damage * (0.7 + next() * 0.4) + player.kills * 1.5))
+      player.gold = Math.round(500 + minutes * 131 + player.cs * 19 + player.kills * 300 + player.assists * 110 +
+        (side.win ? 1200 : 500) + (player.role === support ? 1000 : 0))
+      player.level = Math.min(18, 5 + Math.floor(minutes / 2.7) + [2, 1, 2, 0, -1][player.role])
+      player.items = demoItems(player)
     }
-    const damage = side.players.reduce((sum, player) => sum + player.damage, 0)
+    side.towers = side.win ? 7 + Math.floor(next() * 5) : Math.floor(next() * 6)
+    side.dragons = side.win ? Math.min(4, Math.floor(minutes / 8)) : Math.floor(next() * 2)
+    side.barons = minutes > 26 && side.win ? 1 : 0
+  }
+  return scoreboard({ id, type, date, time, seconds, sides })
+}
+
+export function scoreboard(game) {
+  const sides = game.sides.map(side => ({...side, players: side.players.map(player => ({...player}))}))
+  const minutes = game.seconds / 60
+  for (const side of sides) {
+    for (const key of ['kills', 'deaths', 'gold', 'damage']) {
+      side[key] = side.players.reduce((sum, player) => sum + player[key], 0)
+    }
     for (const player of side.players) {
-      player.share = player.damage / damage
+      player.share = player.damage / Math.max(1, side.damage)
       player.kda = (player.kills + player.assists) / Math.max(1, player.deaths)
       player.participation = (player.kills + player.assists) / Math.max(1, side.kills)
       player.csPerMinute = player.cs / minutes
@@ -96,22 +135,28 @@ export function match({ id, opponent, date, time, type }) {
   }
   const ranking = sides.flatMap(side => side.players).sort((a, b) => b.score - a.score)
   for (const player of ranking) player.place = ranking.findIndex(item => item.score === player.score) + 1
-  const me = sides[0].players.find(player => player.id === captain)
-  return { id, type, date, time, seconds, win, sides, me, rival: sides[1].team.name }
+  const me = sides[0].players.find(player => player.self)
+  return { ...game, sides, win: sides[0].win, me, rival: sides[1].team.name }
 }
 
 const examples = [
   ['signal', '2026-12-26', '21:50', 'Скрим'],
+  ['anvil', '2026-12-25', '19:30', 'Одиночная игра'],
   ['foxes', '2026-12-24', '20:05', 'Скрим'],
+  ['thorn', '2026-12-22', '20:40', 'Одиночная игра'],
   ['tide', '2026-12-20', '18:40', 'Турнирная игра'],
   ['anvil', '2026-12-20', '16:15', 'Турнирная игра'],
   ['thorn', '2026-12-17', '21:20', 'Скрим'],
   ['anvil', '2026-12-15', '20:30', 'Скрим'],
+  ['tide', '2026-12-14', '19:45', 'Одиночная игра'],
   ['foxes', '2026-12-13', '19:10', 'Турнирная игра'],
   ['signal', '2026-12-11', '22:05', 'Скрим'],
+  ['foxes', '2026-12-09', '20:10', 'Одиночная игра'],
   ['thorn', '2026-12-08', '20:45', 'Скрим'],
   ['tide', '2026-12-06', '17:30', 'Турнирная игра'],
-].map(([opponent, date, time, type]) => ({ id: 'demo-' + date + opponent, opponent, date, time, type }))
+].map(([opponent, date, time, type]) => ({
+  id: 'demo-' + date + (type === 'Одиночная игра' ? '' : opponent), opponent, date, time, type,
+}))
 export function history(state, now) {
   const own = finished(state, now).map(({ id, from, to, slots }) => ({
     id: id + from, opponent: from === home.id ? to : from, date: slots[0].slice(0, 10), time: slots[0].slice(11) + ':00', type: 'Скрим', hour: slots[0],

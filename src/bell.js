@@ -42,11 +42,18 @@ export function toast({ title, text, undo }) {
   const item = node('div', 'toast')
   const copy = node('div')
   copy.append(node('strong', '', title), node('p', '', text))
-  const close = node('button', '', '×')
-  close.type = 'button'
-  close.setAttribute('aria-label', 'Закрыть уведомление')
   item.append(copy)
+  const progress = node('span', 'toast-time')
+  progress.setAttribute('aria-hidden', 'true')
+  const hide = () => {
+    timer.cancel()
+    item.classList.add('leaving')
+    setTimeout(() => item.remove(), 200)
+  }
   if (undo) {
+    const icon = node('span', 'toast-done')
+    icon.setAttribute('aria-hidden', 'true')
+    item.prepend(icon)
     const action = node('button', 'undo', 'Отменить')
     action.type = 'button'
     action.onclick = async () => {
@@ -55,23 +62,32 @@ export function toast({ title, text, undo }) {
       else action.disabled = false
     }
     item.append(action)
+  } else {
+    const close = node('button', '', '×')
+    close.type = 'button'
+    close.setAttribute('aria-label', 'Закрыть уведомление')
+    close.onclick = hide
+    item.append(close)
   }
-  item.append(close)
-  let timer
-  const hide = () => {
-    clearTimeout(timer)
-    item.classList.add('leaving')
-    setTimeout(() => item.remove(), 200)
-  }
-  const wait = () => {
-    clearTimeout(timer)
-    if (!item.matches(':hover, :focus-within')) timer = setTimeout(hide, 8000)
-  }
-  close.onclick = hide
-  item.onpointerenter = item.onfocusin = () => clearTimeout(timer)
-  item.onpointerleave = item.onfocusout = () => queueMicrotask(wait)
-  wait()
+  item.append(progress)
   toasts.append(item)
+  // One clock for both the countdown and dismissal, including pauses.
+  const timer = progress.animate({transform: ['scaleX(1)', 'scaleX(0)']}, {duration: 8000, fill: 'forwards'})
+  timer.onfinish = hide
+  let hovered = false
+  item.onpointerenter = event => {
+    if (event.pointerType === 'touch') return
+    hovered = true
+    timer.pause()
+  }
+  item.onpointerleave = () => {
+    hovered = false
+    if (!item.contains(document.activeElement) && timer.playState === 'paused') timer.play()
+  }
+  item.addEventListener('focusin', () => timer.pause())
+  item.addEventListener('focusout', event => {
+    if (!hovered && !item.contains(event.relatedTarget) && timer.playState === 'paused') timer.play()
+  })
 }
 
 function render() {
