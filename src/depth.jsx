@@ -3,6 +3,7 @@
 // Both are ported to plain JSX and CSS, see THIRD_PARTY.txt.
 import { useState } from 'react'
 import { motion, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import './depth.css'
 
 const spring = { stiffness: 170, damping: 22, mass: 0.6 }
 

@@ -8,7 +8,7 @@ async function checkCatalogNavigation(page) {
   const base = '/RiftCrown/tournaments/'
   const event = base + 'rift-crown/'
   assert.deepEqual(await links.evaluateAll(items => items.map(a => a.getAttribute('href'))), [
-    base, event + 'scrims/', event + 'team/', event,
+    base, event + 'draft/', event + 'scrims/', event + 'team/', event,
     ...['#about', '#schedule', '#prizes', '#faq', '#join'].map(hash => event + hash),
   ])
   assert.equal(await page.locator('header [aria-current="page"]').textContent(), 'Турниры')
@@ -18,14 +18,14 @@ async function checkCatalogNavigation(page) {
     return Number(getComputedStyle(a).fontWeight)
   })
   const before = await rects()
-  const scrims = links.nth(1)
-  assert.equal(await weight(scrims), 500)
-  await scrims.hover()
-  assert.equal(await weight(scrims), 800)
+  const draft = links.nth(1)
+  assert.equal(await weight(draft), 500)
+  await draft.hover()
+  assert.equal(await weight(draft), 800)
   await page.mouse.move(0, 0)
   await links.first().press('Tab')
-  assert.equal(await scrims.evaluate(a => a.matches(':focus-visible')), true)
-  assert.equal(await weight(scrims), 800)
+  assert.equal(await draft.evaluate(a => a.matches(':focus-visible')), true)
+  assert.equal(await weight(draft), 800)
   assert.deepEqual(await rects(), before)
   await page.setViewportSize({ width: 390, height: 844 })
   const mobile = await rects()

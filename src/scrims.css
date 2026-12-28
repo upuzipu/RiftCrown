@@ -339,41 +339,8 @@
   box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--rim) 20%, #000);
 }
 
-/* Chrome takes the colour of the status, its light spot takes the colour of the team. */
-.rim {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  opacity: 0;
-  transition: opacity 260ms;
-}
 .offer:is(:hover, :has(h3 button:focus-visible)) .rim {
   opacity: 1;
-}
-.rim span {
-  position: absolute;
-  inset-block: 0;
-}
-.rim-metal {
-  --dark: color-mix(in srgb, var(--rim) 30%, #0a0a0c);
-  --mid: color-mix(in srgb, var(--rim) 72%, #6d6d74);
-  --high: color-mix(in srgb, var(--rim) 22%, #fff);
-
-  left: -18%;
-  width: 136%;
-  background: linear-gradient(105deg, var(--dark) 0%, var(--mid) 14%, var(--high) 26%, var(--mid) 38%, var(--dark) 50%, var(--mid) 64%, #fff 75%, var(--mid) 87%, var(--dark) 100%);
-}
-.rim .rim-light {
-  inset: 0;
-  background: radial-gradient(150px at var(--x) var(--y), color-mix(in srgb, var(--team) 55%, #fff), #0000);
-}
-.rim-shine {
-  left: -58%;
-  width: 52%;
-  background: linear-gradient(90deg, #0000, #ffffffb3 48%, #0000);
-  filter: blur(3px);
-  mix-blend-mode: screen;
 }
 .offer-face {
   position: relative;
@@ -637,7 +604,10 @@
     min-height: 44px;
   }
   .scrims .tools a:nth-child(2) {
-    left: calc(var(--frame) + 90px);
+    left: calc(var(--frame) + 76px);
+  }
+  .scrims .tools a:nth-child(3) {
+    left: calc(var(--frame) + 164px);
   }
   .month {
     gap: 3px;
@@ -648,7 +618,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .offer,
-  .rim,
   .offer-dent,
   .scrims :is(.offer-art, .offer-rival) > svg {
     transition: none;
