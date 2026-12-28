@@ -223,13 +223,9 @@ main {
   --view: calc(100svh - var(--top));
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* A subpixel tilt exercises perspective on the first paint. Keep the shadow
-     the same colour as the hero and the translucent labels behind it. */
+  /* Warm up perspective and translucent layers before the first scroll. */
   [data-preparing-flight] main {
     transform: perspective(1350px) rotateX(.0001deg);
-  }
-  [data-preparing-flight] #home h1 {
-    text-shadow: 0 .14em .075em var(--swatch);
   }
   [data-preparing-flight] .briefing {
     z-index: 0;
@@ -597,7 +593,7 @@ details p {
     --edge: color-mix(in srgb, var(--swatch) 32%, black);
     --base: color-mix(in srgb, var(--swatch) 18%, black);
   }
-  [data-tilted] :is(h1, h2:not(.prize-copy h2), .pot) {
+  [data-tilted] :is(h2:not(.prize-copy h2), .pot) {
     text-shadow:
       0 -.043em var(--lip),
       0 -.023em var(--lip),
