@@ -195,6 +195,8 @@ try {
   await click('summary')
   assert(await page.locator('details[open] p').isVisible())
   await click('details:nth-of-type(2) summary')
+  await page.locator('details:nth-of-type(2)[open]').waitFor()
+  await page.locator('details:first-of-type[open]').waitFor({state: 'detached'})
   assert.equal(await page.locator('details[open]').count(), 1)
   await checkNotes('faq')
   await jump('join')

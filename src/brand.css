@@ -1,0 +1,24 @@
+header .brand {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.17em;
+  min-height: 44px;
+  font-size: clamp(29px, 2.45vw, 44px);
+}
+.brand span {
+  width: 1em;
+  height: 1em;
+  background: var(--swatch);
+  mask: url('./citadel.svg') center / contain no-repeat;
+}
+.brand::after {
+  content: '';
+  width: 1.79em;
+  height: 0.64em;
+  background: var(--ink, #faf8f4);
+  mask: url('./citadel-type.svg') center / contain no-repeat;
+}
+@media (max-width: 740px) {
+  header .brand { font-size: 24px; }
+}

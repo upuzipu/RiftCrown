@@ -38,24 +38,38 @@ const toasts = node('div', 'toasts')
 toasts.setAttribute('role', 'status')
 document.body.append(toasts)
 
-function toast({ title, text }) {
+export function toast({ title, text, undo }) {
   const item = node('div', 'toast')
   const copy = node('div')
   copy.append(node('strong', '', title), node('p', '', text))
   const close = node('button', '', '×')
   close.type = 'button'
   close.setAttribute('aria-label', 'Закрыть уведомление')
-  item.append(copy, close)
+  item.append(copy)
+  if (undo) {
+    const action = node('button', 'undo', 'Отменить')
+    action.type = 'button'
+    action.onclick = async () => {
+      action.disabled = true
+      if (await undo()) hide()
+      else action.disabled = false
+    }
+    item.append(action)
+  }
+  item.append(close)
   let timer
   const hide = () => {
     clearTimeout(timer)
     item.classList.add('leaving')
     setTimeout(() => item.remove(), 200)
   }
-  const wait = () => { timer = setTimeout(hide, 8000) }
+  const wait = () => {
+    clearTimeout(timer)
+    if (!item.matches(':hover, :focus-within')) timer = setTimeout(hide, 8000)
+  }
   close.onclick = hide
   item.onpointerenter = item.onfocusin = () => clearTimeout(timer)
-  item.onpointerleave = item.onfocusout = wait
+  item.onpointerleave = item.onfocusout = () => queueMicrotask(wait)
   wait()
   toasts.append(item)
 }

@@ -1,9 +1,23 @@
 import { setupMotion, motionOff, subscribeMotion } from './motion.js'
 import { useState, useSyncExternalStore } from 'react'
 import * as Accordion from '@radix-ui/react-accordion'
-import { ChevronDown, LockKeyhole } from 'lucide-react'
+import { ChevronDown, LockKeyhole, Trash2 } from 'lucide-react'
 import { animate } from 'motion/mini'
 import { motion } from 'motion/react'
+
+export function RiotCards({ ids, editing, select, unlink }) {
+  return ids.map((id, i) => {
+    const [name, tag] = id.split('#')
+    return <div className="riot-card" key={id}>
+      <button type="button" className="riot-select" aria-label={id} aria-pressed={i === editing} onClick={() => select(i)}>
+        <strong>{name}</strong><span>#{tag}</span>
+      </button>
+      <button type="button" className="riot-unlink" aria-label={'Отвязать ' + id} onClick={() => unlink(id)}>
+        <Trash2 aria-hidden="true"/>
+      </button>
+    </div>
+  })
+}
 
 const questions = [
   ['Нужна своя команда?', 'Нет. Капитаны по очереди выберут игроков из общего пула. В каждой команде будет пять человек.'],

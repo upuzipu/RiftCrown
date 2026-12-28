@@ -310,7 +310,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
   assert.match(await row.locator('.details').innerText(), /Ночные лисы[\s\S]*KDA \d+\/30[\s\S]*Обзор \d+\/10/)
   assert.equal(await row.locator('.score strong').innerText(), await row.locator('arc-progress').evaluate(bar => String(bar.value)))
-  assert.equal(await page.locator('.score-chart .recharts-bar-rectangle path').count(), 11)
+  assert.equal(await page.locator('.history .score-chart').count(), 0)
   await page.getByRole('button', { name: 'Как считаем оценку' }).click()
   await page.getByRole('dialog').getByText(/Для поддержки фарм не учитываем/).waitFor()
   await page.keyboard.press('Escape')

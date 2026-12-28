@@ -5,17 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Профиль игрока для турниров по League of Legends. Вход через Discord и настройка Riot ID.">
-  <link rel="icon" href="/src/bracket.svg">
+  <link rel="icon" href="/src/citadel-icon.svg">
   <link rel="stylesheet" href="/src/style.css">
   <link rel="stylesheet" href="/src/hub.css">
-  <title>Личный кабинет · Турниры</title>
+  <title>Личный кабинет · CTL</title>
 </head>
 <body class="hub account">
   <header>
-    <a class="directory" href="%BASE_URL%tournaments/">
-      <img alt="" width="32" height="32" src="/src/bracket.svg">
-      Турниры
-    </a>
+    <a class="brand" href="%BASE_URL%tournaments/rift-crown/" aria-label="CTL — Rift Crown"><span aria-hidden="true"></span></a>
+    <nav aria-label="Разделы турнира">
+      <a href="%BASE_URL%tournaments/rift-crown/#about">О турнире</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#schedule">Расписание</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#prizes">Призы</a>
+      <a href="%BASE_URL%tournaments/rift-crown/#faq">FAQ</a>
+      <a href="%BASE_URL%tournaments/rift-crown/scrims/">Скримы</a>
+      <a href="%BASE_URL%tournaments/">Турниры</a>
+    </nav>
     <div class="tools">
       <a class="text-link organizer" hidden>Драфт чемпионов</a>
       <a class="outline" href="%BASE_URL%account/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
@@ -54,10 +59,7 @@
             <p class="label">Discord</p>
           </div>
           <div class="wardrobe">
-            <div class="row-head">
-              <h3>Аватар и тема</h3>
-              <span id="theme-name" aria-live="polite"></span>
-            </div>
+            <h3>Аватар и тема</h3>
             <div id="avatars" role="group" aria-label="Выберите аватар и тему сайта"></div>
           </div>
           <div class="row-head account-head">
@@ -71,7 +73,6 @@
               <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
               <button type="submit" class="cta"><span id="save-label">Сохранить</span></button>
             </div>
-            <button type="button" id="remove-id" class="inline-action">Отвязать</button>
             <p id="save-note" role="status"></p>
           </form>
           <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
