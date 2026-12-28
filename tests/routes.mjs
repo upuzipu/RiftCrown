@@ -67,6 +67,12 @@ async function checkPagesDemo(browser) {
     assert.equal(await page.locator('#logout:visible, .discord-button:visible, #demo-tools a:visible').count(), 0)
     const field = page.locator('#riot-id')
     assert.equal(await field.inputValue(), 'Вега#RU1')
+    assert(!await field.isVisible())
+    await page.locator('.riot-select').first().waitFor()
+    assert(await page.locator('.riot-select').evaluateAll(cards => cards.every(card => {
+      const [name, tag] = [...card.children].map(node => node.getBoundingClientRect())
+      return name.right <= tag.left + 1 && Math.abs(name.top - tag.top) <= 3
+    })))
     await page.locator('.bars .recharts-surface').waitFor()
     assert.equal(await page.locator('.heatmap button').count(), 28 * 7)
     const month = await page.locator('.scoreline dd').first().textContent()
@@ -82,12 +88,18 @@ async function checkPagesDemo(browser) {
     const before = await matches()
     assert.equal(await sum(), before)
     await page.click('#add-id')
+    assert(await field.evaluate(node => node === document.activeElement))
+    assert.equal(await page.innerText('#riot-profile label'), 'Новый Riot ID')
+    await field.press('Escape')
+    assert(!await field.isVisible())
+    await page.click('#add-id')
     await field.fill('VegaMid#euw')
     await field.press('Enter')
     assert.match(await page.innerText('#save-note'), /уже добавлен/)
     await field.fill('Orion#RUS')
     await field.press('Enter')
     await legend.nth(3).waitFor()
+    assert(!await field.isVisible())
     assert.equal(await matches(), await sum())
     assert(await matches() > before)
     const portraits = await page.locator('#avatars canvas').evaluateAll(nodes => new Set(nodes.map(el => el.toDataURL())).size)
@@ -101,16 +113,39 @@ async function checkPagesDemo(browser) {
     await orion.hover()
     await orion.getByRole('button', {name: 'Отвязать Orion#RUS'}).click()
     await orion.waitFor({state: 'detached'})
-    await page.getByRole('button', {name: 'Отменить', exact: true}).click()
+    const timer = page.locator('.toast:has(.undo) .toast-time')
+    await page.locator('.toast:has(.undo)').hover()
+    const pausedAt = await timer.evaluate(async bar => {
+      const animation = bar.getAnimations()[0]
+      await animation.ready
+      return animation.currentTime
+    })
+    assert.equal(await timer.evaluate(bar => bar.getAnimations()[0].playState), 'paused')
+    await page.mouse.move(0, 0)
+    await page.waitForFunction(time => {
+      const animation = document.querySelector('.toast-time')?.getAnimations()[0]
+      return animation?.playState === 'running' && animation.currentTime > time
+    }, pausedAt)
+    const undo = page.getByRole('button', {name: 'Отменить', exact: true})
+    await undo.focus()
+    assert.equal(await timer.evaluate(bar => bar.getAnimations()[0].playState), 'paused')
+    await field.focus()
+    assert.equal(await timer.evaluate(bar => bar.getAnimations()[0].playState), 'running')
+    await undo.click()
+    await timer.waitFor({state: 'detached'})
     await orion.waitFor()
     assert.equal(await field.inputValue(), 'Черновик#RU1')
     assert.equal(await page.locator('.riot-select').last().getAttribute('aria-label'), 'Orion#RUS')
     await orion.locator('.riot-select').focus()
     await orion.locator('.riot-unlink').press('Enter')
     await legend.nth(3).waitFor({state:'detached'})
+    await page.mouse.move(0, 0)
+    await timer.evaluate(bar => { bar.getAnimations()[0].currentTime = 7900 })
+    await timer.waitFor({state: 'detached', timeout: 2000})
     assert.equal(await matches(), before)
     await page.reload()
     await page.locator('#avatars [aria-pressed="true"][value="aqua"]').waitFor()
+    await page.locator('.riot-select').first().click()
     await field.fill('Demo #RU1')
     await field.press('Enter')
     assert.equal(await field.getAttribute('aria-invalid'), 'true')
@@ -122,6 +157,8 @@ async function checkPagesDemo(browser) {
     await sibling.goto(page.url())
     await sibling.click('#reset-demo')
     await page.waitForFunction(() => document.querySelector('#riot-id').value === 'Вега#RU1')
+    await page.locator('.riot-select').first().click()
+    await sibling.locator('.riot-select').first().click()
     await field.fill('Черновик#RU1')
     await sibling.fill('#riot-id', 'Другой#EUW')
     await sibling.press('#riot-id', 'Enter')
@@ -140,8 +177,9 @@ async function checkPagesDemo(browser) {
     })
     await page.reload()
     assert.equal(await field.inputValue(), 'Вега#RU1')
+    await page.locator('.riot-select').first().click()
     await field.fill('Другой#RU1')
-    await page.click('#riot-profile button')
+    await page.click('#riot-profile [type=submit]')
     assert.match(await page.innerText('#save-note'), /заблокировал/)
     assert.equal(await field.inputValue(), 'Другой#RU1')
     assert.deepEqual(apiCalls, [])
@@ -224,11 +262,29 @@ try {
       assert.equal(await page.evaluate(() => window.homeVisibleFrames), 0)
       let releaseProfile
       const profileResponse = new Promise((resolve) => { releaseProfile = resolve })
+      const account = 'Вега#RU1'
+      let owner = '101'
       await page.route('**/api/me', async (route) => {
         await profileResponse
         await route.fulfill({ json: {
-          configured: true, user: { id: '101', name: 'Captain', username: 'captain' }, riotId: null,
+          configured: true, canSync: true, user: { id: owner, name: 'Captain ' + owner, username: 'captain' },
+          riotIds: owner === '101' ? [account] : [], version: 1,
         } })
+      })
+      await page.route('**/api/stats', route => {
+        assert.deepEqual(route.request().postDataJSON(), {owner: '101', version: 1})
+        const sides = ['Ваша команда', 'Соперники'].map((name, i) => ({
+          team: {name}, win: !i,
+          players: ['Gnar', 'Vi', 'Ahri', 'Jinx', 'Lulu'].map((id, role) => ({
+            champion: {id, name: id}, self: !i && !role, role, level: 14, items: Array(7).fill(0),
+            kills: 4, deaths: 4, assists: 6, damage: 12000, gold: 9000, vision: 16, cs: 150,
+          })),
+        }))
+        const start = Date.UTC(2026, 8, 1)
+        return route.fulfill({json: {
+          start, series: [[{date: start, games: 1, wins: 1}]], missing: [], more: false,
+          solo: [{id: 'RU_1', started: start, seconds: 1450, account, sides}],
+        }})
       })
       await page.goto(base + 'account', { waitUntil: 'domcontentloaded' })
       try {
@@ -238,6 +294,22 @@ try {
         releaseProfile()
       }
       await page.locator('#member').waitFor({ state: 'visible' })
+      assert.equal(await page.locator('.history').count(), 0)
+      await page.click('#sync-stats')
+      await page.getByRole('button', {name: /Турнирные 0/}).click()
+      await page.getByText('Турнирных игр пока нет.', {exact: false}).waitFor()
+      await page.getByRole('button', {name: /Одиночные 1/}).click()
+      await page.locator('.match-row').click()
+      assert.equal(await page.locator('.game-team tbody tr').count(), 10)
+      assert.equal(await page.locator('tr[data-self=true] strong').innerText(), account)
+      await page.click('#add-id')
+      await page.fill('#riot-id', 'Черновик#RU1')
+      owner = '102'
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await page.getByText('Captain 102').waitFor()
+      assert.equal(await page.locator('.history, .riot-card').count(), 0)
+      assert.equal(await page.inputValue('#riot-id'), '')
+      assert(!await page.isVisible('#riot-profile'))
       assert.deepEqual(errors, [])
       console.log(mode + ': initial HTML, delayed-JS frames, direct URLs, reload, links, history and schedule passed')
     } finally {

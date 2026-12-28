@@ -15,7 +15,7 @@ const member = el('#member')
 const form = el('#riot-profile')
 const field = el('#riot-id')
 const feedback = el('#save-note')
-const save = form.querySelector('button')
+const save = form.querySelector('[type=submit]')
 const logout = el('#logout')
 const login = el('.discord-button')
 
@@ -107,7 +107,18 @@ function edit(index, keepInput = false) {
     saving()
   }
   form.querySelector('label').textContent = savedId ? 'Riot ID' : 'Новый Riot ID'
-  cards.render(createElement(RiotCards, { ids: state.riotIds, editing, select, unlink }))
+  drawCards()
+}
+
+function drawCards() {
+  add.setAttribute('aria-expanded', String(!form.hidden && !savedId))
+  cards.render(createElement(RiotCards, { ids: state.riotIds, editing: form.hidden ? -1 : editing, select, unlink }))
+}
+
+function closeEditor() {
+  form.hidden = true
+  drawCards()
+  add.focus({preventScroll: true})
 }
 
 function update(next, index = 0, preserve = false) {
@@ -129,8 +140,9 @@ function update(next, index = 0, preserve = false) {
 
 function select(index) {
   if (pending) return
-  if (editing === index) return field.focus()
-  if (field.value !== savedId && !confirm('Отменить несохранённые изменения Riot ID?')) return
+  if (!form.hidden && editing === index) return field.focus()
+  if (editing !== index && field.value !== savedId && !confirm('Отменить несохранённые изменения Riot ID?')) return
+  form.hidden = false
   edit(index)
   field.focus()
 }
@@ -143,6 +155,7 @@ function syncProfile(next) {
   const slot = ids.indexOf(savedId)
   // Never apply a draft to a different tag if the edited one was removed.
   const index = slot >= 0 ? slot : dirty || !savedId ? ids.length : 0
+  if (savedId && slot < 0 && !dirty) form.hidden = true
   update(next, index, dirty)
   if (changed) feedback.textContent = dirty
     ? 'Riot ID изменён в другой вкладке. Ваш ввод сохранён в поле.'
@@ -188,7 +201,9 @@ async function unlink(id) {
   if (index < 0) return
   const ids = state.riotIds.filter(tag => tag !== id)
   const selected = id === savedId ? Math.max(0, Math.min(index, ids.length - 1)) : ids.indexOf(savedId)
+  const close = id === savedId && field.value === savedId && !form.hidden
   if (!await changeCards(ids, selected < 0 ? ids.length : selected)) return
+  if (close) closeEditor()
   toast({title: 'Аккаунт отвязан', text: id, undo: async () => {
     if (!state || pending) return false
     const next = [...state.riotIds]
@@ -198,7 +213,9 @@ async function unlink(id) {
       feedback.textContent = 'Этот Riot ID уже добавлен.'
       return true
     }
-    return changeCards(next, slot)
+    const restored = await changeCards(next, form.hidden ? slot : editing + Number(slot <= editing))
+    if (restored) add.focus({preventScroll: true})
+    return restored
   }})
 }
 
@@ -206,7 +223,7 @@ function showProfile(user, data) {
   el('#display-name').textContent = user.name
   el('#username').textContent = '@' + user.username
   logout.hidden = demo
-  member.hidden = form.hidden = false
+  member.hidden = false
   for (const [id, theme] of Object.entries(themes)) {
     const button = document.createElement('button')
     button.value = id
@@ -226,12 +243,20 @@ function showProfile(user, data) {
   add.prepend(plus)
   createRoot(plus).render(createElement(Plus))
   add.onclick = () => select(state.riotIds.length)
+  el('#cancel-id').onclick = () => {
+    if (pending) return
+    edit(0)
+    closeEditor()
+  }
+  form.onkeydown = event => {
+    if (event.key === 'Escape') el('#cancel-id').click()
+  }
   field.oninput = () => {
     saving()
     field.removeAttribute('aria-invalid')
     feedback.textContent = ''
   }
-  form.onsubmit = (event) => {
+  form.onsubmit = async (event) => {
     event.preventDefault()
     const riotIds = [...state.riotIds]
     riotIds[editing] = field.value.trim().normalize()
@@ -242,7 +267,7 @@ function showProfile(user, data) {
       field.focus()
       return
     }
-    commit({...state, riotIds}, editing, demo ? 'Riot ID сохранён в этом браузере.' : 'Riot ID сохранён.')
+    if (await commit({...state, riotIds}, editing, demo ? 'Riot ID сохранён в этом браузере.' : 'Riot ID сохранён.')) closeEditor()
   }
 }
 
