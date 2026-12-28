@@ -17,7 +17,28 @@ page.on('console', (message) => {
 page.setDefaultTimeout(7500)
 const click = (selector) => page.locator(selector).first().click()
 const settled = () => page.waitForFunction(() => !document.documentElement.classList.contains('lenis-scrolling'))
-const note = page.locator('.briefing > div:not([hidden])')
+const note = id => page.locator(`.briefing > div[data-section="${id}"]:not([hidden])`)
+async function checkNotes(id) {
+  const tips = await note(id).locator('p').evaluateAll(labels => labels.map((label, index) => {
+    const svg = label.querySelector('svg')
+    const { width, height } = svg.viewBox.baseVal
+    const tip = new DOMPoint(width, height).matrixTransform(svg.getScreenCTM())
+    const target = document.querySelector(label.dataset.anchor).getBoundingClientRect()
+    const offset = Math.abs(tip.y - (target.top + target.bottom) / 2)
+    const inside = index ? -4 : 4
+    const hitsPage = dx => !!document.elementFromPoint(tip.x + dx, tip.y)?.closest('section')
+    return {
+      y: tip.y, width: label.getBoundingClientRect().width, anchor: label.dataset.anchor,
+      visible: Number(getComputedStyle(label).opacity) > 0,
+      onEdge: hitsPage(inside) && !hitsPage(-inside),
+      // A trapezoid's projected centre is a little above its bounding box centre.
+      aligned: offset < 2 + target.height * .06,
+    }
+  }))
+  assert.equal(tips.length, 2)
+  assert(tips.every(tip => tip.visible && tip.onEdge && tip.aligned), JSON.stringify(tips))
+  return tips
+}
 const flat = () => page.waitForFunction(() =>
   scrollY === 0 && getComputedStyle(document.querySelector('main')).transform === 'none' &&
   getComputedStyle(document.querySelector('.briefing')).opacity === '0',
@@ -36,7 +57,7 @@ const jump = async (id) => {
   await settled()
   if (id === 'home') await flat()
   if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
-    assert.equal(await note.getAttribute('data-section'), id)
+    if (id !== 'home') await checkNotes(id)
   }
   console.log('Navigation', id)
 }
@@ -91,8 +112,9 @@ try {
   assert(Math.abs(motion.at(-1).y - 144) < 2)
   assert(motion.slice(-8).every((frame) => frame.y === motion.at(-1).y && frame.top === motion.at(-1).top))
   assert.equal(await page.locator('.briefing').evaluate((el) => getComputedStyle(el).opacity), '1')
-  assert.match(await note.innerText(), /13–14 марта 2027/)
-  assert.match(await note.innerText(), /500 000 ₽/)
+  await checkNotes('home')
+  assert.match(await note('home').innerText(), /13–14 марта 2027/)
+  assert.match(await note('home').innerText(), /500 000 ₽/)
   await page.mouse.wheel(0, -143)
   await page.waitForFunction(() => scrollY === 1)
   await settled()
@@ -124,7 +146,7 @@ try {
   await jump('home')
 
   await jump('about')
-  assert.match(await note.innerText(), /Отборочные[\s\S]*Плей-офф[\s\S]*Гранд-финал/)
+  assert.match(await note('about').innerText(), /Отборочные[\s\S]*Плей-офф[\s\S]*Гранд-финал/)
   assert(await page.getByRole('heading', { name: 'Отборочные' }).isVisible())
   await page.mouse.wheel(0, 250)
   await page.waitForFunction(() => {
@@ -134,11 +156,12 @@ try {
   })
   await settled()
   await jump('schedule')
-  assert.match(await note.innerText(), /13 марта/)
+  assert.match(await note('schedule').innerText(), /13 марта/)
   await click('.days button:last-of-type')
-  assert.match(await note.innerText(), /14 марта/)
-  assert.match(await note.innerText(), /19:00/)
+  assert.match(await note('schedule').innerText(), /14 марта/)
+  assert.match(await note('schedule').innerText(), /19:00/)
   assert.match(await page.locator('#events').innerText(), /Гранд-финал/)
+  await checkNotes('schedule')
   const [file] = await Promise.all([page.waitForEvent('download'), click('#calendar-link')])
   const text = await readFile(await file.path(), 'utf8')
   assert.equal(text.match(/BEGIN:VEVENT/g)?.length, 8)
@@ -172,6 +195,7 @@ try {
   assert(await page.locator('details[open] p').isVisible())
   await click('details:nth-of-type(2) summary')
   assert.equal(await page.locator('details[open]').count(), 1)
+  await checkNotes('faq')
   await jump('join')
   assert.equal(await page.locator('[data-register], #entry, footer').count(), 0)
   assert.equal(await page.locator('#join .cta').getAttribute('href'), '/account/')
@@ -226,16 +250,32 @@ try {
   await page.waitForFunction(
     () => Math.abs(document.getElementById('schedule').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 2,
   )
-  // Probe both sides of each arrowhead against the projected page itself.
-  const edges = await page.locator('.leaders path').evaluateAll(paths => paths.map((path, i) => {
-    const [, x, y] = path.getAttribute('d').match(/L([\d.]+),([\d.]+)/).map(Number)
-    const tip = new DOMPoint(x, y).matrixTransform(path.getScreenCTM())
-    const inside = i ? -4 : 4
-    const hitsPage = dx => !!document.elementFromPoint(tip.x + dx, tip.y)?.closest('section')
-    return hitsPage(inside) && !hitsPage(-inside)
+  const far = await checkNotes('schedule')
+  await page.mouse.wheel(0, -300)
+  await page.waitForFunction(() => document.getElementById('schedule').getBoundingClientRect().top > 120)
+  await settled()
+  const near = await checkNotes('schedule')
+  await page.mouse.wheel(0, 300)
+  await page.waitForFunction(() => document.getElementById('schedule').getBoundingClientRect().top < 90)
+  await settled()
+  const back = await checkNotes('schedule')
+  for (const [i, tip] of near.entries()) {
+    assert(tip.y > far[i].y && tip.width > far[i].width)
+    assert.equal(back[i].anchor, tip.anchor)
+    assert(Math.abs(back[i].y - far[i].y) < 1)
+  }
+  // The face of a heading tapers towards the top, while small controls stay straight.
+  const taper = await page.evaluate(() => ['#schedule h2', '.days button'].map(selector => {
+    const probe = document.createElement('span')
+    probe.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:0'
+    document.querySelector(selector).append(probe)
+    const top = probe.getBoundingClientRect().width
+    probe.style.top = '100%'
+    const bottom = probe.getBoundingClientRect().width
+    probe.remove()
+    return top / bottom
   }))
-  assert.deepEqual(edges, [true, true])
-  assert(await page.locator('#schedule h2').evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m24 > 0))
+  assert(taper[0] < .9 && Math.abs(1 - taper[1]) < .01, JSON.stringify(taper))
   const orbits = () => page.locator('.orbits svg').evaluateAll(nodes => nodes.map(el => getComputedStyle(el).transform))
   const start = await orbits()
   assert.equal(start.length, 4)
@@ -261,7 +301,7 @@ try {
   await page.mouse.wheel(0, 260)
   await page.waitForTimeout(140)
   assert.equal(await page.locator('main').evaluate((el) => getComputedStyle(el).transform), 'none')
-  assert.equal(await note.count(), 0)
+  assert.equal(await page.locator('.briefing > div:not([hidden])').count(), 0)
   await jump('about')
   await jump('faq')
   assert.equal(await page.locator('#faq h2').evaluate((el) => getComputedStyle(el).opacity), '1')

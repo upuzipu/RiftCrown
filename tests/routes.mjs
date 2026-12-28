@@ -168,6 +168,7 @@ try {
       await check(() => page.goBack(), 'Личный кабинет')
       await check(() => page.goForward(), 'Rift Crown')
       await page.locator('main a[href="/tournaments/rift-crown/#schedule"]').click()
+      await page.locator('#schedule').waitFor()
       await page.waitForFunction(
         () => Math.abs(document.getElementById('schedule').getBoundingClientRect().top - document.querySelector('header').offsetHeight) < 2,
       )

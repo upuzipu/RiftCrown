@@ -47,31 +47,35 @@
     <svg viewBox="-50 -50 100 100"><use href="#orbit"/></svg>
     <svg viewBox="-50 -50 100 100"><use href="#orbit"/></svg>
   </div>
-  <svg class="leaders" aria-hidden="true"><path/><path/></svg>
+  <template id="leader">
+    <svg viewBox="0 0 300 30" aria-hidden="true">
+      <path d="M0 1H271L300 30M300 20V30H290"/>
+    </svg>
+  </template>
   <aside class="briefing" aria-hidden="true">
     <div data-section="home" hidden>
-      <p>Драфт · 5 на 5<strong>13–14 марта 2027</strong></p>
-      <p>Призовой фонд<strong>500 000 ₽</strong></p>
+      <p data-anchor=".facts">Драфт · 5 на 5<strong>13–14 марта 2027</strong></p>
+      <p data-anchor=".facts">Призовой фонд<strong>500 000 ₽</strong></p>
     </div>
     <div data-section="about" hidden>
-      <p>Этапы<strong>Отборочные</strong><strong>Плей-офф</strong><strong>Гранд-финал</strong></p>
-      <p>Формат серии<strong>BO1</strong><strong>BO3</strong><strong>BO5</strong></p>
+      <p data-anchor=".rounds">Этапы<strong>Отборочные</strong><strong>Плей-офф</strong><strong>Гранд-финал</strong></p>
+      <p data-anchor=".rounds">Формат серии<strong>BO1</strong><strong>BO3</strong><strong>BO5</strong></p>
     </div>
     <div data-section="schedule" hidden>
-      <p>День турнира<strong id="brief-date"></strong></p>
-      <p>Начало матчей · МСК<strong id="brief-times"></strong></p>
+      <p data-anchor=".days">День турнира<strong id="brief-date"></strong></p>
+      <p data-anchor="#events > div:nth-child(2)">Начало матчей · МСК<strong id="brief-times"></strong></p>
     </div>
     <div data-section="prizes" hidden>
-      <p>Призовой фонд<strong>500 000 ₽</strong></p>
-      <p>Победителю<strong>300 000 ₽</strong></p>
+      <p data-anchor=".pot">Призовой фонд<strong>500 000 ₽</strong></p>
+      <p data-anchor=".payouts > div:first-child">Победителю<strong>300 000 ₽</strong></p>
     </div>
     <div data-section="faq" hidden>
-      <p>Участие<strong>Бесплатно</strong></p>
-      <p>Подтверждение · МСК<strong>11:00–11:45</strong></p>
+      <p data-anchor="#faq .rules-link">Участие<strong>Бесплатно</strong></p>
+      <p data-anchor="#faq details:nth-child(4) summary">Подтверждение · МСК<strong>11:00–11:45</strong></p>
     </div>
     <div data-section="join" hidden>
-      <p>Профиль<strong>Discord</strong></p>
-      <p>Игра<strong>Riot ID</strong></p>
+      <p data-anchor="#join .cta">Профиль<strong>Discord</strong></p>
+      <p data-anchor="#join .lead">Игра<strong>Riot ID</strong></p>
     </div>
   </aside>
   <div class="paper">

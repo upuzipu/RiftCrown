@@ -45,48 +45,71 @@ function flight(initial) {
   const header = document.querySelector('header')
   const links = [...header.querySelectorAll('nav a')]
   const briefing = document.querySelector('.briefing')
-  const notes = [...briefing.children]
   window.addEventListener('themechange', () => grid(space, innerWidth, innerHeight), {signal})
   const rounds = [...page.querySelectorAll('.rounds li')]
   page.toggleAttribute('data-flat', reduced)
-  let top, height, sections, roundStart, view, tilted, type
+  for (const note of briefing.children) note.hidden = reduced
+  let top, height, width, sections, roundStart, view, tilted, type
   const farWidth = 0.32, nearWidth = 0.84
-  // Use the same silhouette for the side grid and the two annotation heads.
-  const edgeAt = u => .5 * (1 - farWidth - (nearWidth - farWidth) * u)
-  const leaders = document.querySelector('.leaders')
-  function connect() {
-    if (reduced) return
-    const label = briefing.querySelector('div:not([hidden]) p')
-    if (!label) return
-    const w = innerWidth
-    const y = briefing.offsetTop + label.offsetHeight
-    const drop = Math.min(58, w * .023)
-    const end = w * edgeAt((y + drop - top) / height)
-    const elbow = end - drop
-    const arrow = Math.min(10, w * .005)
-    const path = `M${label.offsetLeft},${y} H${elbow} L${end},${y + drop}
-      m0,${-arrow} v${arrow} h${-arrow}`
-    leaders.firstElementChild.setAttribute('d', path)
-    leaders.lastElementChild.setAttribute('d', path)
-    leaders.lastElementChild.setAttribute('transform', `translate(${w},0) scale(-1,1)`)
+  // Cache layout coordinates before applying the camera. Each note travels with
+  // its own target, even while the next section is entering the frame.
+  const callouts = [...briefing.querySelectorAll('p')].map(label => ({
+    label,
+    right: label.matches(':last-child'),
+  }))
+  function centerOf(node) {
+    let x = (node.offsetWidth - page.offsetWidth) / 2
+    let y = node.offsetHeight / 2
+    for (let parent = node; parent && parent !== page; parent = parent.offsetParent) {
+      x += parent.offsetLeft
+      y += parent.offsetTop
+    }
+    return { x, y }
   }
-  // Face each label towards the camera. The last column cancels perspective
-  // across the label, so both ends of a long heading have the same baseline
-  // and vertical stems. The surrounding surface retains its full perspective.
+
+  function measureCallouts() {
+    for (const note of callouts) {
+      const { label } = note
+      note.y = centerOf(page.querySelector(label.dataset.anchor)).y
+      note.width = label.offsetWidth
+      note.height = label.offsetHeight
+    }
+  }
+
+  function trackCallouts(scroll) {
+    const { far, slope, rise } = camera
+    for (const { label, y, right, width: span, height: h } of callouts) {
+      const offset = y - scroll - top
+      const depth = 1 - slope * offset
+      if (offset <= 0 || depth <= 0) {
+        label.style.opacity = 0
+        continue
+      }
+      const dy = rise * offset / depth
+      const edge = width * .5 * (1 - far / depth)
+      const scale = .61 + .83 * dy / height
+      const free = edge - span * scale
+      if (free <= 0 || dy > height) {
+        label.style.opacity = 0
+        continue
+      }
+      const x = right ? width - edge : free
+      label.style.transform = `translate3d(${x}px,${top + dy}px,0) scale(${scale})`
+      label.style.opacity = Math.min(1, free / (width * .038), dy / (h * scale))
+    }
+  }
+
   function measureType() {
     const selector = `#home .wrap > *, .wrap h2, .wrap .lead, .rounds b, .rounds h3, .rounds p,
       #calendar-link, .days > *, #events > div, .pot, .payouts > div,
       summary, details p, .prize-copy .cta, .join-copy .cta, .questions .rules-link`
-    const center = page.offsetWidth / 2
-    const labels = [...page.querySelectorAll(selector)].map(node => {
-      let x = node.offsetWidth / 2 - center
-      let y = node.offsetHeight / 2
-      for (let parent = node; parent && parent !== page; parent = parent.offsetParent) {
-        x += parent.offsetLeft
-        y += parent.offsetTop
-      }
-      return {node, x, y, limit: node.tagName === 'H1' ? 1.10 : 1.34}
-    })
+    const labels = [...page.querySelectorAll(selector)].map(node => ({
+      node, ...centerOf(node),
+      display: node.matches('h1, h2:not(.prize-copy h2), .pot'),
+      tall: node.matches('#join h2, #faq h2, .pot'),
+      size: node.offsetHeight,
+      hero: node.tagName === 'H1',
+    }))
     // Promote the moving rows only. Otherwise each matrix change repaints
     // a large part of the 3D sheet, including every layer of text shadow.
     for (const {node} of labels) node.style.willChange = 'transform'
@@ -94,9 +117,8 @@ function flight(initial) {
   }
 
   function liftText(scroll) {
-    const t = camera.progress
-    const slope = (1 - farWidth / nearWidth) / view
-    for (const {node, x, y, limit} of type) {
+    const { progress: t, slope, far, rise } = camera
+    for (const {node, x, y, display, hero, tall, size} of type) {
       const offset = y - scroll - top
       if (offset < -view * .3 || offset > view * 1.3) continue
       if (!t) {
@@ -104,38 +126,53 @@ function flight(initial) {
         continue
       }
       const depth = 1 - slope * offset
-      const stretch = Math.min(limit, 1.04 * nearWidth * view / height * depth)
-      const k = slope * stretch / depth * t
-      node.style.transform = `matrix3d(1,0,0,0,${-x*k},${1+(stretch-1)*t},0,${k},0,0,1,0,0,0,0,1)`
+      const compensation = far * depth / rise
+      // Cancel the floor's skew about the centre of each line. Large headings
+      // stand on their own base with a narrower top, like a sign on the page.
+      const ratio = display ? 1.55 : 1.04
+      const limit = hero ? 1.08 : tall ? 1.61 : display ? 2.24 : 1.34
+      const stretch = 1 + (Math.min(limit, ratio * compensation) - 1) * t
+      const width = display ? 1 - t * .105 : 1
+      const skew = slope * stretch / depth
+      const taper = display ? .18 * t / size : 0
+      node.style.transform = `matrix3d(${width},0,0,0,${-x*skew},${stretch},0,${skew-taper},0,0,1,0,0,0,0,1)`
     }
   }
   const camera = { progress: 0 }
   function project() {
     const t = camera.progress
-    liftText(scrollY)
-    briefing.style.opacity = leaders.style.opacity = gsap.utils.clamp(0, 1, (t - .97) / .03)
+    briefing.style.opacity = gsap.utils.clamp(0, 1, (t - .88) / .12)
     ornaments.hidden = false
     ornaments.toggleAttribute('data-playing', t > 0)
     if (!t) {
       page.style.transform = 'none'
+      liftText(scrollY)
       return
     }
-    // Both edges recede. Interpolate the projected widths so the foreground never zooms in.
     const far = 1 - t + farWidth * t
     const near = 1 - t + nearWidth * t
     const angle = 68 * t
     const rad = angle * Math.PI / 180
     const depth = near / far
     const focal = height * Math.tan(rad) / (depth - 1)
-    const vertical = (1 - (1 - height / view) * t) / (depth * Math.cos(rad))
+    // The projected position of a point d pixels down the page is
+    // rise * d / (1 - slope * d). Use this same camera for both margins.
+    camera.far = far
+    camera.rise = (1 - (1 - height / view) * t) / depth
+    camera.slope = camera.rise * Math.tan(rad) / focal
+    const vertical = camera.rise / Math.cos(rad)
     page.style.transform = `perspective(${focal}px) rotateX(${angle}deg) scale(${far}, ${vertical})`
+    liftText(scrollY)
+    trackCallouts(scrollY)
   }
   function measure() {
+    width = innerWidth
     top = header.offsetHeight
     height = Math.max(300, innerHeight - top)
     view = height - parseFloat(getComputedStyle(page).marginBottom)
     sections = [...page.querySelectorAll('section')].map((section) => [section.id, section.offsetTop])
     if (!reduced) {
+      measureCallouts()
       type = measureType()
       grid(space, innerWidth, innerHeight)
       if (tilted === undefined) {
@@ -146,7 +183,6 @@ function flight(initial) {
       roundStart = document.querySelector('.rounds').offsetTop + document.getElementById('about').offsetTop
     }
     update(scrollY)
-    connect()
   }
   let current
   function update(y) {
@@ -163,7 +199,10 @@ function flight(initial) {
           onUpdate: project,
         })
       }
-      if (!gsap.isTweening(camera)) liftText(y)
+      if (!gsap.isTweening(camera) && camera.progress) {
+        liftText(y)
+        trackCallouts(y)
+      }
       const progress = (y + top + view * 0.28 - roundStart) / (view * 0.32)
       rounds.forEach((round, index) => {
         const t = gsap.utils.clamp(0, 1, (progress - index * 0.16) / 0.68)
@@ -173,8 +212,6 @@ function flight(initial) {
     const id = sections.findLast(([, start]) => start <= y + top + view * 0.38)?.[0]
     if (id === current) return
     current = id
-    for (const note of notes) note.hidden = reduced || note.dataset.section !== id
-    connect()
     for (const a of links) {
       if (a.hash === '#' + id) a.setAttribute('aria-current', 'location')
       else a.removeAttribute('aria-current')
@@ -246,12 +283,14 @@ function flight(initial) {
     page.style.transform = 'none'
     page.style.transformOrigin = ''
     ornaments.hidden = true
-    briefing.style.opacity = leaders.style.opacity = 0
+    briefing.style.opacity = 0
   }
 }
 
 export function start() {
   setupMotion()
+  const leader = document.querySelector('#leader').content
+  for (const label of document.querySelectorAll('.briefing p')) label.append(leader.cloneNode(true))
   const draw = animateArt()
   let lastDraw = 0
   function paint(time) {
