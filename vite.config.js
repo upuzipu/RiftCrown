@@ -64,5 +64,10 @@ export default defineConfig(({ mode }) => {
       },
     }],
     server: { port: 5174, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local/**'] } },
+    build: {
+      rollupOptions: {
+        input: ['index.html', 'overlay/index.html', 'overlay/control.html'],
+      },
+    },
   }
 })

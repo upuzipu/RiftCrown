@@ -96,6 +96,20 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
           canSync: !!session && !!riotKey,
         })
       }
+      if (req.method === 'GET' && url.pathname.startsWith('/api/public/matches/')) {
+        const match = decodeURIComponent(url.pathname.slice('/api/public/matches/'.length))
+        if (!match || match.length > 64) return send(400, { error: 'match' })
+        return send(200, {
+          match,
+          phase: 'live',
+          stage: 'Демонстрация',
+          blue: 'Rift Crown',
+          red: 'North Star',
+          blueScore: 1,
+          redScore: 0,
+          map: 1,
+        })
+      }
       if (path === 'GET /api/discord/login') {
         if (!configured) return redirect('/account?login=setup')
         const state = nonce(),
