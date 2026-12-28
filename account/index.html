@@ -15,25 +15,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Профиль игрока для турниров по League of Legends. Вход через Discord и настройка Riot ID.">
-  <link rel="icon" href="/RiftCrown/assets/bracket-v8g9Y0-Q.svg">
-  <title>Личный кабинет · Турниры</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-Dyoqab0E.js"></script>
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-CVKUO_R2.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-CNS4FAV1.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-BxwnmGn5.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/plus-q8n6cDwY.js">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
+  <title>Личный кабинет · CTL</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-DzUuk99o.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-BCMDdg1b.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-CHXzQUv_.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-Bk6tfjj6.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/plus-BXNdESti.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/theme-D3GJbmSr.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-BC1WtmNF.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/hub-D6M85wtL.js">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-BmxBQGrZ.css">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/createLucideIcon-B3HQs3Zd.css">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-1NGanTnK.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/hub-x9JGbxNj.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-yvqi9wMo.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/createLucideIcon-iLsAQimR.css">
 </head>
 <body class="hub account">
   <header>
-    <a class="directory" href="/RiftCrown/tournaments/">
-      <img alt="" width="32" height="32" src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3e%3ctitle%3eТурниры%3c/title%3e%3cpath%20fill='%23ff5728'%20d='M1%203h11v6h10v6h9v3h-9v5H12v6H1v-3h8v-8H1v-3h8V6H1zm11%209v8h7v-8z'%20fill-rule='evenodd'/%3e%3c/svg%3e">
-      Турниры
-    </a>
+    <a class="brand" href="/RiftCrown/tournaments/rift-crown/" aria-label="CTL — Rift Crown"><span aria-hidden="true"></span></a>
+    <nav aria-label="Разделы турнира">
+      <a href="/RiftCrown/tournaments/rift-crown/#about">О турнире</a>
+      <a href="/RiftCrown/tournaments/rift-crown/#schedule">Расписание</a>
+      <a href="/RiftCrown/tournaments/rift-crown/#prizes">Призы</a>
+      <a href="/RiftCrown/tournaments/rift-crown/#faq">FAQ</a>
+      <a href="/RiftCrown/tournaments/rift-crown/scrims/">Скримы</a>
+      <a href="/RiftCrown/tournaments/">Турниры</a>
+    </nav>
     <div class="tools">
       <a class="text-link organizer" hidden>Драфт чемпионов</a>
       <a class="outline" href="/RiftCrown/account/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
@@ -72,10 +77,7 @@
             <p class="label">Discord</p>
           </div>
           <div class="wardrobe">
-            <div class="row-head">
-              <h3>Аватар и тема</h3>
-              <span id="theme-name" aria-live="polite"></span>
-            </div>
+            <h3>Аватар и тема</h3>
             <div id="avatars" role="group" aria-label="Выберите аватар и тему сайта"></div>
           </div>
           <div class="row-head account-head">
@@ -89,7 +91,6 @@
               <input id="riot-id" name="riotId" placeholder="Имя#RU1" autocomplete="off" spellcheck="false" maxlength="22" aria-describedby="id-hint save-note" required>
               <button type="submit" class="cta"><span id="save-label">Сохранить</span></button>
             </div>
-            <button type="button" id="remove-id" class="inline-action">Отвязать</button>
             <p id="save-note" role="status"></p>
           </form>
           <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
@@ -104,6 +105,6 @@
       </aside>
     </div>
     <div id="history"></div>
-  </main>
+  </main>
 </body>
 </html>
