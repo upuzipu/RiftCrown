@@ -41,6 +41,7 @@ function flight(initial) {
   const {signal} = controller
   const ornaments = document.querySelector('.orbits')
   const page = document.querySelector('main')
+  const title = page.querySelector('#home h1')
   const space = document.querySelector('#space')
   const header = document.querySelector('header')
   const links = [...header.querySelectorAll('nav a')]
@@ -49,7 +50,7 @@ function flight(initial) {
   const rounds = [...page.querySelectorAll('.rounds li')]
   page.toggleAttribute('data-flat', reduced)
   for (const note of briefing.children) note.hidden = reduced
-  let top, height, width, sections, roundStart, view, tilted, type
+  let top, height, width, sections, roundStart, view, tilted, type, art
   const finishPrep = () => document.body.removeAttribute('data-preparing-flight')
   const farWidth = 0.32, nearWidth = 0.84
   // Cache layout coordinates before applying the camera. Each note travels with
@@ -139,15 +140,35 @@ function flight(initial) {
       node.style.transform = `matrix3d(${width},0,0,0,${-x*skew},${stretch},0,${skew-taper},0,0,1,0,0,0,0,1)`
     }
   }
-  const camera = { progress: 0 }
+  // Face the camera while keeping each illustration's centre on its section.
+  // Cancel the floor's perspective across the canvas, then use one scale for
+  // both axes. Leave room at the top corners for the narrowing page edges.
+  function projectArt(scroll) {
+    const { far, slope, rise, progress } = camera
+    const ratio = progress ? far / rise : 1
+    for (const { node, x, y, aspect } of art) {
+      const depth = 1 - slope * (y - scroll - top)
+      if (!progress || depth <= 0) {
+        node.style.removeProperty('transform')
+        continue
+      }
+      const scale = 1 / (1 + slope * ratio * aspect * width / 2)
+      const stretch = scale * ratio * depth
+      const skew = scale * ratio * slope
+      node.style.transform = `matrix3d(${scale},0,0,0,${-x * skew},${stretch},0,${skew},0,0,1,0,0,0,0,1)`
+    }
+  }
+  const camera = { progress: 0, slope: 0 }
   function project() {
     const t = camera.progress
+    title.style.setProperty('--title-depth', t)
     briefing.style.opacity = t ? gsap.utils.clamp(0, 1, (t - .88) / .12) : ''
     ornaments.hidden = false
     ornaments.toggleAttribute('data-playing', t > 0)
     if (!t) {
       page.style.transform = ''
       liftText(scrollY)
+      projectArt(scrollY)
       return
     }
     const far = 1 - t + farWidth * t
@@ -164,6 +185,7 @@ function flight(initial) {
     const vertical = camera.rise / Math.cos(rad)
     page.style.transform = `perspective(${focal}px) rotateX(${angle}deg) scale(${far}, ${vertical})`
     liftText(scrollY)
+    projectArt(scrollY)
     trackCallouts(scrollY)
   }
   function measure() {
@@ -175,6 +197,11 @@ function flight(initial) {
     if (!reduced) {
       measureCallouts()
       type = measureType()
+      art = [...page.querySelectorAll('.art')].map(node => ({
+        node, ...centerOf(node),
+        // The scene fits an 825 × 735 box inside the full section canvas (flight.js).
+        aspect: Math.min(node.offsetHeight / node.offsetWidth, 735 / 825),
+      }))
       grid(space, innerWidth, innerHeight)
       if (tilted === undefined) {
         tilted = page.toggleAttribute('data-tilted', scrollY > 0)
@@ -203,6 +230,7 @@ function flight(initial) {
       }
       if (!gsap.isTweening(camera) && camera.progress) {
         liftText(y)
+        projectArt(y)
         trackCallouts(y)
       }
       const progress = (y + top + view * 0.28 - roundStart) / (view * 0.32)
@@ -220,7 +248,7 @@ function flight(initial) {
     }
   }
   measure()
-  // Paint the first perspective, soft shadow and translucent callouts before input.
+  // Paint the first perspective, title shadow and translucent callouts before input.
   if (initial && !reduced && !tilted && (!location.hash || location.hash === '#home')) {
     document.body.setAttribute('data-preparing-flight', '')
     requestAnimationFrame(() => requestAnimationFrame(finishPrep))
@@ -286,7 +314,9 @@ function flight(initial) {
       node.style.removeProperty('will-change')
       node.style.removeProperty('transform')
     }
+    for (const {node} of art) node.style.removeProperty('transform')
     for (const round of rounds) round.style.removeProperty('transform')
+    title.style.removeProperty('--title-depth')
     page.removeAttribute('data-tilted')
     page.style.transform = 'none'
     page.style.transformOrigin = ''
@@ -297,6 +327,11 @@ function flight(initial) {
 
 export function start() {
   setupMotion()
+  // Keep the separate T and its kerning in the shadow, without duplicating
+  // the title in selection or the accessible name.
+  for (const part of document.querySelectorAll('#home h1 span')) {
+    part.dataset.shadow = part.firstChild.textContent
+  }
   const leader = document.querySelector('#leader').content
   for (const label of document.querySelectorAll('.briefing p')) label.append(leader.cloneNode(true))
   const draw = animateArt()

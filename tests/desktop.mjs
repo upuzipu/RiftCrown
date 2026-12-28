@@ -17,6 +17,14 @@ page.on('console', (message) => {
 page.setDefaultTimeout(7500)
 const click = (selector) => page.locator(selector).first().click()
 const settled = () => page.waitForFunction(() => !document.documentElement.classList.contains('lenis-scrolling'))
+async function checkArtShape(id) {
+  const scale = await page.locator('#' + id + ' .art').evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect()
+    return [rect.width / canvas.offsetWidth, rect.height / canvas.offsetHeight]
+  })
+  assert(scale[0] > 0 && Math.abs(scale[0] / scale[1] - 1) < .005, id + ' artwork distorted: ' + scale)
+}
+
 const note = id => page.locator(`.briefing > div[data-section="${id}"]:not([hidden])`)
 async function checkNotes(id) {
   const tips = await note(id).locator('p').evaluateAll(labels => labels.map((label, index) => {
@@ -91,7 +99,10 @@ try {
   assert(!initial.equals(await captureArt()))
   await flat()
   assert.equal(await page.locator('#home').evaluate((el) => el.getBoundingClientRect().width), 1512)
-  const titleShadow = () => page.locator('#home h1').evaluate((el) => getComputedStyle(el).textShadow)
+  const titleShadow = () => page.locator('#home h1 span').first().evaluate(el => {
+    const layer = getComputedStyle(el, '::before')
+    return layer.content === 'none' || Number(layer.opacity) === 0 ? 'none' : layer.textShadow
+  })
   assert.equal(await titleShadow(), 'none')
   assert.equal(await page.locator('body[data-preparing-flight]').count(), 0)
   assert(await page.locator('#home .kern-t').evaluate((el) => parseFloat(getComputedStyle(el).marginLeft) > 0))
@@ -100,17 +111,21 @@ try {
   const motion = await page.evaluate(async () => {
     const main = document.querySelector('main')
     const seam = document.getElementById('about')
+    const shadow = getComputedStyle(document.querySelector('#home h1 span'), '::before')
     const frames = []
     const start = performance.now()
     do {
       await new Promise(requestAnimationFrame)
-      frames.push({ y: scrollY, top: seam.getBoundingClientRect().top, transform: main.style.transform })
+      frames.push({ y: scrollY, top: seam.getBoundingClientRect().top, transform: main.style.transform, shadow: Number(shadow.opacity) })
     } while (performance.now() - start < 1450)
     return frames
   })
   const projection = motion.at(-1).transform
   assert.match(projection, /rotateX\(68deg\)/)
   assert.notEqual(await titleShadow(), 'none')
+  assert.equal(motion.at(-1).shadow, 1)
+  assert(new Set(motion.map(frame => frame.shadow)).size > 5, 'The title shadow must fade in with the tilt')
+  await checkArtShape('home')
   assert.match(projection, /scale\(0\.32,/)
   assert(new Set(motion.map((frame) => frame.transform)).size > 5, 'The first scroll must gradually tilt the page')
   assert(motion.slice(-8).every((frame) => frame.transform === projection))
@@ -127,7 +142,12 @@ try {
   await page.mouse.wheel(0, 450)
   await page.waitForTimeout(90)
   await page.mouse.wheel(0, -700)
+  await page.waitForFunction(() => {
+    const opacity = Number(getComputedStyle(document.querySelector('#home h1 span'), '::before').opacity)
+    return scrollY === 0 && opacity > 0 && opacity < 1
+  })
   await flat()
+  assert.equal(await titleShadow(), 'none')
   await settled()
   await click('#home .rules-link')
   assert(await page.locator('#rules-modal').isVisible())
@@ -172,6 +192,7 @@ try {
   assert.equal(text.match(/BEGIN:VEVENT/g)?.length, 8)
   assert.match(text, /DTSTART:20270314T160000Z/)
   await jump('prizes')
+  await checkArtShape('prizes')
   const selection = await page.locator('.pot').evaluate((pot) => {
     const range = document.createRange()
     range.selectNodeContents(pot)
@@ -212,6 +233,7 @@ try {
   assert.equal(await page.locator('details[open]').count(), 1)
   await checkNotes('faq')
   await jump('join')
+  await checkArtShape('join')
   assert.equal(await page.locator('[data-register], #entry, footer').count(), 0)
   assert.equal(await page.locator('#join .cta').getAttribute('href'), '/account/')
   await jump('home')
@@ -301,6 +323,7 @@ try {
   await toggle.press('Space')
   assert.equal(await toggle.getAttribute('aria-checked'), 'false')
   assert.equal(await page.locator('main[data-flat]').count(), 1)
+  assert(await page.locator('main .art').evaluateAll(nodes => nodes.every(node => !node.style.transform)))
   assert.equal(await page.locator('.orbits').isVisible(), false)
   assert.equal(await page.evaluate(() => scrollY), position)
   await page.reload({ waitUntil: 'networkidle' })

@@ -200,7 +200,23 @@ details p {
   main:not([data-flat]) #join .art {
     top: 15%;
   }
-  [data-tilted] :is(h1, h2:not(.prize-copy h2), .pot) {
+
+  /* Rasterize the title's extrusion once. Only its opacity follows the camera. */
+  main:not([data-flat]) #home h1 [data-shadow]::before {
+    content: attr(data-shadow) / "";
+    position: absolute;
+    z-index: -1;
+    color: transparent;
+    pointer-events: none;
+    user-select: none;
+    will-change: opacity;
+    opacity: var(--title-depth, 0);
+  }
+  [data-preparing-flight] main #home h1 [data-shadow]::before {
+    opacity: .001;
+  }
+  #home h1 [data-shadow]::before,
+  [data-tilted] :is(h2:not(.prize-copy h2), .pot) {
     --side: #77777e;
 
     text-shadow:
@@ -214,7 +230,7 @@ details p {
       0 .07em var(--base),
       0 .14em .075em #0009;
   }
-  [data-tilted] :is(#home h1, #prizes .pot) {
+  #home h1 [data-shadow]::before, [data-tilted] #prizes .pot {
     --side: color-mix(in srgb, var(--swatch) 30%, var(--bg));
   }
 }
