@@ -5,7 +5,7 @@ export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Подде�
 export const rounds = 4
 export const turnTime = 30000
 const handSize = 5
-const botDelay = 2200
+const botDelay = 2900
 
 function random(seed) {
   return () => {

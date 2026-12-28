@@ -185,21 +185,34 @@
   border-radius: 12px;
   backface-visibility: hidden;
 }
-.card-face {
+.card-face .rim {
+  opacity: 1;
+}
+.card-art {
+  position: absolute;
+  inset: 5px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow: hidden;
   background: var(--art) 50% 0 / cover, linear-gradient(#34343a, #17171a);
-  border: 2px solid var(--rank);
-  transition: translate 180ms, box-shadow 180ms;
+  border-radius: 8px;
 }
-.player-card:not(:disabled):hover .card-face,
-.player-card[aria-pressed='true'] .card-face {
-  translate: 0 -10px;
+.card-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  box-shadow:
+    0 0 14px 2px color-mix(in srgb, var(--rim) 60%, #fff),
+    0 0 60px 14px color-mix(in srgb, var(--rim) 70%, transparent),
+    0 26px 44px #000c;
 }
-.player-card[aria-pressed='true'] .card-face {
-  border-color: var(--swatch);
-  box-shadow: 0 0 0 3px var(--swatch);
+.player-card[data-chosen] {
+  z-index: 2;
+}
+.player-card[data-away] .card-back {
+  filter: brightness(0.5) saturate(0.75);
 }
 .card-role {
   align-self: start;
@@ -233,6 +246,7 @@
   outline: 2px solid var(--swatch);
   outline-offset: -2px;
   transform: rotateY(180deg);
+  transition: filter 300ms;
 }
 .card-back svg {
   width: 38%;
@@ -254,13 +268,15 @@
   background: var(--ink);
 }
 .deal-actions {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 12px;
   min-height: 60px;
-  margin-top: 22px;
+  margin-top: 26px;
 }
 .deal-actions p {
   color: var(--muted);
@@ -449,7 +465,7 @@
   .deal,
   .deck-cards {
     grid-template-columns: repeat(5, 150px);
-    padding: 12px 2px;
+    padding: 34px 22px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -461,7 +477,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-face {
+  .card-back {
     transition: none;
   }
 }

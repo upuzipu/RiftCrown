@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Crown, FastForward, Pause, Play, RotateCcw, Shuffle } from 'lucide-react'
+import { Crown, FastForward, Pause, Play, RotateCcw, Shuffle, Undo2 } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   canRedeal, captainAt, captains, finished, hand, pause, pick, players, redeal, roles, rounds, running, skipTo, start, step, team, timeLeft,
 } from './player-draft.js'
 import { current, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
+import { MetalRim, useDepth } from './depth.jsx'
 import './bell.js'
 
-const art = player => ({ '--art': `url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${player.champions[0].id}_0.jpg)`, '--rank': player.color })
+const art = player => ({ '--art': `url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${player.champions[0].id}_0.jpg)`, '--rim': player.color, '--team': player.color })
 
 function Shield({ captain }) {
   return <span className="shield" style={{ '--team': captain.color }} aria-hidden="true">{captain.name.slice(0, 2)}</span>
@@ -64,27 +65,41 @@ function Bench({ state, viewer }) {
   </ol>
 }
 
-function Card({ player, index, chosen, disabled, onChoose }) {
+// A chosen card shines in front of the others, which turn face down until the captain changes their mind.
+function Card({ player, index, chosen, away, disabled, onChoose }) {
   const node = useRef(null)
+  const depth = useDepth()
   const variants = {
     // No opacity here: it would flatten the card and show its mirrored face.
     dealt: { y: -90, rotateY: 180 },
-    open: { x: 0, y: 0, opacity: 1, scale: 1, rotateY: 0, transition: { duration: 0.5, delay: index * 0.08 } },
-    // The chosen card flies to the shield of its captain, the others go back to the deck.
+    open: { x: 0, y: 0, scale: 1, rotateY: 0, transition: { duration: 0.5, delay: index * 0.08 } },
+    picked: chosen ? { y: -14, scale: 1.09, rotateY: 0, transition: { type: 'spring', stiffness: 260, damping: 18 } }
+      : { y: 0, scale: 0.93, rotateY: 180, transition: { duration: 0.45, delay: index * 0.04 } },
+    // The taken card comes forward and flies to the shield of its captain, the others go back to the deck.
     gone: taken => {
       const target = taken?.id === player.id && document.querySelector(`[data-captain="${taken.captain}"]`)
-      if (!target) return { rotateY: 180, scale: 0.9, transition: { duration: 0.3 } }
-      const from = node.current.getBoundingClientRect()
+      if (!target) return { rotateY: 180, scale: 0.9, transition: { duration: 0.35 } }
+      const card = node.current
+      const area = card.parentElement.getBoundingClientRect()
       const to = target.getBoundingClientRect()
       return {
-        x: to.left + to.width / 2 - from.left - from.width / 2, y: to.top + to.height / 2 - from.top - from.height / 2,
-        scale: 0.12, opacity: 0.4, transition: { duration: 0.6, ease: [0.5, 0, 0.3, 1] },
+        x: [null, 0, to.left + to.width / 2 - area.left - card.offsetLeft - card.offsetWidth / 2 + card.parentElement.scrollLeft],
+        y: [null, -14, to.top + to.height / 2 - area.top - card.offsetTop - card.offsetHeight / 2],
+        scale: [null, 1.09, 0.12], rotateY: 0, transition: { duration: 0.95, times: [0, 0.4, 1], ease: ['easeOut', [0.5, 0, 0.3, 1]] },
       }
     },
   }
-  return <motion.button ref={node} type="button" className="player-card" variants={variants} style={art(player)} disabled={disabled}
-    aria-pressed={chosen} aria-label={`${player.name}, ${roles[player.role]}, ${player.rank}`} onClick={onChoose}>
-    <span className="card-face"><span className="card-role">{roles[player.role]}</span><span className="card-copy"><strong>{player.name}</strong>{player.rank}</span></span>
+  const glow = {
+    dealt: { opacity: 0 }, open: { opacity: 0 }, picked: { opacity: chosen ? 1 : 0 },
+    gone: taken => ({ opacity: taken?.id === player.id ? 1 : 0 }),
+  }
+  return <motion.button ref={node} type="button" className="player-card" variants={variants} style={{ ...art(player), ...depth.style }} {...depth.handlers}
+    disabled={disabled} data-chosen={chosen || undefined} data-away={away || undefined} aria-pressed={chosen}
+    aria-label={away ? 'Вернуть карту: ' + player.name : `${player.name}, ${roles[player.role]}, ${player.rank}`} onClick={onChoose}>
+    <motion.span className="card-glow" variants={glow}/>
+    <span className="card-face"><MetalRim x={depth.x} hovered={chosen || depth.hovered && !disabled}/>
+      <span className="card-art"><span className="card-role">{roles[player.role]}</span>
+        <span className="card-copy"><strong>{player.name}</strong>{player.rank}</span></span></span>
     <span className="card-back"><Crown/></span>
   </motion.button>
 }
@@ -136,17 +151,18 @@ function Draft() {
           <button type="button" className="cta" onClick={() => update(value => start(value, Date.now()))}>Начать драфт</button>
         </div> : <>
           <AnimatePresence mode="wait" custom={last}>
-            <motion.div key={state.seed + '-' + turn + (state.redealt ? '-again' : '')} className="deal" initial="dealt" animate="open" exit="gone">
-              {cards.map((player, index) => <Card key={player.id} player={player} index={index} chosen={player.id === selected}
-                disabled={!mine || !live} onChoose={() => select(player.id)}/>)}
+            <motion.div key={state.seed + '-' + turn + (state.redealt ? '-again' : '')} className="deal" initial="dealt" animate={choice ? 'picked' : 'open'} exit="gone">
+              {cards.map((player, index) => <Card key={player.id} player={player} index={index} chosen={player === choice} away={!!choice && player !== choice}
+                disabled={!mine || !live} onChoose={() => select(choice ? null : player.id)}/>)}
             </motion.div>
           </AnimatePresence>
           <div className="deal-actions">
             {mine ? <>
               <button type="button" className="cta" disabled={!choice || !live} onClick={() => update(value => pick(value, viewer, turn, selected, Date.now()))}>
                 {choice ? 'Забрать: ' + choice.name : 'Выберите карту'}</button>
-              <button type="button" className="outline-action" disabled={!live || !canRedeal(state)} onClick={() => update(value => redeal(value, viewer, turn))}>
-                <Shuffle/>{state.redealt ? 'Уже пересдали' : 'Пересдать карты'}</button>
+              {choice ? <button type="button" className="outline-action" onClick={() => select(null)}><Undo2/>Выбрать другую</button>
+                : <button type="button" className="outline-action" disabled={!live || !canRedeal(state)} onClick={() => update(value => redeal(value, viewer, turn))}>
+                  <Shuffle/>{state.redealt ? 'Уже пересдали' : 'Пересдать карты'}</button>}
             </> : <p>Эти карты выпали капитану {captain.name}</p>}
           </div>
         </>}
