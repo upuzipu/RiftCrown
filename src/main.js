@@ -7,6 +7,12 @@ import { start, reduced } from './story.js'
 const el = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
 
+if (import.meta.env.MODE === 'pages') {
+  el('#join .lead').textContent = 'Драфт ещё не открыт. Пока можно выбрать маску и посмотреть статистику игрока в демопрофиле.'
+  el('[data-section="join"] strong').textContent = 'Демо'
+  el('#join .cta span').textContent = 'Открыть демопрофиль'
+}
+
 const buttons = all('.days button')
 function displayDay(index, animate) {
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))

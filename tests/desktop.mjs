@@ -78,6 +78,10 @@ try {
     await page.locator('header .brand').evaluate((el) => getComputedStyle(el, '::before').content),
     'none',
   )
+  const families = await page.evaluate(() => ['#home h1', '#about .lead', '#events time'].map(selector =>
+    getComputedStyle(document.querySelector(selector)).fontFamily.split(',')[0].replaceAll('"', ''),
+  ))
+  assert.deepEqual(families, ['Unbounded Variable', 'Manrope Variable', 'IBM Plex Mono'])
   const canvas = page.locator('#home .art')
   assert(await canvas.evaluate((el) => !!el.getContext('2d')))
   // Capture only visible artwork without triggering scrollIntoView.
@@ -175,11 +179,17 @@ try {
     selection.removeAllRanges()
     selection.addRange(range)
     const style = getComputedStyle(pot, '::selection')
-    return [selection.toString(), style.color, style.backgroundColor, style.textShadow]
+    const prize = range.getBoundingClientRect()
+    const heading = document.querySelector('#prizes h2').getBoundingClientRect()
+    const payouts = document.querySelector('.payouts').getBoundingClientRect()
+    return {
+      text: selection.toString(), color: style.color, background: style.backgroundColor, shadow: style.textShadow,
+      fits: prize.top > heading.bottom && prize.bottom < payouts.top,
+    }
   })
-  assert.equal(selection[0], '500 000 ₽')
-  assert.notEqual(selection[1], selection[2])
-  assert.equal(selection[3], 'none')
+  assert.deepEqual(selection, {
+    text: '500 000 ₽', color: 'rgb(245, 245, 245)', background: 'rgb(11, 11, 13)', shadow: 'none', fits: true,
+  })
   await page.evaluate(() => getSelection().removeAllRanges())
   const crown = page.locator('#prizes .art')
   assert(
@@ -193,7 +203,9 @@ try {
   assert(!firstView.equals(await crown.screenshot()))
   await jump('faq')
   await click('summary')
-  assert(await page.locator('details[open] p').isVisible())
+  const answer = page.locator('details[open] p')
+  assert(await answer.isVisible())
+  assert.equal(await answer.evaluate(el => getComputedStyle(el, '::selection').backgroundColor), 'rgb(255, 135, 94)')
   await click('details:nth-of-type(2) summary')
   await page.locator('details:nth-of-type(2)[open]').waitFor()
   await page.locator('details:first-of-type[open]').waitFor({state: 'detached'})
