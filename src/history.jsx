@@ -4,7 +4,6 @@ import * as Popover from '@radix-ui/react-popover'
 import '@arclux/arc-ui/button'
 import '@arclux/arc-ui/progress'
 import { history, points } from './matches.js'
-import { ScoreChart } from './score-chart.jsx'
 import { useScrims } from './scrims-ui.jsx'
 import './history.css'
 
@@ -14,7 +13,6 @@ const decimal = new Intl.NumberFormat('ru', { minimumFractionDigits: 1, maximumF
 const percent = value => Math.round(value * 100) + '%'
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const shortFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
 const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
 const shown = 5
 
@@ -46,7 +44,7 @@ function Match({ game }) {
   return <li className="match t-acc" data-win={game.win} data-open={open}>
     <button type="button" className="match-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       <span className="who"><Champion {...me.champion}/>
-        <span className="pair"><strong>{me.champion.name}</strong><span title="Место по оценке среди десяти игроков">№{me.place} · {roles[me.role]}</span></span></span>
+        <span className="pair"><strong>{me.champion.name}</strong><span>{roles[me.role]}</span></span></span>
       <span className="pair result"><strong>{game.win ? 'Победа' : 'Поражение'}</strong><span>{game.when}</span></span>
       <span className="pair"><strong>{me.kills} / {me.deaths} / {me.assists}</strong><span>{decimal.format(me.kda)} KDA</span></span>
       <span className="pair farm"><strong>{me.cs} CS</strong><span>{decimal.format(me.csPerMinute)} / мин</span></span>
@@ -67,7 +65,7 @@ export function History() {
   const [all, showAll] = useState(false)
   const games = useMemo(() => history(state, now).map(game => {
     const date = new Date(game.date + 'T00:00Z')
-    return { ...game, day: shortFormat.format(date), when: dayFormat.format(date) + ', ' + game.time }
+    return { ...game, when: dayFormat.format(date) + ', ' + game.time }
   }), [state, now])
   return <section className="history" aria-labelledby="history-title">
     <div className="history-head"><h2 id="history-title">Последние игры</h2><Rules/></div>
@@ -77,6 +75,5 @@ export function History() {
     <arc-button variant="ghost" class="all-games" onClick={() => showAll(!all)}>
       {all ? 'Свернуть' : 'Все игры (' + games.length + ')'}<ChevronDown slot="suffix" data-up={all || undefined}/>
     </arc-button>
-    <ScoreChart games={games.map(game => ({ score: game.me.score, isWin: game.win, champion: game.me.champion.name, day: game.day, when: game.when }))}/>
   </section>
 }

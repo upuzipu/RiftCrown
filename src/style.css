@@ -1,4 +1,5 @@
 @import './theme.css';
+@import './brand.css';
 @import '@fontsource-variable/manrope';
 
 :root {
@@ -124,15 +125,6 @@ header {
 }
 .kern-t {
   margin-left: 0.075em;
-}
-.brand {
-  text-transform: uppercase;
-  font-size: clamp(23px, 1.95vw, 38px);
-  line-height: 1;
-  letter-spacing: -0.048em;
-  font-weight: 850;
-  transform: skewX(-9deg);
-  -webkit-text-stroke: 0.022em;
 }
 nav {
   gap: 2.55vw;
@@ -751,7 +743,6 @@ input:focus {
   .hub header .outline { padding-inline: 8px; }
   .hub header .tools .outline { font-size: 0; width: 44px; height: 44px; justify-content: center; }
   .hub header .tools .outline svg { display: block; width: 21px; height: 21px; }
-  .hub header .directory { font-size: 16px; }
 }
 :root[data-static] *, :root[data-static] *::before, :root[data-static] *::after {
   transition: none !important;

@@ -1,12 +1,12 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Check, Plus, LoaderCircle, RotateCcw } from 'lucide-react'
-import { setupHub, PlayerInfo } from './hub.jsx'
+import { setupHub, PlayerInfo, RiotCards } from './hub.jsx'
 import { themes } from './themes.js'
 import { chooseTheme } from './theme.js'
 import { drawHelmet, preview } from './helmet.js'
 import { validRiotId, validateAccounts } from './riot-id.js'
-import './bell.js'
+import { toast } from './bell.js'
 
 const el = (selector) => document.querySelector(selector)
 const status = el('#login-note')
@@ -48,8 +48,7 @@ const messages = {
   setup: 'Вход через Discord пока не настроен.',
 }
 
-const list = el('#accounts')
-const remove = el('#remove-id')
+const cards = createRoot(el('#accounts'))
 const add = el('#add-id')
 const avatars = el('#avatars')
 const switchModel = drawHelmet(el('#helmet'))
@@ -60,7 +59,8 @@ const idsOf = profile => profile.riotIds ?? (profile.riotId ? [profile.riotId] :
 function guest(message, configured) {
   state = null
   drawNumber++
-  list.replaceChildren()
+  cards.render(null)
+  document.querySelectorAll('.toast:has(.undo)').forEach(item => item.remove())
   logout.hidden = member.hidden = form.hidden = el('#sync').hidden = true
   field.value = feedback.textContent = el('#sync-note').textContent = ''
   el('#display-name').textContent = el('#username').textContent = ''
@@ -87,10 +87,8 @@ async function stats(history) {
 
 function wear(id) {
   if (avatars.querySelector('[aria-pressed="true"]')?.value === id) return
-  const theme = themes[id]
   chooseTheme(id)
   switchModel(id)
-  el('#theme-name').textContent = [theme.name, theme.year].filter(Boolean).join(' · ')
   for (const button of avatars.children) button.setAttribute('aria-pressed', String(button.value === id))
 }
 
@@ -103,9 +101,8 @@ function edit(index, keepInput = false) {
     field.removeAttribute('aria-invalid')
     saving()
   }
-  remove.hidden = !savedId
   form.querySelector('label').textContent = savedId ? 'Riot ID' : 'Новый Riot ID'
-  for (const [i, button] of [...list.children].entries()) button.setAttribute('aria-pressed', String(i === editing))
+  cards.render(createElement(RiotCards, { ids: state.riotIds, editing, select, unlink }))
 }
 
 function update(next, index = 0, preserve = false) {
@@ -114,12 +111,6 @@ function update(next, index = 0, preserve = false) {
   state = {riotIds: ids, avatar: next.avatar || 'crown', version: next.version || 0}
   wear(state.avatar)
   if (changed) {
-    list.replaceChildren(...ids.map((id, i) => {
-      const button = document.createElement('button')
-      button.textContent = id
-      button.onclick = () => select(i)
-      return button
-    }))
     el('#sync').hidden = demo || !ids.length
     el('#sync-stats').hidden = !syncStats
     el('#sync-note').textContent = syncStats
@@ -133,7 +124,8 @@ function update(next, index = 0, preserve = false) {
 
 function select(index) {
   if (pending) return
-  if (editing !== index && field.value !== savedId && !confirm('Отменить несохранённые изменения Riot ID?')) return
+  if (editing === index) return field.focus()
+  if (field.value !== savedId && !confirm('Отменить несохранённые изменения Riot ID?')) return
   edit(index)
   field.focus()
 }
@@ -152,7 +144,7 @@ function syncProfile(next) {
     : 'Riot ID обновлён в другой вкладке.'
 }
 
-async function commit(next, index, message, avatarOnly = false) {
+async function commit(next, index, message, avatarOnly = false, preserve = avatarOnly) {
   if (pending) return
   pending = true
   if (!avatarOnly) saving('pending')
@@ -161,9 +153,10 @@ async function commit(next, index, message, avatarOnly = false) {
   try {
     const result = await saveProfile(next)
     if (!state) return
-    update(result, index, avatarOnly)
-    if (!avatarOnly) saving('success')
+    update(result, index, preserve)
+    if (!avatarOnly) saving(preserve ? 'idle' : 'success')
     feedback.textContent = message
+    return true
   } catch (error) {
     if (state) wear(state.avatar)
     if (error.latest) {
@@ -175,6 +168,33 @@ async function commit(next, index, message, avatarOnly = false) {
     pending = false
     if (save.disabled) saving()
   }
+}
+
+function changeCards(riotIds, preferred) {
+  const dirty = field.value !== savedId
+  const slot = riotIds.indexOf(savedId)
+  const index = dirty ? (slot < 0 ? riotIds.length : slot) : preferred
+  return commit({...state, riotIds}, index, '', false, dirty)
+}
+
+async function unlink(id) {
+  if (!state || pending) return
+  const index = state.riotIds.indexOf(id)
+  if (index < 0) return
+  const ids = state.riotIds.filter(tag => tag !== id)
+  const selected = id === savedId ? Math.max(0, Math.min(index, ids.length - 1)) : ids.indexOf(savedId)
+  if (!await changeCards(ids, selected < 0 ? ids.length : selected)) return
+  toast({title: 'Аккаунт отвязан', text: id, undo: async () => {
+    if (!state || pending) return false
+    const next = [...state.riotIds]
+    const slot = Math.min(index, next.length)
+    next.splice(slot, 0, id)
+    if (validateAccounts(next)) {
+      feedback.textContent = 'Этот Riot ID уже добавлен.'
+      return true
+    }
+    return changeCards(next, slot)
+  }})
 }
 
 function showProfile(user, data) {
@@ -201,10 +221,6 @@ function showProfile(user, data) {
   add.prepend(plus)
   createRoot(plus).render(createElement(Plus))
   add.onclick = () => select(state.riotIds.length)
-  remove.onclick = () => {
-    if (!savedId || pending || !confirm('Отвязать ' + savedId + ' и убрать его матчи из статистики?')) return
-    commit({...state, riotIds: state.riotIds.filter(id => id !== savedId)}, 0, 'Аккаунт отвязан.')
-  }
   field.oninput = () => {
     saving()
     field.removeAttribute('aria-invalid')

@@ -105,6 +105,18 @@
   margin-top: -8px;
   font-size: 24px;
 }
+.toast .undo {
+  width: auto;
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--bright);
+}
+.toast:has(.undo) {
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.toast:has(.undo) button { margin-top: 0; }
 .toast.leaving {
   opacity: 0;
   transform: translateX(24px);

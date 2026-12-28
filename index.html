@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Турниры по League of Legends. Форматы, даты, расписание игр и призовые фонды.">
-  <link rel="icon" href="/src/bracket.svg">
+  <link rel="icon" href="/src/citadel-icon.svg">
   <link rel="stylesheet" href="/src/style.css">
   <link rel="stylesheet" href="/src/hub.css">
-  <title>Турниры по League of Legends</title>
+  <title>Турниры по League of Legends · CTL</title>
   <script>
     if (/^#(home|about|schedule|prizes|faq|join)$/.test(location.hash))
       location.replace('%BASE_URL%tournaments/rift-crown/' + location.search + location.hash)
@@ -16,10 +16,7 @@
 </head>
 <body class="hub tournaments">
   <header>
-    <a class="directory" href="%BASE_URL%tournaments/" aria-current="page">
-      <img alt="" width="32" height="32" src="/src/bracket.svg">
-      Турниры
-    </a>
+    <a class="brand" href="%BASE_URL%tournaments/" aria-label="CTL — Турниры" aria-current="page"><span aria-hidden="true"></span></a>
     <div class="tools">
       <a class="text-link organizer" hidden>Драфт чемпионов</a>
       <a class="outline" href="%BASE_URL%account/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>

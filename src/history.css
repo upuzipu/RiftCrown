@@ -145,7 +145,7 @@ img.face {
   font-weight: 500;
 }
 .result strong {
-  color: #ff9573;
+  color: #ef3040;
 }
 .match[data-win='true'] .result strong {
   color: #6ee7a8;
@@ -228,70 +228,6 @@ img.face {
 }
 .all-games svg[data-up] {
   transform: scaleY(-1);
-}
-.score-chart {
-  margin: 36px 0 0;
-}
-.score-chart figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 20px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.score-chart h3 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 21px;
-  letter-spacing: -0.03em;
-}
-.score-chart figcaption p {
-  margin: 0 auto 0 0;
-}
-.score-chart i {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  margin-right: 8px;
-  border-radius: 2px;
-  background: var(--swatch);
-}
-.score-chart i[data-win='false'] {
-  background: repeating-linear-gradient(-45deg, var(--swatch) 0 1.5px, color-mix(in srgb, var(--swatch) 22%, #0000) 1.5px 4px);
-}
-.chart-area {
-  height: 190px;
-  margin-top: 12px;
-}
-.chart-area svg {
-  width: 100%;
-  height: 100%;
-}
-.chart-area :is(path, rect) {
-  stroke: none;
-}
-.chart-area text {
-  fill: var(--muted);
-  font-size: 14px;
-}
-.chart-tip {
-  display: grid;
-  gap: 4px;
-  min-width: 150px;
-  padding: 10px 12px;
-  background: #232326;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font-size: 14px;
-}
-.chart-tip span {
-  color: var(--muted);
-}
-.chart-tip b {
-  float: right;
-  margin-left: 16px;
-  color: var(--ink);
 }
 @media (max-width: 940px) {
   .match-head {
