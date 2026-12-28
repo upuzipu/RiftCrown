@@ -130,8 +130,8 @@ function flight(initial) {
       const compensation = far * depth / rise
       // Cancel the floor's skew about the centre of each line. Large headings
       // stand on their own base with a narrower top, like a sign on the page.
-      const ratio = display ? 1.55 : 1.04
-      const limit = hero ? 1.08 : tall ? 1.61 : display ? 2.24 : 1.34
+      const ratio = display ? 1.24 : 1.04
+      const limit = hero ? 1 : tall ? 1.29 : display ? 1.8 : 1.34
       const stretch = 1 + (Math.min(limit, ratio * compensation) - 1) * t
       const width = display ? 1 - t * .105 : 1
       const skew = slope * stretch / depth

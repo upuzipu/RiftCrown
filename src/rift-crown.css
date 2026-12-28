@@ -1,0 +1,220 @@
+@import '@fontsource-variable/unbounded';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/cyrillic-500.css';
+@import '@fontsource/ibm-plex-mono/latin-ext-500.css';
+
+/* Loaded by the tournament landing only. Keep the player's chosen accent. */
+:root {
+  --ink: #f5f5f5;
+  --muted: #a1a1aa;
+  --display: 'Unbounded Variable', 'Manrope Variable', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --highlight: #ff875e;
+}
+:root[data-theme]:not([data-theme="crown"]) {
+  --highlight: var(--bright);
+}
+::selection,
+:is(#home, #prizes) .cta ::selection {
+  color: var(--bg);
+  background: var(--highlight);
+  text-shadow: none;
+}
+:is(#home, #prizes) ::selection {
+  color: var(--ink);
+  background: var(--bg);
+}
+header nav a {
+  position: relative;
+}
+header nav a:is([aria-current], :hover),
+summary:hover,
+details[open] summary {
+  color: var(--ink);
+}
+header nav a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 4px;
+  height: 3px;
+  background: var(--swatch);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .18s;
+}
+header nav a:is([aria-current], :hover)::after {
+  transform: scaleX(1);
+}
+header :is(nav a, .tools a),
+section :is(button, a, .cta, .rules-link, summary, h3) {
+  font-weight: 650;
+}
+section :is(.cta, .rules-link, .lead, summary),
+#events h3,
+.rounds h3,
+.briefing strong {
+  letter-spacing: normal;
+}
+#home h1, .paper section h2, .pot, dialog h2 {
+  font-family: var(--display);
+  font-weight: 740;
+  letter-spacing: -.035em;
+  word-spacing: normal;
+}
+#home h1 {
+  margin: 1.75vw 0 1.85vw -.045em;
+  font-size: min(8.65vw, 16svh);
+  line-height: .96;
+  font-weight: 800;
+}
+.eyebrow, .facts, .briefing p, .days button span, #brief-date, #brief-times,
+[data-section="home"] strong, [data-section="prizes"] strong,
+[data-section="faq"] p:last-child strong, #events strong, .payouts strong {
+  font-family: var(--mono);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.eyebrow {
+  font-size: clamp(16px, 1.28vw, 32px);
+  letter-spacing: .035em;
+}
+.tagline {
+  font-size: 1.97vw;
+  line-height: 1.32;
+  font-weight: 650;
+}
+.facts {
+  margin-top: .8vw;
+  font-size: 1.65vw;
+}
+.actions {
+  margin-top: 2.45vw;
+}
+.briefing p {
+  color: var(--ink);
+}
+.briefing :is([data-section="about"], [data-section="join"]) strong {
+  font-weight: 650;
+}
+.orbits svg:first-child {
+  left: 2.5%;
+}
+.orbits svg:nth-child(3) {
+  right: 2.5%;
+}
+.briefing [data-section="join"] p {
+  width: 9vw;
+}
+#brief-times {
+  font-size: 1.34vw;
+}
+#about .wrap {
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 6vw;
+}
+#about h2 {
+  font-size: 5vw;
+  line-height: 1.04;
+}
+.rounds b {
+  font-size: 2.7vw;
+}
+.rounds h3 {
+  font: 710 2.35vw/1.3 var(--display);
+  margin-top: 1.8vw;
+}
+#schedule h2 {
+  font-size: 5.3vw;
+}
+#calendar-link {
+  min-height: max(70px, 4.7vw);
+  font-size: 1.95vw;
+  border-bottom: 2px solid var(--swatch);
+}
+.days button {
+  font-size: 1.86vw;
+}
+.days > span {
+  font-size: 1.63vw;
+}
+.days [aria-pressed='true'] {
+  background: var(--ink);
+  position: relative;
+}
+.days [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: .3vw;
+  background: var(--swatch);
+}
+#events time {
+  color: var(--ink);
+  font-size: 2.38vw;
+}
+#events > div {
+  grid-template-columns: 1.05fr 3.05fr 1.6fr 1.3fr;
+}
+#events strong {
+  font-size: 1.63vw;
+}
+#prizes .pot {
+  margin: 6vw 0;
+  font-size: 6.55vw;
+  white-space: nowrap;
+}
+#prizes h2 {
+  font-size: 2.7vw;
+}
+#faq h2 {
+  font-size: 4.65vw;
+  line-height: 1.1;
+}
+summary {
+  padding: 1.95vw 0;
+  font-size: 2.23vw;
+}
+summary:hover::after, details[open] summary::after {
+  color: var(--swatch);
+}
+details p {
+  font-size: 1.85vw;
+  line-height: 1.5;
+  padding-bottom: 2vw;
+}
+#join h2 {
+  font-size: 6.5vw;
+}
+#join .lead {
+  width: 42vw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-flat]) #faq,
+  main:not([data-flat]) #schedule {
+    padding-top: min(17vw, 33svh);
+  }
+  main:not([data-flat]) #join {
+    padding-block: calc(var(--view) * .34) calc(var(--view) * .04);
+  }
+  main:not([data-flat]) #join .art {
+    top: 15%;
+  }
+  [data-tilted] :is(h1, h2:not(.prize-copy h2), .pot) {
+    --side: #77777e;
+
+    text-shadow:
+      0 -.02em var(--lip),
+      0 .01em var(--side),
+      0 .02em var(--side),
+      0 .03em var(--side),
+      0 .04em var(--side),
+      0 .05em var(--side),
+      0 .06em var(--edge),
+      0 .07em var(--base),
+      0 .14em .075em #0009;
+  }
+  [data-tilted] :is(#home h1, #prizes .pot) {
+    --side: color-mix(in srgb, var(--swatch) 30%, var(--bg));
+  }
+}

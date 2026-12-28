@@ -7,6 +7,7 @@
   <meta name="description" content="Rift Crown — драфт-турнир по League of Legends. Капитаны выбирают игроков. Расписание, призы и регламент.">
   <link rel="icon" href="/src/citadel-icon.svg">
   <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/rift-crown.css">
   <title>Rift Crown · Драфт-турнир по League of Legends</title>
 </head>
 <body>
@@ -17,10 +18,10 @@
   <header>
     <a class="brand" href="#home" aria-label="CTL — к началу турнира Rift Crown"><span aria-hidden="true"></span></a>
     <nav aria-label="Разделы турнира">
-      <a href="#about">О турнире</a>
+      <a href="#about">Формат</a>
       <a href="#schedule">Расписание</a>
       <a href="#prizes">Призы</a>
-      <a href="#faq">FAQ</a>
+      <a href="#faq">Вопросы</a>
     </nav>
     <div class="tools">
       <a href="%BASE_URL%tournaments/rift-crown/scrims/">Скримы</a>
@@ -54,7 +55,7 @@
   </template>
   <aside class="briefing" aria-hidden="true">
     <div data-section="home" hidden>
-      <p data-anchor=".facts">Драфт · 5 на 5<strong>13–14 марта 2027</strong></p>
+      <p data-anchor=".facts">Драфт · 5×5<strong>13–14 марта 2027</strong></p>
       <p data-anchor=".facts">Призовой фонд<strong>500 000 ₽</strong></p>
     </div>
     <div data-section="about" hidden>
@@ -88,33 +89,34 @@
       <section id="home">
         <canvas class="art" data-art="trophy" aria-hidden="true"></canvas>
         <div class="wrap">
-          <p class="eyebrow"><span aria-hidden="true"></span>Драфт-турнир по League of Legends</p>
+          <p class="eyebrow"><span aria-hidden="true"></span>League of Legends · Драфт 5×5</p>
           <h1><span>Rif<span class="kern-t">t</span></span> <span>Crown</span></h1>
-          <p class="facts"><span>13–14 марта 2027</span><span>5 на 5</span><span>500 000 ₽</span></p>
+          <p class="tagline">160 игроков. 32 команды. Один чемпион.</p>
+          <p class="facts"><span>13–14 марта 2027</span><span>500 000 ₽</span></p>
           <div class="actions">
-            <a class="cta" href="#join"><span>Как участвовать</span></a>
+            <a class="cta" href="#join"><span>Участие</span></a>
             <button class="rules-link" data-rules><svg viewBox="0 0 24 24"><use href="#rules"/></svg>Регламент</button>
           </div>
         </div>
       </section>
       <section id="about">
         <div class="wrap">
-          <h2>Путь к короне</h2>
-          <p class="lead">Капитаны по очереди выбирают игроков из общего пула. Так формируются 32 команды по пять человек.</p>
+          <h2>Формат турнира</h2>
+          <p class="lead">Команду собирать не нужно. Капитаны выберут игроков на драфте.</p>
           <ol class="rounds">
-            <li><b>01</b><div><h3>Отборочные</h3><p>32 команды, два раунда на вылет. В каждой паре всё решает одна игра.</p></div></li>
+            <li><b>01</b><div><h3>Отборочные</h3><p>32 команды. Два раунда на вылет. Одна игра решает исход матча.</p></div></li>
             <li><b>02</b><div><h3>Плей-офф</h3><p>Восемь команд. Четвертьфиналы и полуфиналы до двух побед.</p></div></li>
-            <li><b>03</b><div><h3>Гранд-финал</h3><p>Чемпионом станет команда, которая первой выиграет три игры.</p></div></li>
+            <li><b>03</b><div><h3>Гранд-финал</h3><p>Две команды разыграют 300 000 ₽ в серии до трёх побед.</p></div></li>
           </ol>
         </div>
       </section>
       <section id="schedule">
         <div class="wrap">
-          <div class="split"><h2>Расписание игр</h2><a id="calendar-link" class="text-link" download="Rift-Crown.ics"><svg viewBox="0 0 28 28"><use href="#calendar"/></svg>В календарь</a></div>
+          <div class="split"><h2>Расписание</h2><a id="calendar-link" class="text-link" download="Rift-Crown.ics" title="Оба дня турнира в одном файле .ics"><svg viewBox="0 0 28 28"><use href="#calendar"/></svg>Скачать расписание</a></div>
           <div class="days" role="group" aria-label="День турнира">
             <button aria-pressed="true"><span>13 марта</span> <small>Суббота</small></button>
             <button aria-pressed="false"><span>14 марта</span> <small>Воскресенье</small></button>
-            <span>Март 2027 · Московское время</span>
+            <span>Март 2027 · МСК</span>
           </div>
           <div id="events" aria-live="polite"></div>
         </div>
@@ -130,20 +132,20 @@
               <div><i>02</i>Второе место<strong>150 000 ₽</strong></div>
               <div><i>03</i>Третье место<strong>50 000 ₽</strong></div>
             </div>
-            <a class="cta" href="#join"><span>Как участвовать</span></a>
+            <a class="cta" href="#join"><span>Участие</span></a>
           </div>
         </div>
       </section>
       <section id="faq">
         <div class="wrap">
           <div class="questions">
-            <h2>Частые<br>вопросы</h2>
+            <h2>Вопросы<br>и ответы</h2>
             <div class="answers">
-            <details><summary>Кто может участвовать?</summary><p>Игроки любого ранга с активным аккаунтом на сервере RU. Участие бесплатное.</p></details>
-            <details><summary>Нужна своя команда?</summary><p>Нет. На драфте капитаны по очереди выбирают игроков. Каждый игрок может выступать только за одну команду.</p></details>
-            <details><summary>Как указать Riot ID?</summary><p>Войдите в личный кабинет через Discord и укажите своё игровое имя вместе с тегом, например «Мидлейнер#RU1».</p></details>
-            <details><summary>Когда подтвердить готовность?</summary><p>13 марта с 11:00 до 11:45 по Москве капитан подтверждает готовность команды в турнирном лобби. Приглашение приходит на указанный Riot ID.</p></details>
-            <details><summary>Что делать, если пропала связь?</summary><p>Используйте команду /pause и напишите причину в общий чат матча. У каждой команды есть десять минут технической паузы на игру.</p></details>
+            <details><summary>Кто может участвовать?</summary><p>Подойдёт любой ранг. Нужен активный аккаунт на сервере RU. Участие бесплатное.</p></details>
+            <details><summary>Нужна своя команда?</summary><p>Нет. Капитаны по очереди выбирают игроков на драфте. Играть можно только за одну команду.</p></details>
+            <details><summary>Как указать Riot ID?</summary><p>В личном кабинете укажите игровое имя и тег через решётку, например Мидлейнер#RU1.</p></details>
+            <details><summary>Когда капитан подтверждает состав?</summary><p>13 марта с 11:00 до 11:45 МСК в лобби турнира. Приглашение придёт на указанный Riot ID.</p></details>
+            <details><summary>Что делать, если пропала связь?</summary><p>Введите /pause и напишите причину в общий чат. У каждой команды есть 10 минут паузы на игру.</p></details>
             <button class="rules-link" data-rules><svg viewBox="0 0 24 24"><use href="#rules"/></svg>Регламент</button>
             </div>
           </div>
@@ -153,8 +155,8 @@
         <canvas class="art" data-art="rings" aria-hidden="true"></canvas>
         <div class="wrap">
           <div class="join-copy">
-            <h2>Как участвовать</h2>
-            <p class="lead">Войдите через Discord и укажите свой Riot ID. Драфт игроков ещё не открыт.</p>
+            <h2>Участие</h2>
+            <p class="lead">Драфт ещё не открыт. Пока можно войти через Discord и указать Riot ID в профиле.</p>
             <a class="cta" href="%BASE_URL%account/"><span>Личный кабинет</span></a>
           </div>
         </div>
@@ -166,7 +168,7 @@
 
     <h2 id="rules-title">Регламент</h2>
     <h3>Драфт игроков</h3>
-    <p>Перед матчами капитаны по очереди выбирают игроков из общего пула. В турнире 32 команды по пять человек. Игрок может выступать только за одну команду. Участие бесплатное, нужен аккаунт на сервере RU.</p>
+    <p>Капитаны по очереди набирают 32 команды по пять игроков. Играть можно только за одну команду. Участие бесплатное, нужен аккаунт на сервере RU.</p>
     <h3>Игры</h3>
     <p>Ущелье призывателей, турнирный выбор. Сетка на вылет. В первых двух раундах играют до одной победы, в плей-офф и матче за третье место до двух. Для победы в финале нужно выиграть три игры.</p>
     <h3>Явка и паузы</h3>
