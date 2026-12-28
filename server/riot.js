@@ -1,7 +1,33 @@
-// Match data stays in the owner's session. Cache only dates and outcomes, never
-// raw participants. Each successive request advances up to 12 Riot calls.
+// Match data stays in the owner's session. Each request advances up to 12 Riot calls.
 const day = 86400000
 const endpoint = '/lol/match/v5/matches/'
+const recentLimit = 20
+const positions = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
+
+// Only ranked Solo/Duo. Custom games need a separate tournament result source.
+// Never expose raw Riot participants, account identifiers or tournament codes.
+function soloResult(info, owner) {
+  const { queueId, participants, gameDuration: seconds, gameStartTimestamp: started } = info
+  if (queueId !== 420 || !Number.isFinite(seconds) || seconds <= 0 || participants.length !== 10) return
+  if (participants.some(p => ![100, 200].includes(p.teamId) || !p.championName ||
+    ![p.kills, p.deaths, p.assists, p.totalMinionsKilled, p.neutralMinionsKilled, p.visionScore,
+      p.totalDamageDealtToChampions, p.goldEarned, p.champLevel].every(Number.isFinite))) return
+  const sides = [owner.teamId, 300 - owner.teamId].map((teamId, index) => {
+    const objectives = info.teams?.find(team => team.teamId === teamId)?.objectives
+    const players = participants.filter(p => p.teamId === teamId).map(p => ({
+      role: positions.indexOf(p.teamPosition), self: p === owner,
+      champion: {id: p.championName, name: p.championName}, level: p.champLevel,
+      kills: p.kills, deaths: p.deaths, assists: p.assists, vision: p.visionScore,
+      cs: p.totalMinionsKilled + p.neutralMinionsKilled, damage: p.totalDamageDealtToChampions, gold: p.goldEarned,
+      items: Array.from({length: 7}, (_, slot) => Number(p['item' + slot]) || 0),
+    })).sort((a, b) => a.role - b.role)
+    return {
+      team: {name: index ? 'Соперники' : 'Ваша команда'}, win: index ? !owner.win : owner.win, players,
+      towers: objectives?.tower?.kills, dragons: objectives?.dragon?.kills, barons: objectives?.baron?.kills,
+    }
+  })
+  if (sides.every(side => side.players.length === 5)) return {started, seconds, sides}
+}
 
 export function riotHistory(key, request = fetch) {
   let resumeAt = 0
@@ -45,7 +71,7 @@ export function riotHistory(key, request = fetch) {
       const player = data?.info?.participants.find(p => p.puuid === a.puuid)
       const date = data?.info?.gameStartTimestamp
       if (player && typeof player.win === 'boolean' && Number.isFinite(date)) {
-        a.matches.set(id, {date: Math.floor(date / day) * day, win: player.win})
+        a.matches.set(id, {date: Math.floor(date / day) * day, win: player.win, solo: soloResult(data.info, player)})
       } else {
         a.skipped = true
       }
@@ -82,6 +108,7 @@ export function riotHistory(key, request = fetch) {
         ? 'Лимит Riot API. Повторите через ' + Math.ceil((resumeAt - Date.now()) / 1000) + ' с.'
         : 'Не удалось загрузить все матчи из Riot. Попробуйте ещё раз.'
     }
+    const recent = []
     const series = accounts.map(a => {
       const days = new Map()
       for (const [id, match] of a.matches) {
@@ -93,10 +120,17 @@ export function riotHistory(key, request = fetch) {
         const row = days.get(match.date)
         row.games++
         row.wins += Number(match.win)
+        if (match.solo) recent.push({id, account: a.id, match})
       }
       return [...days.values()]
     })
     const missing = accounts.filter(a => !a.puuid && a.refreshed).map(a => a.id)
-    return {start, series, more: !!queue.length, error, missing, skipped: accounts.some(a => a.skipped)}
+    recent.sort((a, b) => b.match.solo.started - a.match.solo.started)
+    const solo = []
+    for (const {id, account, match} of recent) {
+      if (solo.length < recentLimit) solo.push({id, account, ...match.solo})
+      else delete match.solo
+    }
+    return {start, series, solo, more: !!queue.length, error, missing, skipped: accounts.some(a => a.skipped)}
   }
 }

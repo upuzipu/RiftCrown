@@ -20,6 +20,7 @@ const logout = el('#logout')
 const login = el('.discord-button')
 
 const content = createRoot(el('#player-content'))
+const matches = createRoot(el('#history'))
 const demo = import.meta.env.MODE === 'pages' || new URLSearchParams(location.search).has('demo')
 let savedId = ''
 let timer
@@ -60,6 +61,7 @@ function guest(message, configured) {
   state = null
   drawNumber++
   cards.render(null)
+  matches.render(null)
   document.querySelectorAll('.toast:has(.undo)').forEach(item => item.remove())
   logout.hidden = member.hidden = form.hidden = el('#sync').hidden = true
   field.value = feedback.textContent = el('#sync-note').textContent = ''
@@ -74,12 +76,15 @@ function guest(message, configured) {
 async function stats(history) {
   const number = ++drawNumber
   if (!state?.riotIds.length || (!demo && !history)) {
+    if (!demo) matches.render(null)
     content.render(createElement(PlayerInfo))
     return
   }
   try {
-    const { Stats } = await import('./stats.jsx')
-    if (number === drawNumber) content.render(createElement(Stats, {accounts: state.riotIds, history, demo}))
+    const [{ Stats }, { History }] = await Promise.all([import('./stats.jsx'), import('./history.jsx')])
+    if (number !== drawNumber) return
+    content.render(createElement(Stats, {accounts: state.riotIds, history, demo}))
+    if (!demo) matches.render(createElement(History, {solo: history.solo, loading: history.more && !history.error}))
   } catch {
     if (number === drawNumber) status.textContent = 'Не удалось загрузить статистику. Обновите страницу.'
   }
@@ -273,7 +278,7 @@ function demoProfile() {
     }
   }
   showProfile({ name: 'Вега', username: 'vega.demo' }, read())
-  import('./history.jsx').then(({ History }) => createRoot(el('#history')).render(createElement(History)))
+  import('./history.jsx').then(({ DemoHistory }) => matches.render(createElement(DemoHistory)))
     .catch(() => { status.textContent = 'Не удалось загрузить историю игр. Обновите страницу.' })
   window.addEventListener('storage', event => {
     if (event.key === key || !event.key) syncProfile(read())
