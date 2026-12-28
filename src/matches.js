@@ -2,7 +2,7 @@ import { captain, finished, home, teamById } from './scrims.js'
 
 // Fictional match results.
 // A custom game leaves no public record in the Riot API, so real results need another source.
-const champions = {
+export const champions = {
   'Орн': 'Ornn', 'Камилла': 'Camille', 'Гнар': 'Gnar', 'Вай': 'Vi', 'Седжуани': 'Sejuani', 'Ли Син': 'LeeSin', 'Ари': 'Ahri',
   'Орианна': 'Orianna', 'Сильас': 'Sylas', 'Джинкс': 'Jinx', 'Кай’Са': 'Kaisa', 'Эзреаль': 'Ezreal', 'Треш': 'Thresh',
   'Наутилус': 'Nautilus', 'Лулу': 'Lulu', 'Джакс': 'Jax', 'Фиора': 'Fiora', 'К’Санте': 'KSante', 'Нидали': 'Nidalee', 'Элиза': 'Elise',

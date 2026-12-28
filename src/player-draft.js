@@ -1,0 +1,144 @@
+import { champions } from './matches.js'
+
+// Rules of the player draft: 32 captains take 128 players in four rounds. Captains and players are fictional.
+export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
+export const rounds = 4
+export const turnTime = 30000
+const handSize = 5
+const botDelay = 2200
+
+function random(seed) {
+  return () => {
+    seed = seed + 0x6D2B79F5 | 0
+    let mixed = Math.imul(seed ^ seed >>> 15, 1 | seed)
+    mixed = mixed + Math.imul(mixed ^ mixed >>> 7, 61 | mixed) ^ mixed
+    return ((mixed ^ mixed >>> 14) >>> 0) / 4294967296
+  }
+}
+function shuffle(list, next) {
+  const result = [...list]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
+}
+
+const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
+export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф', 'Феникс', 'Сокол', 'Буран', 'Вихрь', 'Титан', 'Клык',
+  'Комета', 'Рубин', 'Янтарь', 'Север', 'Ястреб', 'Молот', 'Призрак', 'Пламя', 'Маяк', 'Шторм', 'Барс', 'Гранит', 'Искра', 'Кобальт', 'Рысь',
+  'Зенит', 'Ворон', 'Лотос'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length] }))
+
+// The first rank is the highest.
+const ranks = [['Мастер', '#d58cff'], ['Алмаз', '#8fb8ff'], ['Изумруд', '#5fd6a0'], ['Платина', '#7bc6da'], ['Золото', '#e6c069']]
+const divisions = ['I', 'II', 'III', 'IV']
+const pools = [
+  ['Орн', 'Камилла', 'Гарен', 'Дариус', 'Джакс', 'Фиора', 'Гнар', 'Сион'],
+  ['Ли Син', 'Вай', 'Вьего', 'Диана', 'Элиза', 'Нидали', 'Экко', 'Грейвз'],
+  ['Ари', 'Орианна', 'Виктор', 'Азир', 'Акали', 'Леблан', 'Сильас', 'Люкс'],
+  ['Джинкс', 'Кейтлин', 'Эзреаль', 'Кай’Са', 'Эш', 'Джин', 'Люциан', 'Тристана'],
+  ['Треш', 'Лулу', 'Леона', 'Наутилус', 'Пайк', 'Ракан', 'Моргана', 'Нами'],
+]
+// Every role has exactly as many players as there are teams without it, so a captain never runs out of choice.
+export const players = (() => {
+  const next = random(30)
+  const names = shuffle(['Тихий', 'Быстрый', 'Ночной', 'Старый', 'Рыжий', 'Седой', 'Хитрый', 'Лунный', 'Дикий', 'Гордый', 'Злой', 'Медный', 'Сонный',
+    'Вольный', 'Острый', 'Белый'].flatMap(first => ['Лис', 'Волк', 'Ворон', 'Кот', 'Енот', 'Барсук', 'Филин', 'Лось'].map(last => first + ' ' + last)), next)
+  return roles.flatMap((_, role) => captains.filter(item => item.role !== role).map(() => role)).map((role, id) => {
+    const tier = Math.floor(next() * ranks.length)
+    const division = tier ? Math.floor(next() * divisions.length) : 0
+    return {
+      id, role, name: names[id], riotId: names[id] + '#RU1',
+      rank: ranks[tier][0] + (tier ? ' ' + divisions[division] : ''), color: ranks[tier][1], strength: tier * divisions.length + division,
+      champions: shuffle(pools[role], next).slice(0, 3).map(name => ({ name, id: champions[name] })),
+    }
+  })
+})()
+
+const total = captains.length * rounds
+// A snake: every second round goes backwards.
+export function captainAt(turn) {
+  if (turn >= total) return undefined
+  const place = turn % captains.length
+  return captains[Math.floor(turn / captains.length) % 2 ? captains.length - 1 - place : place]
+}
+
+// `ends` is the deadline of a running turn, `left` keeps the rest of it on pause. `bots` choose for the
+// captains that this browser tab does not play.
+export const initialState = (seed = 1) => ({ seed, picks: [], redealt: false, ends: null, left: turnTime, bots: true })
+
+export function team(picks, captain) {
+  const lineup = roles.map(() => null)
+  picks.forEach((id, turn) => { if (captainAt(turn) === captain) lineup[players[id].role] = players[id] })
+  return lineup
+}
+const missing = (picks, captain) => team(picks, captain).flatMap((player, role) => player || role === captain.role ? [] : [role])
+
+function deal(state, pool, salt) {
+  const cards = shuffle(pool, random(Math.imul(state.seed, 7919) + state.picks.length * 2 + salt))
+  // One card for every missing role comes first, chance adds the rest.
+  const first = cards.filter((card, index) => cards.findIndex(item => item.role === card.role) === index)
+  return shuffle([...first, ...cards.filter(card => !first.includes(card))].slice(0, handSize), random(state.seed + state.picks.length))
+}
+// The hand follows from the state, so every viewer sees the same cards after a reload too.
+export function hand(state) {
+  const captain = captainAt(state.picks.length)
+  if (!captain) return []
+  const wanted = missing(state.picks, captain)
+  const taken = new Set(state.picks)
+  const pool = players.filter(player => wanted.includes(player.role) && !taken.has(player.id))
+  const cards = deal(state, pool, 0)
+  if (!state.redealt) return cards
+  const fresh = pool.filter(player => !cards.includes(player))
+  return deal(state, fresh, 1)
+}
+export const canRedeal = state => !state.redealt && hand({ ...state, redealt: true }).length > 0
+export const running = state => state.ends !== null
+export const finished = state => state.picks.length >= total
+export const timeLeft = (state, now) => running(state) ? Math.max(0, Math.min(turnTime, state.ends - now)) : state.left
+
+const mayAct = (state, viewer, turn) => running(state) && state.picks.length === turn && captainAt(turn)?.id === viewer
+function take(state, player, now) {
+  const next = { ...state, picks: [...state.picks, player.id], redealt: false, left: turnTime }
+  return { ...next, ends: finished(next) || !running(state) ? null : now + turnTime }
+}
+// `turn` is the turn the captain saw: a late answer from another tab changes nothing.
+export function pick(state, viewer, turn, id, now) {
+  const player = mayAct(state, viewer, turn) && timeLeft(state, now) > 0 && hand(state).find(item => item.id === id)
+  return player ? take(state, player, now) : state
+}
+export const redeal = (state, viewer, turn) => mayAct(state, viewer, turn) && canRedeal(state) ? { ...state, redealt: true } : state
+export const start = (state, now) => running(state) || finished(state) ? state : { ...state, ends: now + state.left }
+export const pause = (state, now) => running(state) ? { ...state, ends: null, left: timeLeft(state, now) } : state
+
+const strongest = state => hand(state).reduce((best, item) => item.strength < best.strength ? item : best)
+// The strongest card goes to a captain who is out of time, and to the ones played by the demo.
+export function step(state, viewer, now) {
+  if (!running(state)) return state
+  const left = timeLeft(state, now)
+  const bot = state.bots && captainAt(state.picks.length).id !== viewer && left <= turnTime - botDelay
+  return bot || !left ? take(state, strongest(state), now) : state
+}
+// Plays the turns before the next one of this captain, or all of them for a spectator.
+export function skipTo(state, viewer, now) {
+  let next = state
+  while (!finished(next) && captainAt(next.picks.length).id !== viewer) next = take(next, strongest(next), now)
+  return next
+}
+
+// Unknown or damaged browser data falls back to a new draft.
+export function restore(value) {
+  const state = initialState()
+  if (!value || !Number.isInteger(value.seed) || !Array.isArray(value.picks) || value.picks.length > total) return state
+  const taken = new Set()
+  for (const [turn, id] of value.picks.entries()) {
+    if (!players[id] || taken.has(id) || !missing(value.picks.slice(0, turn), captainAt(turn)).includes(players[id].role)) return state
+    taken.add(id)
+  }
+  const over = finished(value)
+  return {
+    seed: value.seed, picks: value.picks, redealt: value.redealt === true && !over, bots: value.bots !== false,
+    ends: Number.isFinite(value.ends) && !over ? value.ends : null,
+    left: Number.isFinite(value.left) ? Math.max(0, Math.min(turnTime, value.left)) : turnTime,
+  }
+}

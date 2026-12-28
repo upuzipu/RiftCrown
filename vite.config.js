@@ -17,13 +17,13 @@ export default defineConfig(({ mode }) => {
       // Preserve direct links and the existing Discord /account callback.
       if (req.method === 'GET' || req.method === 'HEAD') {
         req.url = req.url.replace(/^\/tournaments\/?(?=\?|$)/, '/')
-          .replace(/^\/(account|tournaments\/rift-crown(?:\/(?:scrims|team))?)(?=\?|$)/, '/$1/')
+          .replace(/^\/(account|tournaments\/rift-crown(?:\/(?:scrims|team|draft))?)(?=\?|$)/, '/$1/')
       }
       next()
     })
   }
   const input = ['index.html', 'account/index.html', 'tournaments/rift-crown/index.html',
-    'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html']
+    'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html']
   if (!pages) input.push('draft.html')
   return {
     publicDir: false,
