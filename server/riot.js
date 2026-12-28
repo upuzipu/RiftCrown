@@ -68,7 +68,7 @@ export function riotHistory(key, request = fetch) {
     } else {
       const id = a.pending.at(-1)
       const data = await get(endpoint + encodeURIComponent(id))
-      const player = data?.info?.participants.find(p => p.puuid === a.puuid)
+      const player = data?.info?.participants?.find(p => p.puuid === a.puuid)
       const date = data?.info?.gameStartTimestamp
       if (player && typeof player.win === 'boolean' && Number.isFinite(date)) {
         a.matches.set(id, {date: Math.floor(date / day) * day, win: player.win, solo: soloResult(data.info, player)})
@@ -111,6 +111,7 @@ export function riotHistory(key, request = fetch) {
     const recent = []
     const series = accounts.map(a => {
       const days = new Map()
+      const own = []
       for (const [id, match] of a.matches) {
         if (match.date < start) {
           a.matches.delete(id)
@@ -120,17 +121,16 @@ export function riotHistory(key, request = fetch) {
         const row = days.get(match.date)
         row.games++
         row.wins += Number(match.win)
-        if (match.solo) recent.push({id, account: a.id, match})
+        if (match.solo) own.push({id, account: a.id, ...match.solo})
       }
+      // Keep each account's latest games available if another tag is unlinked.
+      own.sort((a, b) => b.started - a.started)
+      for (const {id} of own.splice(recentLimit)) delete a.matches.get(id).solo
+      recent.push(...own)
       return [...days.values()]
     })
     const missing = accounts.filter(a => !a.puuid && a.refreshed).map(a => a.id)
-    recent.sort((a, b) => b.match.solo.started - a.match.solo.started)
-    const solo = []
-    for (const {id, account, match} of recent) {
-      if (solo.length < recentLimit) solo.push({id, account, ...match.solo})
-      else delete match.solo
-    }
+    const solo = recent.sort((a, b) => b.started - a.started).slice(0, recentLimit)
     return {start, series, solo, more: !!queue.length, error, missing, skipped: accounts.some(a => a.skipped)}
   }
 }

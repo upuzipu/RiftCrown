@@ -68,16 +68,17 @@ function demoItems({ champion, role, gold }) {
 }
 
 export function match({ id, opponent, date, time, type }) {
+  const solo = type === 'Одиночная игра'
   const next = random(id)
   const win = next() < 0.55
   const seconds = Math.round(1200 + next() * 1100)
   const minutes = seconds / 60
-  const solo = type === 'Одиночная игра'
+  const offset = solo ? Math.floor(next() * teams.length) : 0
   const picked = new Set()
   const sides = [home, teamById(opponent)].map((team, index) => ({
     team: solo ? {name: index ? 'Соперники' : 'Ваша команда'} : team, win: index ? !win : win,
     players: team.players.map((member, role) => {
-      const player = solo && role ? teams[(role + index + date.charCodeAt(9)) % teams.length].players[role] : member
+      const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
       const available = player.champions.filter(([name]) => !picked.has(name))
       const [name] = available[Math.floor(next() * available.length)]
       picked.add(name)
@@ -117,8 +118,8 @@ export function match({ id, opponent, date, time, type }) {
 }
 
 export function scoreboard(game) {
-  const { sides, seconds } = game
-  const minutes = seconds / 60
+  const sides = game.sides.map(side => ({...side, players: side.players.map(player => ({...player}))}))
+  const minutes = game.seconds / 60
   for (const side of sides) {
     for (const key of ['kills', 'deaths', 'gold', 'damage']) {
       side[key] = side.players.reduce((sum, player) => sum + player[key], 0)
@@ -135,7 +136,7 @@ export function scoreboard(game) {
   const ranking = sides.flatMap(side => side.players).sort((a, b) => b.score - a.score)
   for (const player of ranking) player.place = ranking.findIndex(item => item.score === player.score) + 1
   const me = sides[0].players.find(player => player.self)
-  return { ...game, win: sides[0].win, me, rival: sides[1].team.name }
+  return { ...game, sides, win: sides[0].win, me, rival: sides[1].team.name }
 }
 
 const examples = [
@@ -153,7 +154,9 @@ const examples = [
   ['foxes', '2026-12-09', '20:10', 'Одиночная игра'],
   ['thorn', '2026-12-08', '20:45', 'Скрим'],
   ['tide', '2026-12-06', '17:30', 'Турнирная игра'],
-].map(([opponent, date, time, type]) => ({ id: 'demo-' + date + opponent, opponent, date, time, type }))
+].map(([opponent, date, time, type]) => ({
+  id: 'demo-' + date + (type === 'Одиночная игра' ? '' : opponent), opponent, date, time, type,
+}))
 export function history(state, now) {
   const own = finished(state, now).map(({ id, from, to, slots }) => ({
     id: id + from, opponent: from === home.id ? to : from, date: slots[0].slice(0, 10), time: slots[0].slice(11) + ':00', type: 'Скрим', hour: slots[0],

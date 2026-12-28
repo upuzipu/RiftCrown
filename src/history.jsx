@@ -154,7 +154,7 @@ const moscow = new Intl.DateTimeFormat('ru', {
   day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow',
 })
 
-export function History({ solo, loading }) {
+export function History({ solo = [], loading }) {
   const games = useMemo(() => solo.map(game => scoreboard({
     ...game, type: 'Одиночная игра', when: moscow.format(game.started),
   })), [solo])
