@@ -22,7 +22,8 @@ function soloResult(info, owner) {
       items: Array.from({length: 7}, (_, slot) => Number(p['item' + slot]) || 0),
     })).sort((a, b) => a.role - b.role)
     return {
-      team: {name: teamId === 100 ? 'Синяя' : 'Красная'}, win: index ? !owner.win : owner.win, players,
+      team: teamId === 100 ? {name: 'Синяя', color: 'blue'} : {name: 'Красная', color: 'red'},
+      win: index ? !owner.win : owner.win, players,
       towers: objectives?.tower?.kills, dragons: objectives?.dragon?.kills, barons: objectives?.baron?.kills,
     }
   })

@@ -291,7 +291,7 @@ try {
       await page.route('**/api/stats', route => {
         assert.deepEqual(route.request().postDataJSON(), {owner: '101', version: 1})
         const sides = ['Синяя', 'Красная'].map((name, i) => ({
-          team: {name}, win: !i,
+          team: {name, color: i ? 'red' : 'blue'}, win: !i,
           players: ['Gnar', 'Vi', 'Ahri', 'Jinx', 'Lulu'].map((id, role) => ({
             champion: {id, name: id}, self: !i && !role, role, level: 14, items: Array(7).fill(0),
             kills: i ? 3 : 4, deaths: i ? 4 : 3, assists: 6, damage: 12000, gold: 9000, vision: 16, cs: 150,
@@ -319,6 +319,8 @@ try {
       await page.locator('.match-row').click()
       assert.match(await page.locator('.match-summary h3').innerText(), /Синяя\s+20 : 15\s+Красная/)
       assert.deepEqual(await page.locator('.team-summary h4').allTextContents(), ['Победа Синяя', 'Поражение Красная'])
+      assert.deepEqual(await page.locator('.details [data-side]').evaluateAll(nodes => nodes.map(n => n.dataset.side)),
+        ['blue', 'red', 'blue', 'red'])
       assert.equal(await page.locator('.game-team').first().locator('tr[data-self=true]').count(), 1)
       assert.equal(await page.locator('.game-team tbody tr').count(), 10)
       assert.equal(await page.locator('tr[data-self=true] strong').innerText(), account)
