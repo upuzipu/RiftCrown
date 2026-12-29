@@ -97,7 +97,7 @@ function weekly(pattern, now) {
 // Bookings keep the accepting team in `from` and the offering team in `to`.
 // `lots` are the hours our captain offers to other teams. `sign` holds the strokes of the captain's
 // signature, null means that the captain signed with the name.
-export const initialState = () => ({ lots: [], hours: {}, bookings: [], notes: [] })
+export const initialState = () => ({ lots: [], hours: {}, bookings: [], notes: [], chats: {} })
 
 const validSlots = list => Array.isArray(list) && list.every(item => /^\d{4}-\d\d-\d\dT\d\d$/.test(item))
 const validSign = list => Array.isArray(list) && list.length > 0 && list.every(points => Array.isArray(points) &&
@@ -119,6 +119,12 @@ export function restore(value) {
   if (Array.isArray(value.notes))
     state.notes = value.notes.filter(item => item && Number.isInteger(item.id) && Number.isFinite(item.at) && Array.isArray(item.teams) &&
       typeof item.title === 'string' && typeof item.text === 'string')
+  for (const [room, messages] of Object.entries(value.chats ?? {})) {
+    if (!room.startsWith('scrim:') || !Array.isArray(messages)) continue
+    state.chats[room] = messages.slice(-chatLimit).filter(message =>
+      viewers.includes(message?.author) && Number.isSafeInteger(message.id) && Number.isSafeInteger(message.at) && Math.abs(message.at) <= 8.64e15 &&
+      typeof message.text === 'string' && message.text.trim() && message.text.length <= messageLimit)
+  }
   return state
 }
 
@@ -244,7 +250,7 @@ export function accept(state, viewer, id, now, at = Date.now()) {
   const error = refusal(state, viewer, offer, now)
   if (error) return { state, error }
   const from = teamOf(viewer).id
-  const booking = { id, from, to: offer.team, slots: offer.shared, sign: offer.sign }
+  const booking = { id, from, to: offer.team, slots: offer.shared, sign: offer.sign, acceptedAt: at }
   return { state: notify({ ...state, bookings: [...state.bookings, booking] }, [
     { teams: [offer.team], captain: true, title: 'Противник найден', text: 'Команда «' + teamById(from).name + '» приняла ваш оффер.' },
     { teams: [from, offer.team], title: 'Скрим состоится', text: describe(booking) },
@@ -256,8 +262,29 @@ export const canCancel = (viewer, item, now) => isCaptain(viewer) && !item.demo 
 export function cancel(state, viewer, id, now, at = Date.now()) {
   const booking = state.bookings.find(item => item.id === id && item.slots.at(-1) >= now)
   if (!booking || !canCancel(viewer, booking, now)) return state
-  return notify({ ...state, bookings: state.bookings.filter(item => item !== booking) },
+  const chats = { ...state.chats }
+  delete chats[chatRoom(booking)]
+  return notify({ ...state, bookings: state.bookings.filter(item => item !== booking), chats },
     [{ teams: [booking.from, booking.to], title: 'Скрим отменён', text: describe(booking) }], at)
+}
+
+// Offer IDs can be reused after cancellation. Demo fixtures also repeat every week.
+export const chatRoom = item => ['scrim', item.id, item.from, item.to, item.slots[0], item.acceptedAt ?? 0].join(':')
+export const messageLimit = 500
+const chatLimit = 100
+
+export function sendMessage(state, viewer, room, body, now, at = Date.now()) {
+  const text = body.trim()
+  if (!text || text.length > messageLimit || !viewers.includes(viewer)) return state
+  const active = bookings(state, now)
+  const booking = active.find(item => chatRoom(item) === room)
+  if (!booking || ![booking.from, booking.to].includes(teamOf(viewer).id)) return state
+  const messages = state.chats[room] ?? []
+  const id = Math.max(at, (messages.at(-1)?.id ?? 0) + 1)
+  const rooms = new Set(active.map(chatRoom))
+  const chats = Object.fromEntries(Object.entries(state.chats).filter(([key]) => rooms.has(key)))
+  chats[room] = [...messages, { id, author: viewer, text, at }].slice(-chatLimit)
+  return { ...state, chats }
 }
 
 const divisions = ['IV', 'III', 'II', 'I']

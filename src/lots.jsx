@@ -35,8 +35,8 @@ function Request({ slots, onSign, onClose }) {
       <div><dt>Капитан</dt><dd>{name(home.players[0])}</dd></div>
     </dl>
     <Signature name={name(home.players[0])} typed={typed} signed={signed} strokes={strokes} onChange={setStrokes} onType={setTyped}/>
-    <button type="button" className="request-sign" disabled={signed || (!typed && !strokes.length)} onClick={() => {
-      if (onSign(typed ? null : compact(strokes))) setSigned(true)
+    <button type="button" className="request-sign" disabled={signed || (!typed && !strokes.length)} onClick={async () => {
+      if (await onSign(typed ? null : compact(strokes))) setSigned(true)
       else onClose()
     }}>{signed ? 'Лот в поиске' : 'Подписать'}</button>
   </div>
@@ -77,9 +77,9 @@ export function AddLot({ state, viewer, now }) {
       setChosen(slots)
     }
   }
-  function sign(strokes) {
+  async function sign(strokes) {
     let done
-    update(value => {
+    await update(value => {
       const next = postLot(value, viewer, chosen, true, now, strokes)
       done = next !== value
       return next
