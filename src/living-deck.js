@@ -1,5 +1,11 @@
-// The living deck: rest, hover and reshuffle. It draws the deck and never changes the order of the players.
+// The living deck: it lies on the table, gathers from flying cards and shuffles. It draws the deck and never changes the order of the players.
 import './living-deck.css'
+
+const size = 16
+const step = 2.2
+// How the table and the deck on it are turned, the same numbers as in .ld-camera.
+const lean = 56
+const turn = -16
 
 export class LivingDeck {
   constructor(root, { playerCount = 128, round = 1, onStateChange } = {}) {
@@ -20,29 +26,26 @@ export class LivingDeck {
     this.phase = 'idle'
     root.classList.add('ld-root')
     root.setAttribute('role', 'group')
-    root.innerHTML = '<div class="ld-floor" aria-hidden="true"></div><div class="ld-ring" aria-hidden="true"></div><div class="ld-shadow" aria-hidden="true"></div><div class="ld-anchor" aria-hidden="true"><div class="ld-camera"><div class="ld-float"></div><div class="ld-impact"></div><div class="ld-sparks"></div></div></div><div class="ld-empty" aria-hidden="true">В колоде пока нет игроков</div>'
-    this.stack = root.querySelector('.ld-float')
+    root.innerHTML = '<div class="ld-anchor" aria-hidden="true"><div class="ld-camera"><div class="ld-shadow"></div><div class="ld-pile"></div><div class="ld-impact"></div></div></div><div class="ld-empty" aria-hidden="true">В колоде пока нет игроков</div>'
+    this.stack = root.querySelector('.ld-pile')
     this.anchor = root.querySelector('.ld-anchor')
     this.trigger = document.createElement('button')
     this.trigger.type = 'button'; this.trigger.className = 'ld-trigger'
     this.trigger.setAttribute('aria-haspopup', 'dialog')
     this.trigger.innerHTML = '<span class="ld-trigger-hint">Смотреть игроков <span aria-hidden="true">↗</span></span>'
     root.append(this.trigger)
-    this.cards = Array.from({ length: 10 }, (_, index) => {
+    this.cards = Array.from({ length: size }, (_, index) => {
       const card = document.createElement('div')
       card.className = 'ld-card'
-      card.style.zIndex = String(index + 1)
-      const life = document.createElement('div'); life.className = 'ld-life'
-      const surface = document.createElement('div'); surface.className = 'ld-surface'
-      const image = document.createElement('div'); image.className = 'ld-back'
-      surface.append(image); life.append(surface); card.append(life); this.stack.append(card)
+      card.innerHTML = '<div class="ld-life"><div class="ld-surface"><div class="ld-back"></div></div><div class="ld-front"></div></div>'
       card.style.transform = this.rest(index)
-      const depth = 9 - index
-      life.style.setProperty('--ld-peek-x', `${-depth * 5}px`)
-      life.style.setProperty('--ld-peek-y', `${-6 - depth}px`)
-      life.style.setProperty('--ld-peek-r', `${-depth * 2.4}deg`)
+      card.style.setProperty('--ld-index', index)
+      // Only the upper cards fan out under the pointer.
+      card.style.setProperty('--ld-peek', Math.max(0, index - size + 6))
+      this.stack.append(card)
       return card
     })
+    this.fronts = this.cards.map(card => card.querySelector('.ld-front'))
     this.setPlayerCount(playerCount)
     const options = { signal: this.abort.signal }
     this.trigger.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') this.hover(true); }, options)
@@ -83,7 +86,7 @@ export class LivingDeck {
   setPlayerCount(count) {
     if (!Number.isInteger(count) || count < 0) throw new RangeError('playerCount must be a non-negative integer.')
     this.playerCount = count
-    this.cards.forEach((card, index) => { card.hidden = index < 10 - Math.min(10, count); })
+    this.cards.forEach((card, index) => { card.hidden = index >= Math.max(1, Math.ceil(count / 2)) || !count; })
     this.root.dataset.empty = String(count === 0)
     this.label()
     this.syncTrigger()
@@ -93,7 +96,7 @@ export class LivingDeck {
     this.trigger.setAttribute('aria-label', `Посмотреть игроков в колоде. В пуле: ${this.playerCount}.`)
   }
   syncTrigger() {
-    this.trigger.disabled = this.destroyed || !this.interactionEnabled || this.playerCount === 0 || !!this.running
+    this.trigger.disabled = this.destroyed || !this.interactionEnabled || this.playerCount === 0 || !!this.running || this.root.classList.contains('is-scattered')
     if (!this.trigger.disabled && (this.trigger.matches(':focus-visible') || (this.finePointer.matches && this.trigger.matches(':hover')))) this.hover(true)
   }
   setInteractionEnabled(enabled) {
@@ -103,7 +106,7 @@ export class LivingDeck {
   }
   hover(active) {
     cancelAnimationFrame(this.pointerFrame)
-    const allowed = active && !this.destroyed && !this.running && this.interactionEnabled && this.playerCount > 0
+    const allowed = active && !this.destroyed && !this.running && this.interactionEnabled && this.playerCount > 0 && !this.root.classList.contains('is-scattered')
     this.root.classList.toggle('is-hovered', Boolean(allowed))
     if (!allowed) { this.root.style.removeProperty('--ld-tilt-x'); this.root.style.removeProperty('--ld-tilt-y'); }
   }
@@ -115,7 +118,62 @@ export class LivingDeck {
     this.root.classList.toggle('is-suspended', document.hidden || !this.inView)
     if (document.hidden) this.animations.forEach(animation => animation.finish())
   }
-  rest(index) { const depth = 9 - index; return `translate3d(${depth * 1.7}px,${depth * 2.2}px,0) rotate(${depth * .24}deg)`; }
+  rest(index) { return `translate3d(${Math.sin(index * 5) * 1.5}px,${Math.cos(index * 3) * 1.5}px,${index * step}px) rotate(${Math.sin(index * 7) * 1.6}deg)`; }
+  // A place in front of the table: the card faces the viewer and shows its poster. x and y are counted on the screen from the deck.
+  hang(index) {
+    const { clientWidth: width, clientHeight: height } = this.root
+    const card = this.anchor.clientWidth
+    const columns = width < 700 ? 4 : 8
+    const row = Math.floor(index / columns)
+    const rows = size / columns
+    const noise = Math.sin(index * 12.9) * .5
+    const share = (index % columns + .5 + (row % 2 ? .12 : -.12)) / columns
+    // The button lies in the middle of a wide table.
+    const gap = columns === 8 ? 120 : 0
+    const large = Math.min(1, (width - gap * 2) / columns / card * 1.3)
+    const x = share * (width - gap * 2) + (share > .5 ? gap * 2 : 0) - this.anchor.offsetLeft - card / 2
+    const y = ((row + .5) / rows - .5) * Math.max(0, height - card * large * .8) * (rows > 2 ? 1 : .9) + noise * card * .16
+    return { x, y, z: noise * 70, roll: noise * 15, large }
+  }
+  pose({ x, y, z, roll, large }, flat = 0, flip = 180) {
+    return `rotateZ(${-turn * (1 - flat)}deg) rotateX(${-lean * (1 - flat)}deg) translate3d(${x}px,${y}px,${z}px) rotateZ(${roll}deg) rotateY(${flip}deg) scale(${large})`
+  }
+  scatter() {
+    this.root.classList.add('is-scattered')
+    this.syncTrigger()
+    this.cards.forEach((card, index) => { card.style.transform = this.pose(this.hang(index)); })
+  }
+  settle() {
+    this.root.classList.remove('is-scattered')
+    this.animations.forEach(animation => animation.finish())
+    this.cards.forEach((card, index) => { card.style.transform = this.rest(index); })
+    this.syncTrigger()
+  }
+  // The cards leave their places one by one, fly over the table, turn over and drop on the deck.
+  async gather(onLand) {
+    if (this.motion.matches || document.hidden) return this.settle()
+    this.scatter()
+    this.root.classList.add('is-gathering')
+    await Promise.all(this.cards.map(async (card, index) => {
+      const from = this.hang(index)
+      const last = { x: 0, y: 0, z: index * step, roll: 0, large: 1 }
+      const above = { x: from.x * .3, y: from.y * .3 - this.anchor.clientHeight * .5, z: 150, roll: from.roll * -1.4, large: 1.08 }
+      await this.animate(card, [
+        { transform: this.pose(from), easing: 'cubic-bezier(.5,0,.6,.7)' },
+        { transform: this.pose(above, .45, 70), offset: .58, easing: 'cubic-bezier(.2,.5,.35,1)' },
+        { transform: this.pose({ ...last, z: last.z + 34 }, 1, 0), offset: .84, easing: 'cubic-bezier(.6,0,1,.7)' },
+        { transform: this.pose(last, 1, 0) },
+      ], { duration: 820, delay: 120 + index * 135 }, true)
+      if (this.destroyed || !this.root.classList.contains('is-gathering')) return
+      card.style.transform = this.rest(index)
+      onLand?.(index)
+      this.animate(this.stack, [{ transform: 'none' }, { transform: 'translate3d(0,2px,-3px)' }, { transform: 'none' }], { duration: 130 })
+    }))
+    if (this.destroyed) return
+    this.root.classList.remove('is-gathering')
+    this.settle()
+    await this.pulse()
+  }
   emit(phase) {
     if (this.destroyed) return
     this.phase = phase
@@ -169,12 +227,14 @@ export class LivingDeck {
     if (this.destroyed) return
     this.root.classList.add('is-running'); this.root.setAttribute('aria-busy', 'true')
     if (this.motion.matches || document.hidden) return
+    // The cards slide over the table and rise a little above it.
     const width = this.anchor.clientWidth
-    const spread = Math.max(16, Math.min(148, (this.root.clientWidth - width * 1.65) / 2 - 25))
+    const middle = (size - 1) / 2
+    const spread = Math.max(16, Math.min(width * 1.15, (this.root.clientWidth - width * 1.65) / 2 - 25))
     const side = i => i % 2 === 0 ? -1 : 1
-    const lift = i => `translate3d(${(i - 4.5) * 1.2}px,${-26 - i * 1.3}px,0) rotate(${(i - 4.5) * .55}deg)`
-    const split = i => `translate3d(${side(i) * (spread + (i % 5) * 2)}px,${-35 + (i % 5) * 5}px,0) rotate(${side(i) * (14 + (i % 5) * 1.4)}deg)`
-    const fan = i => `translate3d(${(i - 4.5) * Math.min(5.5, spread / 12)}px,${-29 - Math.sin(i / 9 * Math.PI) * 13}px,0) rotate(${(i - 4.5) * 2}deg)`
+    const lift = i => `translate3d(0px,0px,${20 + i * 5}px) rotate(${(i - middle) * .7}deg)`
+    const split = i => `translate3d(${side(i) * (spread + i % 5 * 2)}px,${i % 5 * 5}px,${14 + i * 3}px) rotate(${side(i) * (14 + i % 5 * 1.4)}deg)`
+    const fan = i => `translate3d(${(i - middle) * 5}px,${Math.abs(i - middle) * 2}px,${16 + i * 3}px) rotate(${(i - middle) * 2.4}deg)`
     this.emit('lift')
     await Promise.all(this.cards.map((card, i) => this.animate(card, [{ transform: this.rest(i) }, { transform: lift(i) }], { duration: 300, easing: 'cubic-bezier(.16,1,.3,1)' }, true)))
     if (this.destroyed) return
@@ -183,38 +243,26 @@ export class LivingDeck {
     if (this.destroyed) return
     this.emit('shuffle')
     await Promise.all(this.cards.map((card, i) => {
-      const crossing = `translate3d(${-side(i) * spread * .42}px,${-48 - (i % 3) * 6}px,0) rotate(${-side(i) * 9}deg)`
-      return this.animate(card, [{ transform: split(i) }, { transform: crossing, offset: .62 }, { transform: fan(i) }], { duration: 630, delay: i * 38, easing: 'cubic-bezier(.35,0,.2,1)' }, true)
+      const crossing = `translate3d(${-side(i) * spread * .42}px,0px,${46 + i * 4}px) rotate(${-side(i) * 9}deg)`
+      return this.animate(card, [{ transform: split(i) }, { transform: crossing, offset: .62 }, { transform: fan(i) }], { duration: 630, delay: i * 24, easing: 'cubic-bezier(.35,0,.2,1)' }, true)
     }))
     if (this.destroyed) return
     this.emit('settle')
     await Promise.all(this.cards.map((card, i) => this.animate(card, [
       { transform: fan(i) },
-      { transform: `translate3d(${(9 - i) * 1.7}px,${(9 - i) * 2.2 + 7}px,0) rotate(0deg)`, offset: .72 },
       { transform: this.rest(i) }
-    ], { duration: 390, delay: (9 - i) * 9, easing: 'cubic-bezier(.22,.8,.3,1)' }, true)))
+    ], { duration: 390, delay: i * 9, easing: 'cubic-bezier(.22,.8,.3,1)' }, true)))
     if (!this.destroyed) await this.pulse()
   }
   async pulse() {
     if (this.motion.matches || document.hidden || this.destroyed) return
-    const ring = this.root.querySelector('.ld-impact')
-    const work = [this.animate(ring, [{ opacity: 0, transform: 'scale(1)' }, { opacity: .65, transform: 'scale(1.04)', offset: .15 }, { opacity: 0, transform: 'scale(1.2,1.12)' }], { duration: 430 })]
-    const layer = this.root.querySelector('.ld-sparks')
-    for (let i = 0; i < 10; i++) {
-      const angle = i / 10 * Math.PI * 2
-      const spark = document.createElement('span'); spark.className = 'ld-spark'
-      spark.style.left = `${50 + Math.cos(angle) * 49}%`; spark.style.top = `${50 + Math.sin(angle) * 48}%`
-      layer.append(spark)
-      work.push(this.animate(spark, [{ opacity: 0, transform: 'translate(0,0)' }, { opacity: .9, offset: .1 }, { opacity: 0, transform: `translate(${Math.cos(angle) * 25}px,${Math.sin(angle) * 25 - 8}px)` }], { duration: 380 + i % 3 * 30 }).then(() => spark.remove()))
-    }
-    await Promise.all(work)
+    await this.animate(this.root.querySelector('.ld-impact'), [{ opacity: 0, transform: 'scale(1)' }, { opacity: .8, transform: 'scale(1.05)', offset: .15 }, { opacity: 0, transform: 'scale(1.7)' }], { duration: 620, easing: 'ease-out' })
   }
   destroy() {
     this.destroyed = true
     cancelAnimationFrame(this.pointerFrame)
     this.abort.abort(); this.observer.disconnect()
     this.animations.forEach(animation => animation.cancel()); this.animations.clear()
-    this.root.querySelectorAll('.ld-spark').forEach(element => element.remove())
     this.root.classList.add('is-suspended'); this.root.classList.remove('is-running')
     this.root.setAttribute('aria-busy', 'false')
     this.syncTrigger()

@@ -1,59 +1,44 @@
-/* The silk, the ink of the cards and their paper take the colour of the theme that belongs to the avatar.
-   --back is the pattern on the back, --deep is under white text, --print is a coloured suit on paper. */
+/* The silk, the pattern on the back of the cards and their paper take the colour of the theme that belongs to the avatar. */
 :root {
   --silk: #c9502c;
   --sheen: #ffc7a0;
   --back: #c23b20;
-  --deep: #a93219;
-  --print: #cf3a24;
   --paper: #f4f0e8;
 }
 :root[data-theme="aqua"] {
   --silk: #2f8f88;
   --sheen: #c5fff5;
   --back: #1f7f78;
-  --deep: #17635e;
-  --print: #14776f;
   --paper: #ebf4f1;
 }
 :root[data-theme="cloud"] {
   --silk: #938e84;
   --sheen: #fff;
   --back: #6d675d;
-  --deep: #57524a;
-  --print: #85734f;
   --paper: #f3f1ec;
 }
 :root[data-theme="mocha"] {
   --silk: #c28a12;
   --sheen: #fff0a8;
   --back: #b07600;
-  --deep: #7d5200;
-  --print: #a56a00;
   --paper: #f8f1dc;
 }
 :root[data-theme="peach"] {
   --silk: #c97850;
   --sheen: #ffe2cc;
   --back: #c0633a;
-  --deep: #97461f;
-  --print: #bb5426;
   --paper: #f9eee6;
 }
 :root[data-theme="magenta"] {
   --silk: #a81f42;
   --sheen: #ff9db4;
   --back: #bb2649;
-  --deep: #8f1a37;
-  --print: #bb2649;
   --paper: #f8edf0;
 }
 :root[data-theme="peri"] {
   --silk: #5a5bb0;
   --sheen: #c9caff;
   --back: #5f60a6;
-  --deep: #474888;
-  --print: #5556a0;
   --paper: #eeeef8;
 }
 .player-draft {
@@ -256,9 +241,9 @@
   border-radius: 4px;
 }
 .queue-picks [data-suit] {
-  color: var(--suit);
-  background: var(--paper);
-  border-color: var(--paper);
+  color: #101013;
+  background: var(--rank);
+  border-color: var(--rank);
 }
 .player-draft .queue-picks svg {
   width: 13px;
@@ -385,29 +370,32 @@
   min-width: 0;
   height: calc(var(--card) * 1.84);
   pointer-events: none;
-  transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hand[data-waiting] {
-  height: calc(var(--card) * 1.12);
 }
 .deal,
-.ring {
+.row {
   height: 100%;
 }
-.ring {
+.row {
+  --step: min(var(--card) * 0.72, (100cqw - var(--card) * 1.12) / 4);
+
   position: relative;
-  touch-action: pan-y;
-  user-select: none;
   pointer-events: auto;
+}
+.deal {
+  container-type: inline-size;
 }
 .spot {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: calc(50% + var(--place) * var(--step) - var(--card) / 2);
+  top: calc(50% - var(--card) * 0.8);
   width: var(--card);
-  margin: calc(var(--card) * -0.8) 0 0 calc(var(--card) / -2);
   aspect-ratio: 5 / 8;
   perspective: 900px;
+  transform: translate(calc(var(--aside) * min(var(--card) * 0.4, 12cqw)), 0) rotate(var(--slant));
+  transition: transform 480ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.spot[data-front] {
+  transform: translateY(-5%) scale(1.06);
 }
 .player-card {
   position: absolute;
@@ -418,100 +406,12 @@
   transform-style: preserve-3d;
 }
 .player-card[aria-disabled] {
-  cursor: grab;
+  cursor: default;
 }
 
-/* Playing cards: paper, a suit for every role, the short rank in the corners. */
+/* Every card, its back and the deck have the cut corners of the site. */
 .player-draft {
-  --round: 12px;
-}
-[data-suit] {
-  --suit: #1d1f24;
-}
-[data-suit="1"],
-[data-suit="3"] {
-  --suit: var(--print);
-}
-.card-face {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8%;
-  width: 100%;
-  height: 100%;
-  container-type: inline-size;
-  color: #1d1f24;
-  background: var(--paper);
-  border-radius: var(--round);
-  backface-visibility: hidden;
-}
-.player-draft .card-face svg {
-  fill: none;
-  stroke: currentcolor;
-}
-.corner {
-  position: absolute;
-  top: 6cqw;
-  left: 6cqw;
-  display: grid;
-  justify-items: center;
-  gap: 2cqw;
-  color: var(--suit);
-  line-height: 1;
-}
-.corner:last-child {
-  inset: auto 6cqw 6cqw auto;
-  rotate: 180deg;
-}
-.corner b {
-  font-size: 11cqw;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.player-draft .corner svg {
-  width: 9cqw;
-  height: 9cqw;
-}
-.card-pip {
-  display: grid;
-  color: var(--suit);
-}
-.player-draft .card-pip svg {
-  width: 34cqw;
-  height: 34cqw;
-  stroke-width: 1.4;
-}
-.card-copy {
-  display: grid;
-  justify-items: center;
-  gap: 1.5cqw;
-  text-align: center;
-  font-size: max(11px, 7cqw);
-  line-height: 1.25;
-  font-weight: 600;
-  color: #5b5852;
-}
-.card-copy strong {
-  max-width: 82cqw;
-  color: #1d1f24;
-  font-size: max(13px, 10.5cqw);
-  line-height: 1.08;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.rank {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  white-space: nowrap;
-}
-.rank::before {
-  content: '';
-  width: 0.5em;
-  height: 0.5em;
-  background: var(--rank);
-  transform: rotate(45deg);
+  --cut: polygon(0 0, 91.2% 0, 100% 5.5%, 100% 100%, 8.8% 100%, 0 94.5%);
 }
 
 /* The Card hover tilt of Transitions.dev, https://transitions.dev/detail.html?t=3d-tilt, see THIRD_PARTY.txt. */
@@ -528,7 +428,7 @@
 .tilt-glare {
   position: absolute;
   inset: 0;
-  border-radius: var(--round);
+  clip-path: var(--cut);
   background:
     radial-gradient(circle 95px at var(--tilt-gx, 50%) var(--tilt-gy, 50%), #ffffff7a, #ffffff0f 52%, #fff0 84%),
     radial-gradient(circle 200px at var(--tilt-gx, 50%) var(--tilt-gy, 50%), #ffffff38, #ffffff0a 58%, #fff0 78%);
@@ -542,7 +442,7 @@
 .card-back {
   position: absolute;
   inset: 0;
-  border-radius: var(--round);
+  clip-path: var(--cut);
   background: var(--paper);
   backface-visibility: hidden;
   transform: rotateY(180deg);
@@ -565,20 +465,23 @@
   inset: -70px;
   pointer-events: none;
 }
+.card-glow {
+  filter: drop-shadow(0 2px 2px #0007) drop-shadow(0 14px 14px #0008);
+  transition: filter 160ms;
+}
 .card-glow::before {
   content: '';
   position: absolute;
   inset: 70px;
-  border-radius: var(--round);
-  box-shadow: 0 1px 3px #0006, 0 14px 30px -6px #000a;
-  transition: box-shadow 160ms;
+  background: #101013;
+  clip-path: var(--cut);
 }
-.player-card:focus-visible .card-glow::before,
-.player-card.is-tilting .card-glow::before {
-  box-shadow: 0 0 0 2px #fff, 0 26px 46px -10px #000c;
+.player-card:focus-visible .card-glow,
+.player-card.is-tilting .card-glow {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 24px 20px #000a);
 }
-.player-card[data-chosen] .card-glow::before {
-  box-shadow: 0 0 0 3px var(--swatch), 0 0 44px color-mix(in srgb, var(--swatch) 65%, transparent);
+.player-card[data-chosen] .card-glow {
+  filter: drop-shadow(0 0 2px var(--swatch)) drop-shadow(0 0 22px var(--swatch));
 }
 .round-news {
   text-align: center;
@@ -601,6 +504,15 @@
 }
 .deal-actions[data-wide] {
   grid-column: 1 / -1;
+}
+
+/* Before the start the button lies between the cards that hang over the table. */
+@media (width > 740px) {
+  .deal-actions[data-start] {
+    grid-row: 1;
+    align-self: start;
+    margin-top: calc(var(--card) * 0.62);
+  }
 }
 .deal-actions p {
   text-align: center;
@@ -655,8 +567,6 @@
   from { opacity: 0; }
 }
 .info-card {
-  --round: 18px;
-
   position: absolute;
   inset: 0;
   width: min(360px, 100vw - 40px, (100dvh - 40px) * 0.625);
@@ -682,19 +592,21 @@
   padding: 7% 8.5%;
   color: #fff;
   font-size: 14px;
-  background: var(--deep);
-  border: 13px solid var(--paper);
-  border-radius: var(--round);
+  background: linear-gradient(color-mix(in srgb, var(--rank) 34%, #131316), #131316 62%);
+  clip-path: var(--cut);
 }
 .player-draft .card-stats h3 {
   margin: 0;
-  font-size: 9cqw;
-  line-height: 1.1;
+  font: 850 8.6cqw/1.05 'Unbounded Variable', sans-serif;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
 }
 .card-stats p {
   display: flex;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--rank) 62%, #fff);
 }
 .card-stats dl {
   margin-top: auto;
@@ -755,7 +667,7 @@
   border-top: 1px solid #ffffff26;
 }
 .card-stats a:hover {
-  color: var(--paper);
+  color: color-mix(in srgb, var(--rank) 62%, #fff);
   text-decoration: underline;
 }
 .player-draft .card-stats a svg {
@@ -826,7 +738,6 @@
   width: 100%;
   aspect-ratio: 5 / 8;
   margin-bottom: 8px;
-  border-radius: 12px;
   transition: transform 120ms;
 }
 .captain-hand button:hover {
@@ -835,7 +746,8 @@
 .card-empty {
   place-items: center;
   color: var(--muted);
-  border: 1px dashed #ffffff40;
+  background: #ffffff12;
+  clip-path: var(--cut);
   font-size: 14px;
 }
 .deck-dialog {
@@ -914,22 +826,35 @@
   padding: 14px;
   text-align: left;
   font-size: 13px;
-  font-weight: 550;
-  color: #5b5852;
-  background: var(--paper);
-  border-radius: 10px;
-  transition: transform 110ms, box-shadow 110ms;
+  font-weight: 600;
+  color: #101013;
+  background: var(--rank);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  transition: transform 110ms, filter 110ms;
 }
 .deck-grid button:hover {
-  color: #5b5852;
   transform: translateY(-5px) rotate(-0.8deg);
-  box-shadow: 0 0 0 2px var(--swatch), 0 14px 26px #000a;
+  filter: brightness(1.14);
 }
 .player-draft .deck-grid svg {
-  width: 26px;
-  height: 26px;
-  margin-bottom: 10px;
-  color: var(--suit);
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 24px;
+  height: 24px;
+}
+.deck-grid b {
+  margin-bottom: 8px;
+  font: 900 38px/0.95 'Unbounded Variable', sans-serif;
+  letter-spacing: -0.07em;
+}
+.deck-grid [data-rarity="common"] {
+  color: color-mix(in srgb, var(--rank) 55%, #fff6ea);
+  background: color-mix(in srgb, var(--rank) 22%, #17171b);
+}
+.deck-grid [data-rarity="forbidden"] {
+  color: var(--rank);
+  background: linear-gradient(#0d0d10, #0d0d10) 50% / calc(100% - 3px) calc(100% - 3px) no-repeat var(--rank);
 }
 .deck-grid button:hover svg {
   transform: scale(1.15);
@@ -937,13 +862,10 @@
 .deck-grid strong {
   font-size: 17px;
   line-height: 1.15;
-  color: #1d1f24;
   letter-spacing: -0.03em;
 }
 .deck-grid [data-taken],
 .deck-grid [data-taken]:hover {
-  --suit: #8a9099;
-
   color: #a3a9b3;
   background: #1a1d22;
 }
@@ -1073,7 +995,7 @@
     grid-area: 3 / 1;
     height: 150px;
   }
-  .living-deck[data-centre] {
+  .living-deck:is([data-centre], [data-waiting]) {
     grid-area: 1 / 1;
     height: auto;
   }
@@ -1130,7 +1052,7 @@
   .deck-grid button,
   .captain-hand button,
   .queue-hero,
-  .hand,
+  .spot,
   .tilt-card {
     transition: none;
   }

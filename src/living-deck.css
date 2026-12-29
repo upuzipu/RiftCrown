@@ -1,155 +1,88 @@
-/* The living deck. --ld-left moves it between the corner of the table and the middle. */
+/* The living deck. --ld-left moves it between the side of the table and the middle, --ld-top puts it on the table. */
 .ld-root, .ld-root * {
   box-sizing: border-box;
 }
 .ld-root {
-  --ld-orange: var(--swatch);
+  --ld-top: 66%;
 
   position: relative;
-  isolation: isolate;
   color: #f6f1ec;
-}
-.ld-root .ld-floor {
-  position: absolute;
-  width: calc(var(--ld-width) * 2.6);
-  height: 60%;
-  left: var(--ld-left);
-  top: 78%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--swatch) 12%, transparent), transparent 68%);
-  pointer-events: none;
-}
-.ld-root .ld-ring {
-  position: absolute;
-  left: var(--ld-left);
-  top: 88%;
-  width: calc(var(--ld-width) * 1.5);
-  height: 24%;
-  transform: translate(-50%, -50%);
-  border: 1px solid color-mix(in srgb, var(--swatch) 12%, transparent);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.ld-root .ld-ring::after {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  border: 1px solid color-mix(in srgb, var(--swatch) 6%, transparent);
-  border-radius: 50%;
-}
-.ld-root .ld-shadow {
-  position: absolute;
-  width: calc(var(--ld-width) * 1.2);
-  height: 24px;
-  left: var(--ld-left);
-  top: 96%;
-  background: rgb(0 0 0 / 65%);
-  border-radius: 50%;
-  filter: blur(12px);
-  transform: translateX(-50%);
-  animation: ld-shadow 5.2s ease-in-out infinite;
 }
 .ld-root .ld-anchor {
   position: absolute;
   width: var(--ld-width);
   aspect-ratio: 5 / 8;
-  top: 50%;
+  top: var(--ld-top);
   left: var(--ld-left);
-  transform: translate(-50%, -50%);
-  perspective: 1300px;
+  margin: calc(var(--ld-width) * -0.8) 0 0 calc(var(--ld-width) / -2);
+  perspective: 1100px;
+  perspective-origin: 50% -30%;
 }
+
+/* The same tilt as the floor under the cards. living-deck.js repeats these angles. */
 .ld-root .ld-camera {
   position: absolute;
   inset: 0;
-  transform: rotateX(10deg) rotateY(-12deg) rotateZ(-6deg);
+  transform: rotateX(56deg) rotateZ(-16deg);
   transform-style: preserve-3d;
 }
-.ld-root .ld-camera {
-  transition: transform 160ms cubic-bezier(.16,1,.3,1);
-}
-.ld-root .ld-float {
+.ld-root .ld-pile, .ld-root .ld-life {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  animation: ld-float 5.2s ease-in-out infinite;
+}
+.ld-root .ld-shadow {
+  position: absolute;
+  inset: -4% -12% -7% -3%;
+  background: #000c;
+  filter: blur(13px);
+  transition: opacity 300ms;
+}
+.ld-root.is-scattered:not(.is-gathering) .ld-shadow {
+  opacity: 0;
 }
 .ld-root .ld-card {
   position: absolute;
   inset: 0;
-  border-radius: 11px;
-  transform-origin: 50% 70%;
-}
-.ld-root .ld-life {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
   transform-style: preserve-3d;
 }
 .ld-root .ld-life {
-  transition: transform 160ms cubic-bezier(.16,1,.3,1);
+  transition: transform 220ms cubic-bezier(.16,1,.3,1);
 }
-.ld-root .ld-card:nth-last-child(2) .ld-life {
-  animation: ld-slip 8.6s ease-in-out infinite;
-}
-.ld-root .ld-card:last-child .ld-life {
-  animation: ld-slip-top 7.3s ease-in-out infinite;
-}
-.ld-root .ld-surface {
+.ld-root :is(.ld-surface, .ld-front) {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  background: var(--paper);
-  box-shadow: 1px 2px 0 #b9b3a6, 0 0 0 1px #00000026, 0 9px 16px rgb(0 0 0 / 30%);
   backface-visibility: hidden;
 }
-.ld-root .ld-surface::after {
-  content: '';
-  position: absolute;
-  inset: -70% -90%;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 43%, rgb(255 255 255 / 18%) 50%, transparent 57%);
-  opacity: 0;
+
+/* The edge of every second card is darker, so the pile reads as a pile. */
+.ld-root .ld-surface {
+  background: var(--paper);
+  clip-path: var(--cut);
 }
-.ld-root .ld-card:last-child .ld-surface::after {
-  animation: ld-sheen 9s ease-in-out infinite;
+.ld-root .ld-card:nth-child(odd) .ld-surface {
+  background: color-mix(in srgb, var(--paper) 72%, #3a322b);
+}
+.ld-root .ld-front {
+  transform: rotateY(180deg);
 }
 .ld-root .ld-impact {
   position: absolute;
-  inset: -4px;
-  border: 1px solid var(--ld-orange);
-  border-radius: 15px;
+  inset: 0;
+  background: var(--sheen);
+  clip-path: polygon(evenodd, 0 0, 91.2% 0, 100% 5.5%, 100% 100%, 8.8% 100%, 0 94.5%, 0 0, 2% 1.2%, 2% 94%, 9.5% 98.8%, 98% 98.8%, 98% 6%, 90.5% 1.2%, 2% 1.2%);
   opacity: 0;
   pointer-events: none;
-}
-.ld-root .ld-sparks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.ld-root .ld-spark {
-  position: absolute;
-  width: 3px;
-  height: 6px;
-  background: var(--sheen);
-  box-shadow: 0 0 8px var(--swatch);
-  border-radius: 2px;
-}
-.ld-root.is-running .ld-float, .ld-root.is-running .ld-life {
-  animation: none;
-}
-.ld-root.is-running .ld-surface::after {
-  animation: none !important;
 }
 .ld-root .ld-trigger {
   appearance: none;
   position: absolute;
   left: var(--ld-left);
-  top: 50%;
-  width: calc(var(--ld-width) + 30px);
-  height: calc(var(--ld-width) * 8 / 5 + 35px);
+  top: var(--ld-top);
+  width: calc(var(--ld-width) * 1.5);
+  height: calc(var(--ld-width) * 1.35);
   transform: translate(-50%, -50%);
-  z-index: 30;
+  z-index: 1;
   border: 0;
   border-radius: 16px;
   padding: 0;
@@ -169,7 +102,7 @@
 .ld-root .ld-trigger-hint {
   position: absolute;
   left: 50%;
-  top: calc(100% - 62px);
+  top: calc(100% - 26px);
   transform: translate(-50%, 6px);
   display: flex;
   align-items: center;
@@ -189,23 +122,11 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
-.ld-root.is-hovered .ld-camera {
-  transform: translateY(-7px) rotateX(calc(10deg + var(--ld-tilt-x, 0deg))) rotateY(calc(-9deg + var(--ld-tilt-y, 0deg))) rotateZ(-3deg) scale(1.025);
-}
-.ld-root.is-hovered .ld-float, .ld-root.is-hovered .ld-life {
-  animation: none;
-}
 .ld-root.is-hovered .ld-life {
-  transform: translate(var(--ld-peek-x), var(--ld-peek-y)) rotate(var(--ld-peek-r));
+  transform: translate3d(calc(var(--ld-peek) * 9px), calc(var(--ld-peek) * -5px), calc(var(--ld-peek) * 9px)) rotate(calc(var(--ld-peek) * 3.4deg));
 }
-.ld-root.is-hovered .ld-card:last-child .ld-surface {
-  box-shadow: 0 0 0 2px #fff, 0 14px 26px #0006;
-}
-.ld-root.is-hovered .ld-card:last-child .ld-surface::after {
-  animation: ld-hover-sheen 720ms ease-out both;
-}
-.ld-root.is-pressed .ld-camera {
-  transform: translateY(2px) rotateX(8deg) rotateY(-9deg) rotateZ(-4deg) scale(.97);
+.ld-root.is-pressed .ld-life {
+  transform: none;
   transition-duration: 90ms;
 }
 .ld-root.is-running .ld-trigger-hint {
@@ -216,22 +137,6 @@
     opacity: 1;
     transform: translate(-50%, 0);
   }
-}
-@keyframes ld-hover-sheen {
-  0% {
-    transform: translateX(-65%);
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(65%);
-    opacity: 0;
-  }
-}
-.ld-root.is-suspended *, .ld-root.is-suspended *::after {
-  animation-play-state: paused !important;
 }
 .ld-root .ld-empty {
   display: none;
@@ -244,74 +149,18 @@
 .ld-root[data-empty="true"] .ld-anchor {
   visibility: hidden;
 }
-.ld-root[data-empty="true"] .ld-shadow {
-  display: none;
-}
 .ld-root[data-empty="true"] .ld-empty {
   display: block;
 }
-.ld-root :is(.ld-floor, .ld-ring, .ld-shadow, .ld-anchor, .ld-trigger) {
+.ld-root :is(.ld-anchor, .ld-trigger) {
   transition: left 520ms cubic-bezier(.4,0,.2,1);
-}
-@keyframes ld-float {
-  0%,100% {
-    transform: translateY(3px) rotateZ(-.7deg);
-  }
-  50% {
-    transform: translateY(-5px) rotateZ(.7deg);
-  }
-}
-@keyframes ld-slip {
-  0%,28%,60%,100% {
-    transform: translate(0,0) rotate(0);
-  }
-  42% {
-    transform: translate(5px,-3px) rotate(1.7deg);
-  }
-}
-@keyframes ld-slip-top {
-  0%,40%,76%,100% {
-    transform: translate(0,0) rotate(0);
-  }
-  56% {
-    transform: translate(-3px,-4px) rotate(-.8deg);
-  }
-}
-@keyframes ld-shadow {
-  0%,100% {
-    opacity: .7;
-    transform: translateX(-50%) scale(1);
-  }
-  50% {
-    opacity: .48;
-    transform: translateX(-50%) scale(.91);
-  }
-}
-@keyframes ld-sheen {
-  0%,62% {
-    transform: translateX(-65%);
-    opacity: 0;
-  }
-  67% {
-    opacity: 1;
-  }
-  80%,100% {
-    transform: translateX(65%);
-    opacity: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ld-root *, .ld-root *::after {
     animation: none !important;
     transition: none !important;
   }
-  .ld-root .ld-impact, .ld-root .ld-sparks {
+  .ld-root .ld-impact {
     display: none;
-  }
-  .ld-root.is-hovered .ld-camera, .ld-root.is-pressed .ld-camera {
-    transform: rotateX(10deg) rotateY(-12deg) rotateZ(-6deg);
-  }
-  .ld-root.is-hovered .ld-life {
-    transform: none;
   }
 }
