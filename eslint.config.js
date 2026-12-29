@@ -10,6 +10,6 @@ export default [
     rules: { 'no-unused-vars': ['error', { args: 'none' }] },
   },
   { files: ['src/**/*.{js,jsx}'], languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } } },
-  { files: ['server/**/*.js', 'vite.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['server/**/*.js', 'scripts/**/*.mjs', 'vite.config.js'], languageOptions: { globals: globals.node } },
   { files: ['tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ]
