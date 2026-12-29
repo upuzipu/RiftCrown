@@ -100,36 +100,50 @@ function owl({face, ink, low, mid, light, pearl, ring}) {
   face('#fff3bc',[0,-2,76],[5,16,75],[0,40,70])
 }
 
-// Sweep the horns up from the temples. The bronze ring sits in front of the muzzle.
-function bull({face, ink, low, mid, light, pearl, ring}) {
-  face(ink,[27,-42,6],[87,-30,0],[118,-55,-10],[133,-99,-22],[141,-39,-9],[113,3,1],[44,14,4])
-  face(pearl,[133,-99,-22],[126,-33,2],[83,-13,15],[118,-55,-10])
-  face(mid,[133,-99,-22],[141,-39,-9],[113,3,1],[126,-33,2])
-  face(light,[83,-13,15],[126,-33,2],[113,3,1],[53,3,11])
-  face(low,[50,-42,11],[84,-30,2],[96,6,3],[58,20,19])
-  face(mid,[50,-42,11],[84,-30,2],[83,-13,15])
-  face(ink,[47,7,7],[119,25,-21],[79,45,-9],[46,27,5])
-  face(mid,[62,16,10],[103,26,-8],[77,32,4])
-  face(low,[0,-76,1],[45,-63,3],[72,-18,24],[41,55,23],[0,68,56])
-  face(mid,[0,-76,1],[45,-63,3],[0,-12,69])
-  face(light,[0,-76,1],[13,-50,37],[0,-12,69])
-  face(ink,[0,-55,42],[11,-34,54],[0,-20,68])
-  face(ink,[12,-12,59],[76,-18,21],[58,24,34],[15,32,58])
-  face(light,[0,-10,66],[60,-38,30],[82,-27,18],[19,3,61])
-  face(mid,[19,3,61],[82,-27,18],[56,-5,38])
-  face('#ffab39',[22,7,59],[58,-3,40],[43,11,45],[27,12,57])
-  face(pearl,[30,7,60],[55,0,44],[38,9,50])
-  face(mid,[64,12,22],[44,56,16],[22,36,53])
-  face(low,[0,-8,65],[18,10,62],[38,35,52],[0,45,78])
-  face(ink,[0,24,76],[32,24,59],[48,45,41],[35,70,37],[0,72,57])
-  face(mid,[0,24,76],[33,24,59],[43,43,54],[0,53,75])
-  face(low,[0,53,75],[43,43,54],[34,62,46],[0,62,72])
-  ring(22,40,10,6,71,ink,ink)
-  for(let i=0;i<6;i++) {
-    const p=(j,r)=>[Math.sin(j*Math.PI/6)*r,67-Math.cos(j*Math.PI/6)*r,81]
-    if (i===0) continue
-    face(i%3===0 ? '#fff1be' : '#f6bc63',p(i,21),p(i+1,21),p(i+1,13),p(i,13))
-  }
+function tiger({face, ink, mid, light, pearl, hue}) {
+  const gold = '#ffae1b'
+  const stripe = '#221621'
+  const tip = [0,-83,9], temple = [71,-45,15], top = [44,-70,18]
+  const eye = [26,-5,63], cheek = [71,13,38], chin = [0,86,40]
+  const nose = [0,25,78], bridge = [0,-11,61]
+
+  face(ink,[41,-44,8],[60,-77,7],[90,-92,-2],[108,-80,-7],[108,-55,-2],[87,-30,6])
+  face(gold,[54,-40,15],[67,-72,9],[90,-86,4],[101,-75,4],[96,-55,9],[81,-39,19])
+  face(stripe,[62,-42,18],[76,-68,14],[97,-75,8],[94,-49,14],[82,-38,22])
+  face(pearl,[76,-50,20],[88,-64,15],[85,-44,20])
+  face(ink,tip,top,[81,-40,11],[100,-8,2],[90,-6,9],[121,24,-6],[88,22,9],[102,55,1],[67,48,17],[61,70,19],chin)
+  face(mid,top,temple,[95,-14,8],[54,-8,37])
+  face(gold,tip,top,[75,-32,23],cheek,[48,41,38],[0,42,66])
+  face(hue,tip,top,[48,-38,41],bridge)
+  face(light,tip,[21,-62,32],bridge)
+  face(ink,tip,[11,-73,21],[0,-30,59])
+  face(stripe,[0,-53,43],[45,-70,20],[24,-52,36],[0,-42,50])
+  face(ink,[0,-36,54],[51,-54,32],[33,-38,44],[0,-30,59])
+  face(ink,top,temple,[31,-24,52],[52,-46,36])
+  face(gold,[48,-8,43],[77,-24,27],[116,20,-3],[72,11,37])
+  face(stripe,[45,7,48],[86,-12,22],[72,4,36])
+  face(mid,[63,7,40],[96,49,7],[42,32,55])
+  face(pearl,[23,15,62],cheek,[94,47,10],[65,40,26],[59,64,23],[27,59,46])
+  face(ink,[46,12,52],[85,14,27],[68,24,36])
+  face(ink,[42,26,52],[80,40,24],[57,39,39])
+  face(ink,[44,39,50],[60,51,30],[43,54,38])
+
+  face(pearl,bridge,[46,-34,44],[69,-30,28],[33,-2,58],[11,7,69])
+  face(ink,[9,-10,65],[68,-28,32],[50,3,50],[25,10,57],[34,30,54],[13,13,67])
+  face(hue,eye,[49,-15,49],[42,-2,54],[31,2,61])
+  face(ink,[32,-7,61],[39,-10,57],[36,1,62])
+  face(gold,bridge,[12,-10,64],[19,12,69],[30,25,65],nose)
+  face(light,bridge,[9,15,77],nose)
+  face(ink,[0,30,71],[36,37,56],[47,55,41],[30,76,38],chin)
+  face(light,[0,53,64],[27,58,51],[18,72,48],[0,75,44])
+  face(pearl,[0,53,64],[27,58,51],[0,66,54])
+  face(pearl,[0,31,76],[29,21,66],[48,36,51],[39,52,55],[14,55,66],[0,46,74])
+  face(light,[29,21,66],[48,36,51],[39,52,55])
+  face(ink,[18,33,69],[28,34,65],[20,36,68])
+  face(ink,[23,40,66],[33,41,61],[24,43,66])
+  face(ink,[0,23,80],[17,25,76],[12,35,78],[0,41,80])
+  face('#b4502e',[0,24,81],[14,26,77],[0,33,84])
+  face(ink,[0,37,82],[4,45,79],[19,54,68],[0,48,77])
 }
 
 function fox({face, ink, low, mid, light, pearl}) {
@@ -221,12 +235,12 @@ function oracle({side, face, ink, low, mid, light, hue, pearl, ring}) {
   face(mid,[126,32,-1],[112,-2,4],[125,6,15])
 }
 
-const designs = {crown, aqua: tide, cloud: owl, mocha: bull, peach: fox, magenta: thorn, peri: oracle}
+const designs = {crown, aqua: tide, cloud: owl, mocha: tiger, peach: fox, magenta: thorn, peri: oracle}
 
 function sculpt(id) {
   const {color: hue} = themes[id]
   const ink = '#100f19'
-  const plates = []
+  let plates = []
   for (const side of [-1, 1]) {
     const face = (paint, ...points) => plates.push({
       paint, points: points.map(([x, y, z]) => new Vector3(x * side, y, z)),
@@ -243,6 +257,11 @@ function sculpt(id) {
     const mid = original ? mix(hue, side < 0 ? '#ffecd0' : ink, .29) : mix(hue, ink, side < 0 ? .33 : .54)
     const light = id === 'cloud' ? (side < 0 ? '#c1bfca' : '#85818c') : mix(hue, '#fff8e4', side < 0 ? .69 : .26)
     designs[id]({side, face, ring, hue, ink, low, mid, light, pearl: mix(hue, '#ffffff', .89)})
+  }
+  // Draw each pair together so the far cheek cannot cover the nose during a turn.
+  if (designs[id] === tiger) {
+    const right = plates.splice(plates.length / 2)
+    plates = plates.flatMap((left, i) => [left, right[i]])
   }
   return {plates, stroke: mix(hue, '#ffffff', .61)}
 }

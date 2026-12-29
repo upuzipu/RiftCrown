@@ -167,6 +167,12 @@ async function checkPagesDemo(browser) {
       const [name, tag] = [...card.children].map(node => node.getBoundingClientRect())
       return name.right <= tag.left + 1 && Math.abs(name.top - tag.top) <= 3
     })))
+    const tiger = page.locator('#avatars button[value="mocha"]')
+    assert.equal(await tiger.getAttribute('aria-label'), 'Тигр · Solar Gold')
+    await tiger.click()
+    await page.reload()
+    await page.locator('#avatars [aria-pressed="true"][value="mocha"]').waitFor()
+    assert.equal(await page.locator('html').evaluate(node => node.style.getPropertyValue('--swatch')), '#ffce32')
     await page.locator('.bars .recharts-surface').waitFor()
     assert.equal(await page.locator('.heatmap button').count(), 28 * 7)
     const month = await page.locator('.scoreline dd').first().textContent()
