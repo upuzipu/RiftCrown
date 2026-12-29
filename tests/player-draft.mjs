@@ -108,6 +108,17 @@ try {
   assert.equal(await page.locator('.queue li').count(), 5)
   await shot('waiting')
 
+  // Probe the shadow's hit area on both sides of the capped content column.
+  await page.setViewportSize({ width: 2560, height: 1440 })
+  const probe = await page.addStyleTag({ content: '.deal-area::before { pointer-events: auto }' })
+  assert(await page.locator('.deal-area').evaluate(area => {
+    const { top, height } = area.getBoundingClientRect()
+    return [1, innerWidth - 2].every(x => document.elementFromPoint(x, top + height / 2) === area)
+  }), 'The deck backdrop must reach both edges of a wide viewport')
+  await probe.evaluate(node => node.remove())
+  await fits()
+  await page.setViewportSize({ width: 1512, height: 945 })
+
   // Captains play in two tabs, a spectator watches in the third one.
   await page.getByLabel('Соперники выбирают сами').uncheck()
   const rival = await context.newPage()
