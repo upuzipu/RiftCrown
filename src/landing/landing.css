@@ -245,7 +245,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-static]):has(.platform) { scroll-behavior: smooth; }
+  :root:not([data-static]):has(.platform :target, .platform:target) { scroll-behavior: smooth; }
   .platform .visible { animation: enter-section 480ms cubic-bezier(.22, 1, .36, 1) backwards; }
   .visible .lineup-map li { animation: enter-section 420ms ease-out backwards; }
   .lineup-map li:nth-child(2) { animation-delay: 80ms; }
