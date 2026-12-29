@@ -1,0 +1,381 @@
+@import '@fontsource-variable/alumni-sans';
+@import '@fontsource-variable/playfair-display/wght-italic.css';
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-static]):has(.platform) { scroll-behavior: smooth; }
+}
+:root[data-static]:has(.platform) { scroll-behavior: auto !important; }
+
+.platform {
+  --red: #ad1209;
+  --butter: #fff7b5;
+  --paper: var(--red);
+  --type: var(--butter);
+  --display: 'Alumni Sans Variable', Impact, sans-serif;
+  --inset: max(4.2vw, 22px);
+  --frame: max(670px, 100svh);
+  --axis: 65%;
+  --cup-size: min(40vw, 67svh);
+  --cup-y: calc(var(--cup-size) * -.295);
+  --crown-size: calc(var(--cup-size) * 1.4);
+  --thread: calc(var(--cup-size) * .0274);
+  --crown-y: calc(var(--frame) * .42);
+
+  min-width: 0;
+  background: var(--red);
+}
+.platform main { overflow: clip; }
+.platform section, .platform footer, .platform .topbar, .platform .pour {
+  color: var(--type);
+  background: var(--paper);
+}
+.platform .light, .platform .topbar.light, .platform .pour.light {
+  --paper: var(--butter);
+  --type: var(--red);
+}
+.platform section {
+  isolation: auto;
+  overflow: visible;
+  padding: clamp(68px, 7.6vw, 156px) var(--inset);
+}
+.platform .topbar, .platform .pour {
+  transition: color 450ms ease, background-color 450ms ease;
+}
+.platform .topbar {
+  --ink: var(--type);
+  --swatch: var(--paper);
+
+  padding-inline: var(--inset);
+  border: none;
+}
+.platform .topbar:not(.scrolled) { background: transparent; }
+.platform .topbar .tools {
+  color: var(--paper);
+  background: var(--type);
+  padding-inline: 1.15em;
+  gap: .55em;
+  border-radius: 100px;
+  transition: background-color 400ms, color 400ms;
+}
+.platform .brand {
+  --ink: currentcolor;
+  --swatch: currentcolor;
+
+  color: inherit;
+  font-size: clamp(30px, 2.85vw, 62px);
+}
+.platform .topbar .tools a, .platform .jump, .platform .pill, .platform .motion-toggle {
+  min-height: 44px;
+  color: inherit;
+  font: 760 clamp(18px, 1.48vw, 31px) / 1 var(--display);
+  text-transform: uppercase;
+}
+.platform .topbar .tools .outline {
+  background: transparent;
+  padding: .6em 0;
+}
+.platform .topbar .tools .bell-button b { color: var(--type); background: var(--paper); }
+.platform .topbar .tools .bell-button { color: inherit; }
+.platform .topbar .tools .outline svg { display: none; }
+.platform .topbar .my-teams svg { display: none; }
+.platform .topbar .tools .my-teams:hover, .platform .jump:hover,
+.platform .motion-toggle:hover { text-decoration: underline; text-underline-offset: .22em; }
+.platform .topbar .bell-button:hover { transform: rotate(12deg); }
+.platform .topbar .outline:hover { text-decoration: underline; text-underline-offset: .22em; }
+.platform :focus-visible { outline: 3px solid currentcolor; outline-offset: 4px; }
+.platform ::selection { color: var(--paper); background: var(--type); }
+.platform main :is(h1, h2, h3, time), .figures {
+  font: 840 clamp(72px, 11vw, 270px) / .77 var(--display);
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.platform main h1 { font-size: min(16.7vw, 27svh); line-height: .745; }
+.platform :is(h1, h2) span { display: block; }
+.platform main p {
+  max-width: 28ch;
+  font: italic 480 clamp(19px, 1.72vw, 34px) / 1.26 'Playfair Display Variable', Georgia, serif;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+.platform main h2 + p, .platform main h1 + p {
+  margin-block: clamp(22px, 2.15vw, 50px) clamp(22px, 2.1vw, 46px);
+}
+.platform .pill {
+  display: inline-flex;
+  border-radius: 100px;
+  background: var(--type);
+  color: var(--paper);
+  justify-content: center;
+  padding: .84em 1.46em;
+  transition: color 250ms, background-color 250ms, box-shadow 230ms;
+}
+.platform .pill:is(:hover, :focus-visible), .platform .pack:hover .pill {
+  background: var(--paper);
+  color: var(--type);
+  box-shadow: inset 0 0 0 2px var(--type);
+}
+.platform .choices { display: flex; align-items: center; gap: 1.9vw; }
+.platform .jump { text-decoration: underline; text-underline-offset: .22em; }
+.platform .jump:hover { text-decoration-thickness: 2px; }
+.pour { position: relative; }
+.platform .scene {
+  height: var(--frame);
+  display: flex;
+  align-items: center;
+  padding-block: var(--top) 0;
+  background: transparent;
+  color: inherit;
+}
+.story-copy {
+  position: relative;
+  z-index: 3;
+  width: 43vw;
+}
+.platform .opening { padding-top: 2svh; }
+.platform .scene p { max-width: 32ch; }
+.platform .draw h2 { font-size: min(11.25vw, 21svh); }
+.platform .draw .story-copy { width: 36vw; }
+.platform .prize h2 { font-size: min(12.5vw, 22svh); }
+
+/* At their native sizes the two streams meet the edges at x=341/1024 and x=769/1536. */
+.gold {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.cup, .crown, .stream, .shine {
+  position: absolute;
+  left: var(--axis);
+}
+.cup {
+  width: var(--cup-size);
+  height: auto;
+  top: var(--cup-y);
+  translate: -33.3% 0;
+}
+.crown {
+  width: var(--crown-size);
+  bottom: var(--crown-y);
+  translate: -50% 50%;
+}
+.crown img { width: 100%; height: auto; display: block; }
+.stream {
+  width: var(--thread);
+  z-index: 1;
+  mask-image: linear-gradient(transparent, black 68px, black calc(100% - 68px), transparent);
+  translate: -50% 0;
+  top: calc(var(--cup-y) + var(--cup-size) * 1.5 - 72px);
+  bottom: calc(var(--crown-y) + var(--crown-size) / 3 - 72px);
+  background: linear-gradient(90deg, #dd7503, #fff276 9%, #ffb501 18%, #ffdc20 26%, #df7900 53%, #9d4400 70%, #fff27a 86%, #f5a00c 95%, #ac4900);
+}
+.shine {
+  width: calc(var(--thread) * .76);
+  translate: -50% 0;
+  top: calc(var(--cup-y) + var(--cup-size) * .78);
+  bottom: var(--crown-y);
+  z-index: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, black 68px, black calc(100% - 68px), transparent);
+}
+.shine::before {
+  content: '';
+  position: absolute;
+  inset: -50% 0 0;
+  background: linear-gradient(115deg, transparent 34%, #fff9a6ad 49%, #fff9cfeb 50%, transparent 62%) center / 100% 11%;
+  animation: cascade 1.1s linear infinite;
+}
+@keyframes cascade { to { translate: 0 11%; } }
+.twist {
+  width: min(40vw, 66svh);
+  aspect-ratio: 2 / 3;
+  position: absolute;
+  left: calc(var(--axis) - min(20vw, 33svh));
+  pointer-events: none;
+}
+.ribbon {
+  position: absolute;
+  inset: 0;
+  background: url('./ribbon.webp') center / contain no-repeat;
+}
+.ribbon.face {
+  z-index: 2;
+  clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%, 0 51%, 100% 51%, 100% 68%, 0 68%);
+}
+.gem {
+  position: absolute;
+  z-index: 2;
+  left: -7%;
+  top: 26%;
+  width: 15%;
+  aspect-ratio: .77;
+  background: url('./ruby.svg') center / contain no-repeat;
+  rotate: -22deg;
+}
+.gem:nth-of-type(2) { width: 10%; left: 91%; top: 47%; rotate: 33deg; }
+.gem:nth-of-type(3) { width: 7%; left: 10%; top: 79%; rotate: 16deg; }
+.figures {
+  position: absolute;
+  top: 26%;
+  right: var(--inset);
+  height: 55%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: clamp(17px, 1.6vw, 38px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.01em;
+}
+.figures li { display: flex; align-items: center; gap: .6em; }
+.figures li::before {
+  content: '';
+  width: 5vw;
+  height: 1px;
+  background: currentcolor;
+}
+.packs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5vw;
+  margin-top: 6vw;
+}
+.platform .pack {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  width: 100%;
+  gap: .8vw;
+  color: inherit;
+}
+.foil {
+  width: 86%;
+  align-self: center;
+  aspect-ratio: 2 / 3;
+  background: url('./packs.webp') left / 300% 100% no-repeat;
+  margin-bottom: 1.2vw;
+  filter: drop-shadow(0 1.2vw .65vw #6a1a0024);
+  transition: rotate 400ms, scale 400ms;
+}
+.pack:nth-child(2) .foil { background-position: center; }
+.pack:nth-child(3) .foil { background-position: right; }
+.pack:is(:hover, :focus-visible) .foil { rotate: -4deg; scale: 1.055; }
+.pack:nth-child(2):is(:hover, :focus-visible) .foil { rotate: 4deg; }
+.platform main h3 { font-size: clamp(28px, 2.6vw, 58px); line-height: 1; letter-spacing: .004em; font-weight: 780; }
+.platform .pack h3 { border-top: 1px solid; width: 100%; padding-top: 1vw; }
+.platform .pack p, .platform .matchday li p {
+  font-size: clamp(17px, 1.32vw, 27px);
+  font-weight: 470;
+  margin: 0 0 1em;
+  max-width: 34ch;
+}
+.pack .pill { margin-top: auto; }
+.platform .matchday {
+  display: grid;
+  grid-template-columns: 41% 1fr;
+  align-items: start;
+  gap: 4vw;
+  padding-block: 10vw;
+}
+.platform .matchday h2 { font-size: min(10vw, 230px); }
+.matchday ol { padding: 0; list-style: none; border-top: 1px solid; }
+.matchday li {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  align-items: center;
+  border-bottom: 1px solid;
+  padding: 2.2vw 0;
+}
+.platform .matchday time {
+  font-size: clamp(56px, 6.1vw, 145px);
+  font-variant-numeric: tabular-nums;
+}
+.platform .matchday li p { margin: .4em 0 0; }
+.platform .host p { max-width: 41ch; }
+.platform .host small {
+  display: block;
+  font: 570 clamp(13px, 1vw, 20px) / 1.4 'Manrope Variable', sans-serif;
+  margin-top: 1em;
+}
+.platform footer {
+  display: flex;
+  padding: 0 var(--inset) 1vw;
+  align-items: center;
+  gap: 2vw;
+  flex-wrap: wrap;
+}
+.platform footer::before { content: ''; width: 100%; height: 1px; background: currentcolor; }
+.platform footer .brand { margin-right: auto; }
+.platform .motion-toggle[aria-checked="true"] i { background: currentcolor; }
+.platform .motion-toggle[aria-checked="true"] i::before { background: var(--paper); }
+
+@media (max-width: 930px) {
+  .platform .topbar .tools { padding-inline: .8em; }
+  .platform .scene p { font-size: 18px; max-width: 30ch; }
+  .platform .choices { flex-wrap: wrap; gap: 12px; }
+  .figures li::before { width: 3vw; }
+  .platform main h3 { font-size: 25px; }
+  .platform .matchday time { font-size: 5.9vw; }
+}
+@media (max-width: 740px) {
+  .platform {
+    --frame: max(674px, 100svh);
+    --axis: 79%;
+    --cup-size: min(60vw, 40svh);
+    --cup-y: calc(var(--cup-size) * -.03);
+    --crown-size: min(84vw, 60svh);
+    --crown-y: calc(var(--frame) * .27);
+    --thread: max(7px, calc(var(--cup-size) * .028));
+  }
+  .platform .topbar .tools .outline svg { width: 21px; height: 21px; display: block; }
+  .platform .brand { font-size: 25px; }
+  .platform .topbar .my-teams span { display: inline; }
+  .platform .topbar .tools { gap: 0; padding: 0 2px 0 15px; }
+  .platform .scene { padding-top: max(170px, 30svh); align-items: start; }
+  .platform .story-copy, .platform .draw .story-copy { width: 68vw; }
+  .platform main h1 { font-size: min(22.5vw, 15svh); }
+  .platform main h2, .platform .prize h2, .platform .draw h2, .platform .matchday h2 {
+    font-size: min(18.5vw, 14svh);
+  }
+  .platform .opening h1 { font-size: min(25vw, 22svh); }
+  .platform .choices { flex-direction: column; align-items: start; gap: 3px; }
+  .platform .scene p { font-size: clamp(17px, 3.8vw, 22px); }
+  .platform .draw { align-items: center; padding-top: 0; }
+  .platform .draw .story-copy { width: 55vw; }
+  .platform .draw h2 { font-size: 15.5vw; }
+  .twist { width: 49vw; left: calc(var(--axis) - 24.5vw); }
+  .figures { display: none; }
+  .platform .prize { padding-top: calc(var(--top) + 50px); }
+  .platform .prize h2 { font-size: 17.5vw; }
+  .platform .prize .story-copy { width: 52vw; }
+  .platform .prize p { max-width: 16ch; }
+  .platform .collection { padding-top: 104px; }
+  .platform .draw .gem:first-of-type { left: 3%; }
+  .platform .host { min-height: 66svh; }
+  .platform .collection h2 { font-size: 14.5vw; }
+  .packs { grid-template-columns: 1fr; gap: 52px; margin-top: 46px; }
+  .platform .pack {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    gap: 8px 6vw;
+  }
+  .foil { grid-row: 1 / 4; width: 100%; margin: 0; }
+  .platform .pack h3 { padding-top: 12px; }
+  .platform .pack p { margin: 0 0 5px; font-size: 16px; }
+  .pack .pill, .draw .pill { font-size: 17px; padding: .64em 1.05em; width: fit-content; }
+  .platform .matchday { grid-template-columns: 1fr; padding-block: 74px; gap: 48px; }
+  .matchday li { padding: 22px 0; }
+  .platform .matchday time { font-size: 11vw; }
+  .platform .host h2 { font-size: 13.8vw; }
+  .platform footer { gap: 14px; padding-bottom: 18px; }
+  .platform .motion-toggle { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  .platform .topbar .tools { padding: 0; }
+  .platform .topbar .my-teams span { display: none; }
+  .platform .topbar .my-teams svg { display: block; }
+  .platform footer .brand::after { display: none; }
+}

@@ -75,6 +75,8 @@ const jump = async (id) => {
 }
 try {
   await page.goto(base, { waitUntil: 'networkidle' })
+  await click('.opening a[href="/tournaments/"]')
+  await page.waitForSelector('.featured')
   assert.equal(await page.locator('.featured').count(), 1)
   assert.equal(await page.locator('#space, .briefing, [data-register]').count(), 0)
   await click('.featured .text-link[href="/tournaments/rift-crown/"]')

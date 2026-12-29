@@ -2,7 +2,7 @@ import { themes, themeKey } from './src/themes.js'
 import { defineConfig, loadEnv } from 'vite'
 import { createApi } from './server/api.js'
 import { readFileSync } from 'node:fs'
-import { copyFile, mkdir } from 'node:fs/promises'
+import { copyFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export default defineConfig(({ mode }) => {
@@ -17,13 +17,12 @@ export default defineConfig(({ mode }) => {
     server.middlewares.use((req, res, next) => {
       // Preserve direct links and the existing Discord /account callback.
       if (req.method === 'GET' || req.method === 'HEAD') {
-        req.url = req.url.replace(/^\/tournaments\/?(?=\?|$)/, '/')
-          .replace(/^\/(account|teams|organize|tournaments\/rift-crown(?:\/(?:scrims|team|draft|register|bracket|match))?)(?=\?|$)/, '/$1/')
+        req.url = req.url.replace(/^\/(account|teams|organize|tournaments|tournaments\/rift-crown(?:\/(?:scrims|team|draft|register|bracket|match))?)(?=\?|$)/, '/$1/')
       }
       next()
     })
   }
-  const input = ['index.html', 'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
+  const input = ['index.html', 'tournaments/index.html', 'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
     'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html',
     'tournaments/rift-crown/bracket/index.html', 'tournaments/rift-crown/match/index.html', 'draft.html']
   return {
@@ -71,8 +70,6 @@ export default defineConfig(({ mode }) => {
       configureServer: attach,
       configurePreviewServer: attach,
       async writeBundle({ dir }) {
-        await mkdir(join(dir, 'tournaments'), { recursive: true })
-        await copyFile(join(dir, 'index.html'), join(dir, 'tournaments/index.html'))
         await copyFile('THIRD_PARTY.txt', join(dir, 'THIRD_PARTY.txt'))
       },
     }],

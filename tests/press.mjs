@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
 const event = 'tournaments/rift-crown/'
-const paths = ['', 'teams/', 'account/?demo', 'organize/', event, event + 'register/?demo', event + 'scrims/', event + 'team/', event + 'draft/', 'draft.html']
+const paths = ['', 'tournaments/', 'teams/', 'account/?demo', 'organize/', event, event + 'register/?demo', event + 'scrims/', event + 'team/', event + 'draft/', 'draft.html']
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
 await server.listen()
 const base = server.resolvedUrls.local[0]
@@ -33,7 +33,8 @@ const names = page => page.evaluate(() => window.played.splice(0).flatMap(item =
 
 try {
   // Every visible button of every page answers to a press and to a click.
-  await Promise.all(paths.map(async path => {
+  // Avoid starting all of the WebGL pages in Chrome at once.
+  for (const path of paths) {
     const page = await open(path)
     await record(page)
     const silent = await page.evaluate(() => {
@@ -53,10 +54,10 @@ try {
     })
     assert.deepEqual(silent, [], path)
     await page.context().close()
-  }))
+  }
 
   // Kinds, the keyboard and touch.
-  const home = await open('')
+  const home = await open('tournaments/')
   await record(home)
   const bell = home.locator('.bell-button')
   await bell.press('Enter')
