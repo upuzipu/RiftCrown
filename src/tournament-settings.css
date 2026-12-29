@@ -55,6 +55,7 @@
   padding: 11px 14px;
   cursor: pointer;
   border-top: 1px solid #ffffff1f;
+  transition: background-color 260ms;
 }
 .format-list label:has(:checked) {
   background: color-mix(in srgb, var(--swatch) 14%, transparent);
@@ -98,6 +99,7 @@
 }
 .series-list input {
   position: absolute;
+  z-index: 1;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -105,7 +107,14 @@
   cursor: pointer;
   opacity: 0;
 }
+.series-list i {
+  position: absolute;
+  inset: 0;
+  background: #faf8f4;
+  border-radius: 4px;
+}
 .series-list span {
+  position: relative;
   display: grid;
   place-items: center;
   min-width: 58px;
@@ -114,10 +123,10 @@
   font-weight: 700;
   color: #bbb9bf;
   border-radius: 4px;
+  transition: color 200ms;
 }
 .series-list :checked + span {
   color: #0b0b0d;
-  background: #faf8f4;
 }
 .series-list :focus-visible + span {
   outline: 3px solid var(--swatch);
@@ -131,4 +140,29 @@
     flex-wrap: wrap;
     padding-block: 8px;
   }
+}
+
+.settings-dialog[open]:not([data-still]) {
+  animation: settings-in 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.settings-dialog[open]:not([data-still])::backdrop {
+  animation: veil-in 320ms ease-out;
+}
+.settings-dialog[data-closing] {
+  animation: settings-out 260ms cubic-bezier(0.4, 0, 0.8, 0.4) forwards !important;
+}
+.settings-dialog[data-closing]::backdrop {
+  animation: veil-out 260ms ease-in forwards !important;
+}
+@keyframes settings-in {
+  from { opacity: 0; transform: translateY(34px) scale(0.97); }
+}
+@keyframes settings-out {
+  to { opacity: 0; transform: translateY(16px) scale(0.985); }
+}
+@keyframes veil-in {
+  from { opacity: 0; }
+}
+@keyframes veil-out {
+  to { opacity: 0; }
 }
