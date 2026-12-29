@@ -68,7 +68,7 @@ API подключён к локальным серверам Vite для раз
 | График оценок | Recharts и адаптация [столбцов Evil Charts](https://evilcharts.com/docs/recharts/bar-chart) |
 | Нажатия кнопок | [src/press.js](src/press.js) на Web Animations, подключён через шапку ко всем страницам. Вид анимации выбирается по классу и подписи кнопки, `data-press="off"` исключает элемент |
 | Подиумы драфта чемпионов | Модели во вставке [Khada](https://modelviewer.lol/embed-a-model), подиумы на CSS, металлическая рамка плитки по мотивам [beUI Metallic](https://beui.dev/components/motion/button/metallic) |
-| Монета для выбора сторон | Своя модель и бросок на [Three.js](https://threejs.org/) в `src/coin.js`, эмблема CTL |
+| Монета для выбора сторон | Своя модель и бросок на [Three.js](https://threejs.org/) в `src/coin.js`, эмблема CTL, пол из [Liquid Chrome](https://reactbits.dev/c/backgrounds/liquid-chrome) (React Bits) в `src/liquid-chrome.js` в цвете темы |
 | Шлемы игроков | Собственные координаты пластин, вращение в Three.js и перспективная проекция на Canvas 2D |
 | Пролёт Rift Crown | Lenis, GSAP и ScrollTrigger. Все страницы используют Manrope |
 
