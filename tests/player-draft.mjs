@@ -101,7 +101,7 @@ try {
     await target.locator('.queue').waitFor()
   }
   const button = (target, name) => target.getByRole('button', { name })
-  const active = target => target.locator('.queue [aria-current="step"]').getAttribute('data-captain')
+  const active = target => target.locator('.queue [aria-current="step"]:not([inert])').getAttribute('data-captain')
   const shot = name => page.screenshot({ path: '.local/player-draft/' + name + '.png', fullPage: true })
   const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow')
   await open(page)
@@ -158,8 +158,10 @@ try {
   await info.getByText('КДА').waitFor()
   assert.equal(await info.locator('li').count(), 3)
   assert((await info.getByRole('link').first().getAttribute('href')).startsWith('https://op.gg/'))
+  assert(await info.locator('.flip-card-side').first().evaluate(node => node.inert), 'the numbers are on the back')
   await page.keyboard.press('Escape')
   await info.waitFor({ state: 'detached' })
+  assert.equal(await cards.nth(1).evaluate(node => getComputedStyle(node).visibility), 'visible', 'the card is back in the row')
   await button(page, 'Следующие ходы').click()
   // The turn that left the queue fades out first.
   await page.waitForFunction(() => document.querySelectorAll('.queue li').length === 5 && document.querySelector('.queue li:nth-child(5) button').ariaLabel.includes('ход 6'))
@@ -169,7 +171,7 @@ try {
   await button(page, 'Забрать: ' + name).press('Enter')
   await rival.getByText('Ваш ход: выберите карту').waitFor()
   assert.equal(await active(page), '1')
-  await guest.locator('.teams > li').first().getByRole('button', { name }).waitFor()
+  await guest.locator('.teams table').first().getByRole('button', { name }).waitFor()
   await rival.locator('.player-card:not([aria-disabled])').first().click()
   await button(rival, /^Забрать/).click()
   await page.waitForFunction(() => document.querySelector('.queue [aria-current]').dataset.captain === '2')
@@ -232,8 +234,29 @@ try {
   await deck.waitFor({ state: 'hidden' })
   await page.locator('.round-news', { hasText: 'Круг 2' }).waitFor()
   assert(await pile.isDisabled(), 'the deck stays closed during the shuffle')
+  await cards.first().waitFor({ state: 'detached' })
   await cards.first().waitFor()
   assert.equal(await pile.getAttribute('aria-label'), 'Посмотреть игроков в колоде. В пуле: 24.')
+  // The cards go round at once and stop under the pointer, which also tilts the card.
+  const places = () => page.locator('.spot').evaluateAll(nodes => nodes.map(node => node.style.transform))
+  const moving = async () => { const from = await places(); await page.waitForTimeout(400); return String(from) !== String(await places()) }
+  for (let i = 0; i < 10 && !await moving(); i++);
+  assert(await moving())
+  await page.locator('.ring').scrollIntoViewIfNeeded()
+  const ring = await page.locator('.ring').boundingBox()
+  await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2, { steps: 3 })
+  for (let i = 0; i < 20 && await moving(); i++);
+  assert(!await moving())
+  await page.mouse.move(ring.x + ring.width / 2 + 9, ring.y + ring.height / 2 + 9)
+  await page.locator('.is-tilting').waitFor()
+  // A right click brings the card closer and turns it over.
+  await page.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2, { button: 'right' })
+  const near = page.locator('.info-card')
+  await near.waitFor()
+  await page.waitForFunction(() => document.querySelector('.flip-card-side').inert && new DOMMatrix(getComputedStyle(document.querySelector('.flip-card-rotor')).transform).m11 < -0.99)
+  assert.equal(await page.getByRole('link', { name: /#DEMO/ }).count() > 0, true)
+  await page.mouse.click(5, 400)
+  await near.waitFor({ state: 'detached' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
   // The rest of the draft is played by the demo.
@@ -245,10 +268,10 @@ try {
   await page.setViewportSize({ width: 820, height: 1100 })
   await fits()
   await button(guest, 'До конца').click()
-  await page.getByText('4/4').nth(7).waitFor()
-  assert.equal(await page.locator('.teams > li').count(), 8)
-  assert.equal(await page.locator('.teams dd').count(), 8 * roles.length)
-  assert.equal(await page.locator('.teams .vacant').count(), 0)
+  await page.waitForFunction(() => !document.querySelector('.teams [data-vacant]'))
+  assert.equal(await page.locator('.teams table').count(), 8)
+  assert.deepEqual(await page.locator('.teams table').first().locator('th').allTextContents(), ['Ник', 'Роль'])
+  assert.equal(await page.locator('.teams tbody tr').count(), 8 * roles.length)
   await fits()
   await page.setViewportSize({ width: 1512, height: 945 })
   await shot('teams')

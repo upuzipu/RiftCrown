@@ -52,7 +52,7 @@
 .ld-root .ld-anchor {
   position: absolute;
   width: var(--ld-width);
-  aspect-ratio: 5 / 7;
+  aspect-ratio: 5 / 8;
   top: 50%;
   left: var(--ld-left);
   transform: translate(-50%, -50%);
@@ -99,14 +99,9 @@
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
-  background: #101113;
-  border: 1px solid #703d29;
-  box-shadow: 1px 2px 0 #40271e, 2px 4px 0 #171310, 0 9px 16px rgb(0 0 0 / 30%);
+  background: #f4f0e8;
+  box-shadow: 1px 2px 0 #b9b3a6, 0 0 0 1px #00000026, 0 9px 16px rgb(0 0 0 / 30%);
   backface-visibility: hidden;
-}
-.ld-root .ld-card:last-child .ld-surface {
-  border-color: #ba5b30;
-  box-shadow: 1px 2px 0 #4c281a, 0 0 22px rgb(255 100 40 / 12%), 0 8px 20px rgb(0 0 0 / 40%);
 }
 .ld-root .ld-surface img {
   display: block;
@@ -160,7 +155,7 @@
   left: var(--ld-left);
   top: 50%;
   width: calc(var(--ld-width) + 30px);
-  height: calc(var(--ld-width) * 7 / 5 + 35px);
+  height: calc(var(--ld-width) * 8 / 5 + 35px);
   transform: translate(-50%, -50%);
   z-index: 30;
   border: 0;
@@ -212,8 +207,7 @@
   transform: translate(var(--ld-peek-x), var(--ld-peek-y)) rotate(var(--ld-peek-r));
 }
 .ld-root.is-hovered .ld-card:last-child .ld-surface {
-  border-color: #ff9a5c;
-  box-shadow: 0 0 0 1px #e67f43, 0 0 38px #f76a322e, 0 14px 26px #0006;
+  box-shadow: 0 0 0 2px #fff, 0 14px 26px #0006;
 }
 .ld-root.is-hovered .ld-card:last-child .ld-surface::after {
   animation: ld-hover-sheen 720ms ease-out both;

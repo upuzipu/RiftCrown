@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 250 400">
+  <defs>
+    <pattern id="net" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="translate(5)">
+      <path d="M10 5.5 14.5 10 10 14.5 5.5 10Z" fill="#fff" fill-opacity=".17"/>
+    </pattern>
+    <path id="crown" d="M100 191 94 160l16 12 15-23 15 23 16-12-6 31Z" fill="#c23b20"/>
+  </defs>
+  <rect width="250" height="400" fill="#f4f0e8"/>
+  <rect x="15" y="15" width="220" height="370" rx="9" fill="#c23b20"/>
+  <rect x="25" y="25" width="200" height="350" rx="4" fill="url(#net)" stroke="#f4f0e8" stroke-opacity=".75" stroke-width="2"/>
+  <circle cx="125" cy="200" r="74" fill="#c23b20" stroke="#f4f0e8" stroke-opacity=".75" stroke-width="2"/>
+  <circle cx="125" cy="200" r="64" fill="#f4f0e8"/>
+  <use xlink:href="#crown"/>
+  <use xlink:href="#crown" transform="rotate(180 125 200)"/>
+</svg>
