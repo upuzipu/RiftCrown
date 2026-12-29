@@ -1,4 +1,5 @@
 // Rules of the champion draft. The server and the draft in one browser run the same code.
+// `toss` is null until the coin gives the blue side of the first map to a team.
 // A team is 0 or 1, in the order of `teams`. `blue` is the team on the blue side, `first` is the team that picks first.
 export const modes = { classic: 'Обычный', fearless: 'Fearless', ironman: 'Ironman' }
 export const order = ['ban:010101', 'pick:011001', 'ban:1010', 'pick:1001']
@@ -23,7 +24,7 @@ const fresh = () => ({
 })
 
 export function createRoom(input) {
-  const { tournament, match, teams, bestOf, mode, seconds, timeout, blue, first = blue, pool, players = null } = input
+  const { tournament, match, teams, bestOf, mode, seconds, timeout, blue = 0, first = blue, pool, players = null } = input
   check([tournament, match, ...(Array.isArray(teams) ? teams : [])].every(
     (part) => typeof part === 'string' && part.trim() && part.length <= 80,
   ) && teams?.length === 2 && Array.isArray(teams), 'Укажите турнир, матч и две команды.')
@@ -41,12 +42,12 @@ export function createRoom(input) {
   check(champions.length >= minimum, 'Нужно минимум ' + minimum + ' разных чемпионов.')
   return {
     tournament: tournament.trim(), match: match.trim(), teams: teams.map((name) => name.trim()), players,
-    bestOf, mode, seconds, timeout, pool: champions, blue, first, revision: 0,
+    bestOf, mode, seconds, timeout, pool: champions, toss: null, blue, first, revision: 0,
     phase: 'waiting', score: [0, 0], games: [], moves: [], events: [], deadline: null, remaining: null, ...fresh(),
   }
 }
-// Rooms saved before swaps and lanes existed lack these fields.
-export const upgrade = (state) => ({ ...fresh(), players: null, first: state.blue, ...state })
+// Rooms saved before swaps, lanes and the coin existed lack these fields.
+export const upgrade = (state) => ({ ...fresh(), players: null, first: state.blue, toss: state.phase === 'waiting' ? null : state.blue, ...state })
 
 const teamStep = ({ kind, side }, first) => ({ kind, team: side === 0 ? first : 1 - first })
 export function turn(state) {
@@ -171,6 +172,7 @@ export function act(state, role, input, now) {
   } else if (['ready', 'request', 'withdraw', 'lanes', 'confirm'].includes(action) && team !== undefined) {
     if (action === 'ready') {
       check(['waiting', 'break'].includes(state.phase), 'Драфт уже идёт.', 409)
+      check(state.toss !== null, 'Сначала подбросьте монету.', 409)
       state.ready[team] = !state.ready[team]
       if (state.ready.every(Boolean)) begin(state, now)
     } else if (action === 'request') ask(state, team, input, now)
@@ -201,8 +203,15 @@ function judge(state, { action, winner, blue, first, ...input }, now) {
     const settings = createRoom({ ...state, seconds: input.seconds, timeout: input.timeout, pool: input.pool })
     Object.assign(state, { seconds: settings.seconds, timeout: settings.timeout, pool: settings.pool })
     event(state, 'configure', {}, now)
+  } else if (action === 'toss' && state.phase === 'waiting') {
+    check(state.toss === null, 'Монету уже подбросили.', 409)
+    state.toss = crypto.getRandomValues(new Uint8Array(1))[0] & 1
+    Object.assign(state, { blue: state.toss, first: state.toss })
+    event(state, 'toss', { blue: state.toss }, now)
   } else if (['start', 'sides'].includes(action) && idle) {
+    check(state.toss !== null, 'Сначала подбросьте монету.', 409)
     check(isTeam(blue) && isTeam(first), 'Выберите синюю сторону и первый пик.')
+    check(state.phase === 'break' || blue === state.toss, 'Стороны первой карты определила монета.', 409)
     Object.assign(state, { blue, first })
     if (action === 'start') begin(state, now)
     // Both captains have to see the new sides before they are ready.

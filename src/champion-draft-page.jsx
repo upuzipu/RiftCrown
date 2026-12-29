@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  ArrowLeft, ArrowLeftRight, ArrowRight, Ban, Bot, Box, Camera, Check, Crosshair, Flag, HeartPulse, Link2, Lock, Minus, Pause, Play, Plus, Radio, RefreshCw, RotateCcw, Search,
+  ArrowLeft, ArrowLeftRight, ArrowRight, Ban, Bot, Box, Camera, Check, CircleDollarSign, Crosshair, Flag, HeartPulse, Link2, Lock, Minus, Pause, Play, Plus, Radio, RefreshCw, RotateCcw, Search,
   Swords, Trees, Undo2, Volume2, VolumeX, WandSparkles, X,
 } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
@@ -12,6 +12,7 @@ import { championOf, champions, icon, lanes } from './champions.js'
 import { demoTeams, localRoom, maxBanned, params, serverRoom } from './champion-room.js'
 import { drawDraft } from './champion-picture.js'
 import { Podium } from './podium.jsx'
+import { SideToss } from './side-toss.jsx'
 import { EmblemIcon } from './scrims-ui.jsx'
 import { play, setSound, soundOn } from './sounds.js'
 
@@ -153,7 +154,7 @@ function Board({ state, locked, chosen, choose, confirm, mine, banning, title, o
 }
 
 // Before a map: sides, first pick and, in the draft without a server, the settings of the series.
-function Lobby({ room, state, rules }) {
+function Lobby({ room, state, rules, onFly, children }) {
   const { local } = room.current()
   const sides = (blue, first) => room.send({ action: 'sides', blue, first })
   const fresh = state.phase === 'waiting'
@@ -163,14 +164,19 @@ function Lobby({ room, state, rules }) {
   const toggle = (id) => setup({ banned: banned.some((item) => item.id === id) ? banned.map((item) => item.id).filter((item) => item !== id) : [...banned.map((item) => item.id), id] })
   // The list of banned champions takes the place of the sides: both do not fit on a laptop.
   const listing = local && fresh && banning
-  return <div className="lobby">
-    {!listing && <div className="versus">
+  const flag = (team) => <button type="button" className="chip" aria-pressed={state.first === team} disabled={!rules} onClick={() => sides(state.blueSide, team)}><Flag aria-hidden="true"/>Первый пик</button>
+  const readiness = (team) => <span className="readiness">{state.ready[team] && <Check aria-hidden="true"/>}{state.ready[team] ? 'Готовы' : 'Ждём готовности'}</span>
+  return <div className="lobby" data-coin={fresh && !listing || undefined}>
+    {!listing && fresh && <SideToss teams={state.teams} result={state.toss} onFly={onFly} onToss={rules && state.toss === null ? () => room.send({ action: 'toss' }) : undefined}
+      corner={(team) => <div className="corner-line" data-ready={state.ready[team] || undefined}>{flag(team)}{readiness(team)}</div>}/>}
+    {!listing && children && <div className="action">{children}</div>}
+    {!listing && !fresh && <div className="versus">
       {[state.blueSide, 1 - state.blueSide].map((team, side) => <div key={side} className="corner" data-side={sideKeys[side]} data-ready={state.ready[team] || undefined}>
         <p>{sideNames[side]}</p>
         <h2><Emblem name={state.teams[team]}/>{state.teams[team]}</h2>
         <div>
-          <button type="button" className="chip" aria-pressed={state.first === team} disabled={!rules} onClick={() => sides(state.blueSide, team)}><Flag aria-hidden="true"/>Первый пик</button>
-          <span className="readiness">{state.ready[team] && <Check aria-hidden="true"/>}{state.ready[team] ? 'Готовы' : 'Ждём готовности'}</span>
+          {flag(team)}
+          {readiness(team)}
         </div>
       </div>)}
       {rules && <button type="button" className="round" aria-label="Поменять стороны" onClick={() => sides(1 - state.blueSide, state.first)}><ArrowLeftRight aria-hidden="true"/></button>}
@@ -287,6 +293,7 @@ function Draft({ room }) {
   const [live, setLive] = useSaved('models', null)
   const [sound, setSoundState] = useState(soundOn)
   const [stream, setStream] = useState(params.has('stream'))
+  const [flying, setFlying] = useState(false)
   const [note, setNote] = useState('')
   const [asked, setAsked] = useSaved('enter', false)
   const dialog = useRef(null)
@@ -338,7 +345,11 @@ function Draft({ room }) {
   const mine = own === undefined ? [] : [own]
   const send = (data) => room.send(data)
   const models = (live ?? !still) && !narrow
-  const now = { moves: state.moves, lanes: state.lanes, blue: state.blueSide, done: false }
+  // While the coin is in the air the rest of the page doesn't know the sides either.
+  const undecided = state.phase === 'waiting' && (state.toss === null || flying)
+  // Until the first map starts the coin has the whole screen, the podiums are still empty.
+  const prelude = state.phase === 'waiting' && !stream
+  const now = { moves: state.moves, lanes: state.lanes, blue: undecided ? 0 : state.blueSide, done: false }
   // Between maps the podiums keep the last draft.
   const last = ['break', 'ended'].includes(state.phase) ? state.games.length - 1 : null
   const past = shownMap ?? last
@@ -395,6 +406,10 @@ function Draft({ room }) {
   function action() {
     if (target !== null) return <button type="button" className="go" disabled={!chosen} onClick={() => confirm(true)}><RefreshCw aria-hidden="true"/>Предложить репик</button>
     if (past !== null && shownMap !== null) return <button type="button" className="go quiet" onClick={() => showMap(null)}><Undo2 aria-hidden="true"/>К текущей карте</button>
+    if (undecided) {
+      if (flying) return <button type="button" className="go" disabled>Монета в воздухе</button>
+      return judge ? <button type="button" className="go" onClick={() => send({ action: 'toss' })}><CircleDollarSign aria-hidden="true"/>Подбросить монету</button> : <p>Монету подбросит судья</p>
+    }
     if (idle) {
       if (own !== undefined) return <button type="button" className="go" data-on={state.ready[own] || undefined} onClick={() => send({ action: 'ready' })}><Check aria-hidden="true"/>{state.ready[own] ? 'Отменить готовность' : 'Готов'}</button>
       if (seat === 'judge') return <button type="button" className="go" onClick={() => send({ action: 'start', blue: state.blueSide, first: state.first })}><Play aria-hidden="true"/>Начать драфт</button>
@@ -419,7 +434,7 @@ function Draft({ room }) {
   if (target !== null || shownMap === null && ['draft', 'paused'].includes(state.phase)) {
     middle = <Board key="board" state={state} locked={state.moves.filter((entry) => entry.team === own).length} chosen={chosen} choose={choose} confirm={confirm} mine={myTurn || target !== null} banning={(move ?? state.turn)?.kind === 'ban'} onCancel={() => setTarget(null)}
       title={move && <span>Репик: чем заменить {kinds[move.kind]} <strong>{move.champion ? championOf(move.champion).name : 'без чемпиона'}</strong>?</span>}/>
-  } else if (idle && shownMap === null) middle = <Lobby key="lobby" room={room} state={state} rules={judge}/>
+  } else if (idle && shownMap === null) middle = <Lobby key="lobby" room={room} state={state} rules={judge} onFly={setFlying}>{prelude && action()}</Lobby>
   else {
     const winner = game.done ? game.winner : null
     middle = <Lineups key={'lineups' + past + state.phase} game={game} state={state} heading={game.done ? state.phase === 'ended' && shownMap === null ? 'Победа в серии: ' + state.teams[winner] : 'Карта ' + (past + 1) + ': победа ' + state.teams[winner] : state.phase === 'roles' ? 'Расставьте роли' : 'Драфт собран'}>
@@ -432,7 +447,7 @@ function Draft({ room }) {
   const light = state.turn ? sideKeys[state.turn.team === state.blueSide ? 0 : 1] : undefined
 
   return <MotionConfig reducedMotion={still ? 'always' : 'never'}>
-    <div className="arena" data-light={light} data-live={models || undefined}>
+    <div className="arena" data-light={light} data-live={models || undefined} data-undecided={undecided || undefined} data-prelude={prelude || undefined}>
       <div className="light" aria-hidden="true"/>
       <div className="toolbar">
         <a className="tool" href={match} aria-label="Назад к турниру"><ArrowLeft aria-hidden="true"/><span className="tip" aria-hidden="true">Назад к турниру</span></a>
@@ -465,7 +480,7 @@ function Draft({ room }) {
         <Bans game={game} team={sides[1]} side={1} state={state} mine={own === sides[1]} repick={(index) => { setPicked(null); setTarget(index) }}/>
       </div>
       <div className="deck">
-        {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={sideNames[side] + ': ' + state.teams[team]}>
+        {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={(undecided ? '' : sideNames[side] + ': ') + state.teams[team]}>
           {lanes.map((_, player) => <Slot key={player} game={game} team={team} player={player} side={side} state={state} live={models} spin={!still} mine={own === team}
             swap={own === team ? swap : null} setSwap={setSwap} exchange={exchange} repick={(index) => { setPicked(null); setSwap(null); setTarget(index) }}/>)}
         </ol>)}
@@ -475,12 +490,12 @@ function Draft({ room }) {
             <span className="wins" role="img" aria-label={'Побед: ' + state.score[team]}>{Array.from({ length: Math.ceil(state.bestOf / 2) }, (_, index) => <i key={index} data-won={index < state.score[team] || undefined}/>)}</span>
           </div>)}</div>
           {['roles', 'playing', 'break', 'ended'].includes(state.phase) ? <div className="clock"><p className="score" role="img" aria-label={'Счёт ' + sides.map((team) => state.score[team]).join(':')}><span data-side="blue">{state.score[sides[0]]}</span>:<span data-side="red">{state.score[sides[1]]}</span></p></div> : <Clock room={room} state={state}/>}
-          <p className="phase" role="status">{phaseText(state, own)}</p>
+          <p className="phase" role="status">{undecided ? 'Выбор сторон' : phaseText(state, own)}</p>
           <ol className="track" aria-hidden="true">{order.map((step, index) => {
             const team = step.side === 0 ? game.first ?? state.first : 1 - (game.first ?? state.first)
             return <li key={index} data-kind={step.kind} data-side={sideKeys[team === sides[0] ? 0 : 1]} data-state={index < game.moves.length ? 'done' : !game.done && index === game.moves.length && state.turn ? 'now' : undefined}/>
           })}</ol>
-          <div className="action">{action()}</div>
+          <div className="action">{!prelude && action()}</div>
         </div>
       </div>
       <dialog ref={dialog} className="ask" onClick={(event) => { if (event.target === event.currentTarget) dialog.current.close() }}><div>
@@ -509,7 +524,7 @@ function Create() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + fields.organizer },
         body: JSON.stringify({
           tournament: fields.tournament, match: fields.match, teams: [fields.team0, fields.team1], bestOf: Number(fields.bestOf), mode: fields.mode,
-          blue: Number(fields.blue), seconds: Number(fields.seconds), timeout: fields.timeout, pool: fields.pool.split(/\r?\n/).map((name) => name.trim()).filter(Boolean),
+          seconds: Number(fields.seconds), timeout: fields.timeout, pool: fields.pool.split(/\r?\n/).map((name) => name.trim()).filter(Boolean),
           players: demoRosters(fields.team0, fields.team1),
         }),
       })
@@ -541,7 +556,6 @@ function Create() {
       <label>Вторая команда<input name="team1" defaultValue={given('team1')} maxLength="80" required/></label>
       <label>Формат<select name="bestOf" defaultValue={given('bestOf', '3')}>{[1, 3, 5].map((count) => <option key={count} value={count}>BO{count}</option>)}</select></label>
       <label>Режим<select name="mode">{Object.entries(modes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-      <label>Синяя сторона на первой карте<select name="blue" defaultValue={given('blue', '0')}><option value="0">Первая команда</option><option value="1">Вторая команда</option></select></label>
       <label>Секунд на ход<input name="seconds" type="number" min="10" max="120" defaultValue="30" required/></label>
       <label>По истечении времени<select name="timeout"><option value="pause">Пауза для судьи</option><option value="auto">Наведённый или первый доступный</option></select></label>
       <label>Ключ организатора<input name="organizer" type="password" maxLength="256" autoComplete="off" required/></label>

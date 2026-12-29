@@ -86,15 +86,15 @@ export function serverRoom(room, key) {
 const storage = 'rift-crown:champion-draft'
 const seatKey = storage + ':seat'
 export const seats = ['team0', 'team1', 'judge', 'viewer']
-const judged = ['start', 'sides', 'pause', 'resume', 'undo', 'reveal', 'result', 'configure']
+const judged = ['toss', 'start', 'sides', 'pause', 'resume', 'undo', 'reveal', 'result', 'configure']
 
-export function newRoom({ ids = [0, 3], bestOf = 3, mode = 'fearless', seconds = 30, banned = [], match = 'Тренировочный драфт', blue = 0, bot = true } = {}) {
+export function newRoom({ ids = [0, 3], bestOf = 3, mode = 'fearless', seconds = 30, banned = [], match = 'Тренировочный драфт', bot = true } = {}) {
   const teams = ids.map((id) => demoTeams[id] ?? demoTeams[0])
   const pool = champions.map((champion) => champion.id).filter((id) => !banned.includes(id))
   return {
     ...createRoom({
       tournament: 'Rift Crown', match, teams: teams.map((team) => team.name), players: teams.map((team) => team.players.map((player) => player.name)),
-      bestOf, mode, seconds, timeout: 'auto', blue, pool,
+      bestOf, mode, seconds, timeout: 'auto', pool,
     }), ids, bot,
   }
 }
@@ -105,7 +105,7 @@ function fromMatch() {
   const id = params.get('id')
   const event = id && tournament(tournamentState())
   const match = event && event.matches.find((item) => item.id === id)
-  return match?.ready ? newRoom({ ids: match.teams, bestOf: match.bo, match: match.title, blue: match.blue }) : null
+  return match?.ready ? newRoom({ ids: match.teams, bestOf: match.bo, match: match.title }) : null
 }
 
 export function localRoom() {
@@ -186,9 +186,11 @@ export function localRoom() {
     setBot: (bot) => change((state) => { state.bot = bot }),
     setup(settings) {
       try {
-        const { ids, bestOf, mode, seconds, match, blue, bot, pool } = raw
+        const { ids, bestOf, mode, seconds, match, bot, pool, toss, blue, first, phase } = raw
         const banned = champions.map((item) => item.id).filter((id) => !pool.includes(id))
-        write(newRoom({ ids, bestOf, mode, seconds, match, blue, bot, banned, ...settings }))
+        // New teams and a new series need a new toss, the other settings keep the old one.
+        const keep = phase === 'waiting' && !settings.ids && Object.keys(settings).length > 0
+        write({ ...newRoom({ ids, bestOf, mode, seconds, match, bot, banned, ...settings }), ...(keep ? { toss, blue, first } : {}) })
         store.set({ ...picture(), error: '' })
       } catch (error) {
         store.set({ error: error.message })

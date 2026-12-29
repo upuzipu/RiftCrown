@@ -21,9 +21,17 @@ const browser = await chromium.launch({ channel: 'chrome' })
 const base = server.resolvedUrls.local[0]
 const errors = []
 
+// The coin of the server and of the browser always falls on blue here, tests/draft.mjs checks that it is fair.
+const steady = () => {
+  const random = crypto.getRandomValues.bind(crypto)
+  crypto.getRandomValues = (list) => list instanceof Uint8Array && list.length === 1 ? list.fill(0) : random(list)
+}
+steady()
+
 async function context({ width = 1440, models = 'open', ...options } = {}) {
   const result = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', ...options })
   result.setDefaultTimeout(15000)
+  await result.addInitScript(steady)
   await result.route('https://ddragon.leagueoflegends.com/**', (route) => route.abort())
   // A stand-in for the frames of the 3D models.
   await result.route('https://modelviewer.lol/**', (route) => models === 'open' ? route.fulfill({ contentType: 'text/html', body: 'model' }) : route.abort())
@@ -48,7 +56,13 @@ async function room() {
   await button(organizer, 'Создать комнату').click()
   const urls = await Promise.all(['Судья', 'Rift', 'North', 'Зритель'].map((name) => organizer.getByRole('link', { name, exact: true }).getAttribute('href')))
   await Promise.all([judge, blue, red, viewer].map((page, index) => page.goto(urls[index])))
-  assert.equal(await button(blue, 'Поменять стороны').count(), 0)
+  // Only the judge tosses the coin, and everybody sees the sides.
+  await blue.getByText('Монету подбросит судья').waitFor()
+  assert.equal(await blue.getByRole('button', { name: /Подбросить|Готов/ }).count(), 0)
+  await button(judge, 'Подбросить монету').click()
+  await Promise.all([judge, blue, red, viewer].map((page) => page.getByText('За синих Rift, за красных North').waitFor()))
+  assert(await fits(viewer))
+  assert.equal(await button(judge, 'Подбросить монету').count(), 0)
   await button(blue, 'Готов').click()
   await button(red, 'Готов').click()
   await phase(blue, 'Ваш бан')
@@ -95,6 +109,13 @@ async function local() {
   await button(blue, 'Запретить чемпионов: 1').click()
   await red.goto(base + 'draft.html')
   await red.getByLabel('Вы играете за').selectOption('team1')
+  await button(blue, 'Подбросить монету').click()
+  // A new time keeps the sides, new teams need a new toss.
+  await button(blue, 'Готов').waitFor()
+  await blue.getByLabel('Время на ход').selectOption('60')
+  await blue.getByLabel('Команда 2').selectOption('4')
+  await button(blue, 'Подбросить монету').click()
+  await blue.getByLabel('Время на ход').selectOption('90')
   await button(blue, 'Готов').click()
   await button(red, 'Готов').click()
   await button(blue, 'Тимо, запрещён').waitFor()
@@ -173,6 +194,14 @@ async function bot() {
   const session = await context({ models: 'closed', reducedMotion: 'no-preference' })
   const page = await session.newPage()
   await page.goto(base + 'draft.html')
+  // The page keeps the result to itself while the coin is in the air.
+  await page.locator('.side-toss canvas[width]:not([width="300"])').waitFor()
+  await page.waitForTimeout(500)
+  await button(page, 'Подбросить монету').click()
+  await button(page, 'Монета в воздухе').waitFor()
+  assert.equal(await page.locator('.side-toss h2').count(), 0)
+  assert.equal(await page.getByText(/За синих/).count(), 0)
+  await page.getByText('За синих Северный ветер').waitFor({ timeout: 40000 })
   await button(page, 'Готов').click()
   await lock(page, 'Ари', 'Забанить')
   await phase(page, 'Ваш бан')
