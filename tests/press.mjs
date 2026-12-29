@@ -79,7 +79,7 @@ try {
 
   // A long press on the very corner of a stretched link still opens the card.
   const scrims = await open(event + 'scrims/')
-  const card = scrims.locator('article:has(.offer-body)').first()
+  const card = scrims.locator('article:has(h3 button)').first()
   await card.scrollIntoViewIfNeeded()
   await scrims.waitForTimeout(600)
   const box = await card.boundingBox()

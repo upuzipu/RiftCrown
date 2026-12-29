@@ -222,7 +222,9 @@ try {
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rift-crown:scrims')).lots.map(item => [item.slots.length, item.sign?.length])), [[3, undefined], [3, 1]])
   await shot('lots')
   await page.keyboard.press('Escape')
-  assert(await add.evaluate(element => element === document.activeElement))
+  // The popover gives the focus back when it is gone from the page.
+  await panel.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => document.activeElement.matches('.slide'))
   // The arrow opens the panel only when it is dragged past the mark, and closes it on the way back.
   const middle = button.y + button.height / 2
   async function slide(from, to) {
@@ -247,33 +249,35 @@ try {
   assert.equal(await page.getByRole('button', { name: 'Показать ещё неделю' }).count(), 0)
 
   // Three sections, each with its own cards.
-  const outline = () => page.locator('.offers').evaluate(grid => [...grid.children].reduce((result, item) => {
-    if (item.matches('h2')) result.push([item.textContent])
-    else if (item.matches('.offer')) result.at(-1).push(item.querySelector('.badge').textContent)
-    return result
-  }, []))
+  const outline = () => page.locator('.zone').evaluateAll(zones => zones.map(zone =>
+    [zone.querySelector('h2').firstChild.textContent, ...[...zone.querySelectorAll('.offer')].map(item => item.dataset.status)]))
   const before = await outline()
   const launcher = page.locator('.chat-launcher')
   assert.equal(await launcher.count(), 0)
   assert.equal(await page.locator('.chat-button').count(), 0)
   assert.deepEqual(before.map(item => item[0]), ['Мои скримы', 'Свободные офферы', 'Занятые'])
-  assert(before[1].slice(1).every(label => label === 'Свободно'))
-  assert(before[2].slice(1).every(label => ['Идёт', 'Занято'].includes(label)))
+  assert(before[1].slice(1).every(status => status === 'free'))
+  assert(before[2].slice(1).every(label => ['live', 'busy'].includes(label)))
 
   // A second tab acts as the rival captain and accepts our offer.
   const rival = await context.newPage()
   await rival.goto(root + 'scrims')
   await rival.getByLabel('Смотреть как').selectOption(foxes)
   const card = page.locator('.offer').first()
+  // Only the open blade shows its button. The strip of offers opens the one under the pointer.
+  await rival.locator('.blade', { hasText: 'Северный ветер' }).first().hover()
   await rival.getByRole('button', { name: /Принять скрим: Северный ветер, пн, 4 января/ }).click()
-  await rival.locator('.offer').first().getByText('Текущий').waitFor()
+  await rival.locator('.versus-card').waitFor()
+  // A captain with many scrims sees the next one large and a short list of the others.
+  assert.equal(await rival.locator('[data-zone=mine] .taken').count(), 6)
+  await rival.getByRole('button', { name: /Показать все/ }).first().click()
+  assert(await rival.locator('[data-zone=mine] .taken').count() > 6)
   await rival.locator('.toast', { hasText: 'Скрим состоится' }).waitFor()
   assert.equal(await rival.locator('.toast', { hasText: 'Противник найден' }).count(), 0)
   await page.bringToFront()
   await page.locator('.toast', { hasText: 'Противник найден' }).waitFor()
   await page.locator('.toast', { hasText: 'Скрим состоится' }).waitFor()
-  await card.getByText('Занято').waitFor()
-  await card.getByText('Текущий').waitFor()
+  await page.locator('.versus-card[data-status=busy]').waitFor()
   await launcher.waitFor()
   const chat = card.getByRole('button', { name: /Чат с командой «Ночные лисы»/ })
   const otherChat = rival.getByRole('button', { name: /Чат с командой «Северный ветер»/ })
@@ -317,13 +321,26 @@ try {
   assert.equal(await composer.inputValue(), 'Уже в лобби?')
   await page.keyboard.press('Escape')
   await rival.close()
-  assert.equal((await outline())[0][1], 'Занято', 'the accepted scrim moves to own scrims')
+  assert.equal((await outline())[0][1], 'busy', 'the accepted scrim moves to own scrims')
   await shot('scrims')
 
   // Pointing at a card shows the metal rim and the dent, and the card is not rotated.
   await card.hover()
   for (const part of ['.rim', '.offer-dent']) await page.waitForFunction(name => getComputedStyle(document.querySelector('.offer ' + name)).opacity === '1', part)
   assert.equal(await card.evaluate(element => getComputedStyle(element).transform), 'none')
+
+  // Every card shows the emblem of the average rank. Blades that do not fit scroll by day.
+  assert.equal(await page.locator('.offer:not(:has(.crest img))').count(), 0)
+  await page.setViewportSize({ width: 1100, height: 900 })
+  const strip = page.locator('.blades')
+  const day = page.locator('.strip-days button').last()
+  await day.click()
+  await page.waitForFunction(() => document.querySelector('.strip-days button:last-child').dataset.seen)
+  assert(await strip.evaluate(node => node.scrollLeft > 0))
+  await page.locator('.strip-turn button:last-child:disabled').waitFor()
+  await page.getByRole('button', { name: 'Предыдущие офферы' }).click()
+  await page.locator('.strip-turn button:last-child:enabled').waitFor()
+  await page.setViewportSize({ width: 1512, height: 945 })
 
   // The pinned card opens team details with the scrim and its cancel button.
   const opener = card.getByRole('button', { name: 'Ночные лисы', exact: true })

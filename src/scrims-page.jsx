@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarX2, Clock3, ExternalLink, Lock, Pin, Radio, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarX2, Clock3, ExternalLink, Lock, Radio, UserRound, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   accept, addDays, averageRank, canCancel, cancel, captain, chatRoom, home, listing, longDay, multisearch, postLot, refusal, shortDay, teamById,
@@ -14,6 +14,7 @@ import { AddLot } from './lots.jsx'
 import { Ink } from './signature.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import { ScrimChat } from './scrim-chat.jsx'
+import { RankCrest } from './rank.jsx'
 
 // beUI badge status, label and icon for every state of an offer.
 const badges = {
@@ -30,54 +31,150 @@ const sections = [
 // For its own teams a card shows the other side, for everyone else the team that made the offer.
 const facing = (item, own) => teamById(item.current && item.team === own ? item.opponent : item.team)
 const second = (item, own) => item.opponent && teamById(item.current ? own : item.opponent)
+const dayOf = item => item.slots[0].slice(0, 10)
+const parts = item => {
+  const [week, date] = shortDay(item.slots[0]).split(', ')
+  const [number, month] = date.split(' ')
+  return { week, number, month }
+}
 
-function Offer({ item, state, viewer, now, onOpen, onAccept }) {
+// What every card can do, whatever its shape.
+function useOffer(item, { state, viewer, now, onOpen, onAccept }) {
   const own = teamOf(viewer).id
   const team = facing(item, own)
   const other = second(item, own)
   const room = item.current && chatRoom(item)
   const reason = item.status === 'free' && !item.own ? refusal(state, viewer, item, now) : ''
   const badge = badges[item.status]
-  const depth = useDepth()
   const partial = item.shared?.length > 0 && item.shared.length < item.slots.length
-  return <motion.article layout className="offer" data-status={item.status} data-current={item.current || undefined}
-    style={{ ...depth.style, '--team': team.color }} {...depth.handlers}
-    initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
-    transition={{ duration: 0.25, layout: { duration: 0.5, delay: item.current ? 0.5 : 0.1, ease: [0.2, 0.75, 0.3, 1] } }}>
+  return {
+    team, other, rank: averageRank(team),
+    note: partial && !reason ? 'Общее время ' + timeRange(item.shared) : '',
+    title: <h3><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h3>,
+    badges: <div className="sc-badges">
+      <AnimatedBadge status={badge.status} icon={badge.icon} pulse={badge.pulse}>{badge.label}</AnimatedBadge>
+      {item.own && <AnimatedBadge status="info" icon={UserRound}>Ваш лот</AnimatedBadge>}
+    </div>,
+    action: <div className="sc-action">
+      {room && <ScrimChat key={viewer + room} viewer={viewer} room={room} team={team} slots={item.slots} messages={state.chats[room]}/>}
+      {item.status === 'free' && (item.own ? viewer === captain && <button type="button" className="text-link" aria-label={'Снять лот: ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots)}
+        onClick={() => update(value => postLot(value, viewer, item.slots, false, now))}>Снять</button>
+        : reason ? <span className="offer-note">{reason}</span>
+          : <CheckButton onClick={() => onAccept(item)} title="Принять скрим"
+            aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>)}
+    </div>,
+  }
+}
+const appear = { initial: { opacity: 0, y: 26 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.95 }, transition: { duration: 0.45, ease: [0.2, 0.75, 0.3, 1] } }
+
+function Shell({ item, team, className, style, children, ...props }) {
+  const depth = useDepth()
+  return <motion.article {...appear} className={'offer sc ' + className} data-status={item.status} data-current={item.current || undefined}
+    {...props} {...depth.handlers} style={{ ...depth.style, '--team': team.color, ...style }}>
     <MetalRim x={depth.x} hovered={depth.hovered}/>
-    <div className="offer-face">
-      <div className="offer-art">
-        <EmblemIcon team={team}/>
-        <AnimatePresence initial={false}>
-          {other && <motion.div key="other" className="offer-rival" style={{ '--team': other.color }}
-            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ duration: 0.45, ease: [0.2, 0.75, 0.3, 1] }}>
-            <EmblemIcon team={other}/>
-          </motion.div>}
-        </AnimatePresence>
-      </div>
-      <div className="offer-dent" aria-hidden="true"/>
-      <div className="offer-badges">
-        <AnimatedBadge status={badge.status} icon={badge.icon} pulse={badge.pulse}>{badge.label}</AnimatedBadge>
-        {item.current && <AnimatedBadge status="info" icon={Pin}>Текущий</AnimatedBadge>}
-        {item.own && <AnimatedBadge status="info" icon={UserRound}>Ваш лот</AnimatedBadge>}
-      </div>
-      <div className="offer-body">
-        <h3><button type="button" aria-haspopup="dialog" onClick={() => onOpen(item.id)}>{team.name}</button></h3>
-        <p>{shortDay(item.slots[0])}, <span>{timeRange(item.slots)}</span></p>
-        {other ? <p className="offer-extra">против «{other.name}»</p>
-          : partial && !reason ? <p className="offer-extra">Общее время {timeRange(item.shared)}</p> : null}
-        <div className="offer-foot">
-          <dl><dt>AVG ранг</dt><dd>{averageRank(team)}</dd></dl>
-          {room && <ScrimChat key={viewer + room} viewer={viewer} room={room} team={team} slots={item.slots} messages={state.chats[room]}/>}
-          {item.status === 'free' && (item.own ? viewer === captain && <button type="button" className="text-link" aria-label={'Снять лот: ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots)}
-            onClick={() => update(value => postLot(value, viewer, item.slots, false, now))}>Снять</button>
-            : reason ? <span className="offer-note">{reason}</span>
-              : <CheckButton onClick={() => onAccept(item)} title="Принять скрим"
-                aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>)}
-        </div>
-      </div>
-    </div>
+    <div className="sc-face">{children}<div className="offer-dent" aria-hidden="true"/></div>
   </motion.article>
+}
+const Avg = ({ rank }) => <dl className="sc-avg"><dt>AVG ранг</dt><dd>{rank}</dd></dl>
+
+// Our agreed scrim: two sides, a slanted seam and the time between them.
+function Versus({ item, ctx }) {
+  const own = teamById(teamOf(ctx.viewer).id)
+  const card = useOffer(item, ctx)
+  const day = parts(item)
+  return <Shell item={item} team={card.team} className="versus-card" style={{ '--own': own.color }}>
+    <div className="vs-side vs-own"><EmblemIcon team={own}/><strong>{own.name}</strong><Avg rank={averageRank(own)}/><RankCrest rank={averageRank(own)}/></div>
+    <div className="vs-time">{item.status === 'live' && card.badges}<span>{day.week}, {day.number} {day.month}</span><b>{timeRange(item.slots)}</b>{card.action}</div>
+    <div className="vs-side vs-rival"><EmblemIcon team={card.team}/>{card.title}<Avg rank={card.rank}/><RankCrest rank={card.rank}/></div>
+  </Shell>
+}
+
+// Tall slanted blades in one strip. The one under the pointer opens, the rest stay narrow.
+function Blade({ item, ctx, active, onActive }) {
+  const card = useOffer(item, ctx)
+  const day = parts(item)
+  return <Shell item={item} team={card.team} className="blade" data-day={dayOf(item)} data-active={active || undefined} onPointerOver={onActive} onFocus={onActive}>
+    <EmblemIcon team={card.team}/>
+    <div className="blade-date"><b>{day.number}</b><span>{day.month}<br/>{day.week}</span></div>
+    <RankCrest rank={card.rank}/>
+    <div className="blade-text">
+      {item.own && <AnimatedBadge status="info" icon={UserRound}>Ваш лот</AnimatedBadge>}
+      {card.title}<p>{timeRange(item.slots)}</p>{card.note && <p className="sc-note">{card.note}</p>}
+      <div className="sc-foot"><Avg rank={card.rank}/>{card.action}</div>
+    </div>
+  </Shell>
+}
+function Blades({ items, ctx }) {
+  const track = useRef(null)
+  const [picked, pick] = useState(null)
+  const [view, setView] = useState({ start: true, end: true, days: [] })
+  const current = items.find(item => item.id === picked) ?? items[0]
+  const days = [...new Set(items.map(dayOf))]
+  const smooth = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+
+  // The days whose blades are on the screen are lit, the arrows stop at the ends.
+  function measure() {
+    const box = track.current
+    const { left, right } = box.getBoundingClientRect()
+    const seen = [...box.children].filter(node => {
+      const place = node.getBoundingClientRect()
+      const middle = (place.left + place.right) / 2
+      return middle > left && middle < right
+    }).map(node => node.dataset.day)
+    const next = { start: box.scrollLeft < 8, end: box.scrollLeft + box.clientWidth > box.scrollWidth - 8, days: [...new Set(seen)] }
+    setView(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
+  }
+  useEffect(() => {
+    const observer = new ResizeObserver(measure)
+    observer.observe(track.current)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(measure, [items.length])
+  function show(day) {
+    const box = track.current
+    const node = [...box.children].find(item => item.dataset.day === day)
+    box.scrollTo({ left: node.offsetLeft - box.offsetLeft, behavior: smooth() })
+  }
+  const turn = side => track.current.scrollBy({ left: side * track.current.clientWidth * 0.8, behavior: smooth() })
+
+  return <div className="strip" data-start={view.start || undefined} data-end={view.end || undefined}>
+    {!(view.start && view.end) && <div className="strip-head">
+      <div className="strip-days" role="group" aria-label="Дни">{days.map(day => {
+        const { week, number, month } = parts({ slots: [day] })
+        return <button type="button" key={day} data-seen={view.days.includes(day) || undefined} onClick={() => show(day)}
+          aria-label={`${number} ${month}, офферов: ${items.filter(item => dayOf(item) === day).length}`}>
+          <b>{number}</b><span>{week}</span><i>{items.filter(item => dayOf(item) === day).length}</i></button>
+      })}</div>
+      <div className="strip-turn">
+        <button type="button" aria-label="Предыдущие офферы" disabled={view.start} onClick={() => turn(-1)}><ArrowLeft/></button>
+        <button type="button" aria-label="Следующие офферы" disabled={view.end} onClick={() => turn(1)}><ArrowRight/></button>
+      </div>
+    </div>}
+    <div className="blades" ref={track} onScroll={measure} data-lenis-prevent-horizontal=""><AnimatePresence mode="popLayout" initial={false}>
+      {items.map(item => <Blade key={item.id} item={item} ctx={ctx} active={item === current} onActive={() => pick(item.id)}/>)}
+    </AnimatePresence></div>
+  </div>
+}
+
+// Later scrims of our team and scrims of other teams are quiet rows.
+function Row({ item, ctx }) {
+  const card = useOffer(item, ctx)
+  const day = parts(item)
+  return <Shell item={item} team={card.team} className="taken" style={{ '--other': card.other.color }}>
+    <EmblemIcon team={card.team}/>
+    <div className="taken-text"><div className="taken-teams">{card.title}<span>против</span><strong>{card.other.name}</strong></div>
+      <p>{day.week}, {day.number} {day.month}, {timeRange(item.slots)}</p></div>
+    {item.current ? card.action : card.badges}
+    <div className="taken-rank"><RankCrest rank={card.rank}/><Avg rank={card.rank}/></div>
+  </Shell>
+}
+const rowLimit = 6
+function Rows({ items, ctx }) {
+  const [all, showAll] = useState(false)
+  return <>
+    <div className="taken-list">{(all ? items : items.slice(0, rowLimit)).map(item => <Row key={item.id} item={item} ctx={ctx}/>)}</div>
+    {items.length > rowLimit && !all && <button type="button" className="outline-action" onClick={() => showAll(true)}>Показать все ({items.length})</button>}
+  </>
 }
 
 // The native dialog keeps focus inside, closes on Escape and returns focus.
@@ -150,27 +247,26 @@ function Scrims() {
     if (!problem) grid.current.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
+  const ctx = { state, viewer, now, onOpen: open, onAccept: take }
+  const [mine, free, taken] = sections.map(({ has }) => items.filter(has))
   return <MotionConfig reducedMotion="user">
-    <DemoBar/>
-    <div className="list-head">
+    <div className="page-top">
+      <h1>Скримы</h1>
       {viewer === captain && now < tournamentStart && <AddLot state={state} viewer={viewer} now={now}/>}
-      <span className="timezone"><Clock3/>МСК</span>
+      <span className="timezone"><Clock3/>Время московское</span>
     </div>
     <p className="scrim-note" role="alert">{error}</p>
-    {!items.length && <div className="empty"><CalendarX2/><h2>Сейчас никто не ищет скрим</h2><p>Офферы появятся здесь, когда капитаны добавят лоты.</p></div>}
-    {items.length > 0 && <div ref={grid} className="offers">
-      <AnimatePresence mode="popLayout">
-        {/* One grid for all sections: a card keeps its identity and glides when it changes the section. */}
-        {sections.flatMap(({ id, title, empty, has }) => {
-          const cards = items.filter(has)
-          return [
-            <motion.h2 layout="position" key={id}>{title}</motion.h2>,
-            ...cards.map(item => <Offer key={item.id} item={item} state={state} viewer={viewer} now={now} onOpen={open} onAccept={take}/>),
-            !cards.length && <motion.p layout="position" key={id + '-empty'} className="offers-empty">{empty}</motion.p>,
-          ]
-        })}
-      </AnimatePresence>
+    {!items.length ? <div className="empty"><CalendarX2/><h2>Сейчас никто не ищет скрим</h2><p>Офферы появятся здесь, когда капитаны добавят лоты.</p></div>
+      : <div ref={grid} className="zones">
+      <div className="zone" data-zone="mine"><h2>{sections[0].title}</h2>
+        {mine.length ? <Versus key={mine[0].id} item={mine[0]} ctx={ctx}/> : <p className="offers-empty">{sections[0].empty}</p>}
+        {mine.length > 1 && <Rows items={mine.slice(1)} ctx={ctx}/>}</div>
+      <div className="zone" data-zone="free"><h2>{sections[1].title}<sup>{free.length}</sup></h2>
+        {free.length ? <Blades items={free.toSorted((a, b) => a.slots[0].localeCompare(b.slots[0]))} ctx={ctx}/> : <p className="offers-empty">{sections[1].empty}</p>}</div>
+      <div className="zone" data-zone="taken"><h2>{sections[2].title}<sup>{taken.length}</sup></h2>
+        {taken.length ? <Rows items={taken} ctx={ctx}/> : <p className="offers-empty">{sections[2].empty}</p>}</div>
     </div>}
+    <DemoBar/>
     <TeamCard item={all.find(item => item.id === opened)} viewer={viewer} now={now} onClose={() => open(null)}/>
   </MotionConfig>
 }
