@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-
 import { createApi } from '../server/api.js'
 
 const key = 'draft-ui-test-key'
-
 const server = await createServer({
   configFile: false,
   plugins: [{
@@ -20,58 +18,190 @@ const server = await createServer({
 })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
-try {
-  const base = server.resolvedUrls.local[0]
-  const errors = []
-  async function session(width = 1512) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
-    const page = await context.newPage()
-    page.on('pageerror', (error) => errors.push(error.message))
-    return page
-  }
-  const organizer = await session()
-  await organizer.goto(base + 'draft.html')
-  for (const [name, value] of Object.entries({
-    match: 'Тестовая серия', team0: 'Rift', team1: 'North', organizer: key,
-    pool: Array.from({ length: 60 }, (_, i) => 'Champion ' + (i + 1)).join('\n'),
-  })) await organizer.locator('[name=' + name + ']').fill(value)
-  await organizer.locator('[name=bestOf]').selectOption('3')
-  await organizer.getByRole('button', { name: 'Создать комнату' }).click()
-  const urls = {}
-  for (const role of ['Судья', 'Rift', 'North', 'Зритель']) {
-    const link = organizer.getByRole('link', { name: role, exact: true })
-    await link.waitFor()
-    urls[role] = await link.getAttribute('href')
-  }
-  const [judge, blue, red, viewer] = await Promise.all([session(), session(), session(), session(375)])
-  await Promise.all([judge, blue, red, viewer].map((page, i) => page.goto(urls[['Судья', 'Rift', 'North', 'Зритель'][i]])))
-  await judge.locator('#judge').getByLabel('Секунд на ход').fill('40')
-  await judge.getByRole('button', { name: 'Сохранить настройки' }).click()
-  await judge.getByText('Карта 1 · Судья обновил настройки').waitFor()
-  await judge.getByRole('button', { name: 'Старт · синие Rift' }).click()
-  await blue.locator('#picker').waitFor()
-  await blue.getByLabel('Поиск').fill('Champion 12')
-  await blue.getByLabel('Доступные чемпионы').selectOption('Champion 12')
-  await blue.getByRole('button', { name: 'Подтвердить ход' }).click()
-  await red.locator('#picker').waitFor()
-  await viewer.locator('#order').getByText('Бан · Rift — Champion 12').waitFor()
-  assert(!(await viewer.locator('#picker').isVisible()))
-  assert(!(await viewer.locator('#judge').isVisible()))
-  assert(await viewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await judge.locator('#order').getByText('Бан · Rift — Champion 12').waitFor()
-  await judge.getByRole('button', { name: 'Пауза', exact: true }).click()
-  await judge.getByRole('button', { name: 'Отменить последний ход' }).click()
-  await judge.getByRole('button', { name: 'Продолжить' }).click()
+const base = server.resolvedUrls.local[0]
+const errors = []
+
+async function context({ width = 1440, models = 'open', ...options } = {}) {
+  const result = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', ...options })
+  result.setDefaultTimeout(15000)
+  await result.route('https://ddragon.leagueoflegends.com/**', (route) => route.abort())
+  // A stand-in for the frames of the 3D models.
+  await result.route('https://modelviewer.lol/**', (route) => models === 'open' ? route.fulfill({ contentType: 'text/html', body: 'model' }) : route.abort())
+  result.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
+  return result
+}
+const button = (page, name, exact = true) => page.getByRole('button', { name, exact })
+const slot = (page, side, index) => page.locator('.slots[data-side=' + side + '] .slot').nth(index)
+const phase = (page, text) => page.locator('.phase').getByText(text, { exact: true }).waitFor()
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+async function lock(page, name, word) {
+  await button(page, name).click()
+  await button(page, word + ': ' + name).click()
+}
+
+// A room of the server: the organizer, the judge, two captains and a viewer.
+async function room() {
+  const sessions = await Promise.all([context(), context(), context(), context(), context({ width: 375 })])
+  const [organizer, judge, blue, red, viewer] = await Promise.all(sessions.map((item) => item.newPage()))
+  await organizer.goto(base + 'draft.html?create=1&match=Тестовая+серия&team0=Rift&team1=North&bestOf=3')
+  await organizer.getByLabel('Ключ организатора').fill(key)
+  await button(organizer, 'Создать комнату').click()
+  const urls = await Promise.all(['Судья', 'Rift', 'North', 'Зритель'].map((name) => organizer.getByRole('link', { name, exact: true }).getAttribute('href')))
+  await Promise.all([judge, blue, red, viewer].map((page, index) => page.goto(urls[index])))
+  assert.equal(await button(blue, 'Поменять стороны').count(), 0)
+  await button(blue, 'Готов').click()
+  await button(red, 'Готов').click()
+  await phase(blue, 'Ваш бан')
+  // Everybody sees the choice before it is confirmed.
+  await button(blue, 'Ари').click()
+  await viewer.locator('.bans[data-side=blue] li[data-now]').getByText('Ар', { exact: true }).waitFor()
+  await button(blue, 'Забанить: Ари').click()
+  await phase(red, 'Ваш бан')
+  await button(red, 'Ари, забанен').waitFor()
+  await viewer.locator('.bans[data-side=blue]').getByTitle('Ари').waitFor()
+  assert.equal(await viewer.locator('.action button:enabled').count(), 0)
+  assert(await fits(viewer))
+  // A repick of the ban needs the consent of the rival.
+  await button(blue, 'Репик бана: Ари').click()
+  await button(blue, 'Зед').click()
+  await button(blue, 'Предложить репик').click()
+  await viewer.getByText('Ждём ответа соперника').waitFor()
+  await button(red, 'Принять').click()
+  await viewer.locator('.bans[data-side=blue]').getByTitle('Зед').waitFor()
+  await button(judge, 'Пауза').click()
+  await phase(red, 'Пауза: Ваш бан')
+  await button(judge, 'Отменить ход').click()
+  await button(judge, 'Продолжить').click()
   await red.reload()
-  await blue.locator('#picker').waitFor()
-  await viewer.locator('#events').getByText(/Судья отменил ход.*Champion 12/).waitFor()
+  await phase(blue, 'Ваш бан')
   const offline = (route) => route.abort()
   await viewer.route('**/api/draft/rooms/**', offline)
-  await viewer.locator('#connection').getByText(/Комната недоступна/).waitFor()
+  await viewer.getByText(/Комната недоступна/).waitFor()
   await viewer.unroute('**/api/draft/rooms/**', offline)
-  await viewer.waitForFunction(() => !document.querySelector('#connection').textContent)
+  await viewer.getByText(/Комната недоступна/).waitFor({ state: 'detached' })
+  await Promise.all(sessions.map((item) => item.close()))
+}
+
+// The same draft in the browser: two tabs act as two captains.
+async function local() {
+  const session = await context()
+  const [blue, red] = [await session.newPage(), await session.newPage()]
+  await blue.goto(base + 'draft.html')
+  await button(blue, 'Бот за свободные команды').click()
+  await button(blue, '3D-модели').click()
+  await blue.getByLabel('Время на ход').selectOption('90')
+  await button(blue, 'Запретить чемпионов').click()
+  await blue.locator('.banlist').getByRole('button', { name: 'Тимо', exact: true }).click()
+  await button(blue, 'Запретить чемпионов: 1').click()
+  await red.goto(base + 'draft.html')
+  await red.getByLabel('Вы играете за').selectOption('team1')
+  await button(blue, 'Готов').click()
+  await button(red, 'Готов').click()
+  await button(blue, 'Тимо, запрещён').waitFor()
+  await button(blue, 'Без бана').click()
+  const order = [red, blue, red, blue, red, blue, red, red, blue, blue, red, red, blue, red, blue, red, blue, blue, red]
+  const names = ['Ари', 'Зед', 'Ясуо', 'Люкс', 'Гарен', 'Орн', 'Вай', 'Азир', 'Галио', 'Джинкс', 'Треш', 'Леона', 'Браум', 'Нами', 'Лулу', 'Эш', 'Вейн', 'Фиора', 'Шен']
+  for (const [index, page] of order.entries()) {
+    const ban = index < 5 || index > 10 && index < 15
+    await phase(page, ban ? 'Ваш бан' : 'Ваш пик')
+    if (index === 6) {
+      // Search: Enter chooses, the second Enter asks once and confirms.
+      const search = page.getByLabel('Найти чемпиона')
+      await search.fill('вай')
+      await search.press('Enter')
+      await button(page, 'Выбрать: Вай').waitFor()
+      await search.press('Enter')
+      await page.getByRole('dialog').getByRole('button', { name: 'Подтвердить' }).click()
+    } else await lock(page, names[index], ban ? 'Забанить' : 'Выбрать')
+    if (index === 5) {
+      // The model stands on the podium of the pick, its frame keeps the bar of the site in sight.
+      const frame = slot(blue, 'blue', 0).locator('iframe')
+      await frame.waitFor()
+      const url = new URL(await frame.getAttribute('src'))
+      assert.deepEqual([url.host, url.pathname, url.searchParams.get('id')], ['modelviewer.lol', '/embed', '516000'])
+      const [inside, outside] = [await frame.boundingBox(), await slot(blue, 'blue', 0).locator('.model').boundingBox()]
+      assert(Math.abs(inside.height - outside.height) <= 2 && Math.abs(inside.width - outside.width) <= 2, JSON.stringify([inside, outside]))
+    }
+    if (index === 9) {
+      // A swap in the middle of the draft is an offer too.
+      await button(blue, 'Свап: Орн').click()
+      await button(blue, 'Поменять с игроком ' + await slot(blue, 'blue', 2).locator('.player').innerText()).click()
+      await button(red, 'Отклонить').click()
+      await blue.locator('.request').waitFor({ state: 'detached' })
+      assert.equal(await slot(blue, 'blue', 0).locator('strong').innerText(), 'Орн')
+      await button(blue, 'Репик: Орн').click()
+      await button(blue, 'Сион').click()
+      await button(blue, 'Предложить репик').click()
+      await button(red, 'Принять').click()
+      await slot(red, 'blue', 0).getByText('Сион', { exact: true }).waitFor()
+    }
+  }
+  await phase(blue, 'Расстановка ролей')
+  await blue.locator('iframe').nth(9).waitFor()
+  await button(blue, 'Свап: Сион').click()
+  await button(blue, 'Поменять с игроком ' + await slot(blue, 'blue', 1).locator('.player').innerText()).click()
+  await slot(blue, 'blue', 1).getByText('Сион', { exact: true }).waitFor()
+  await red.waitForTimeout(400)
+  assert.equal(await slot(red, 'blue', 0).locator('strong').innerText(), 'Сион', 'The rival must not see the lanes yet.')
+  await button(blue, 'Подтвердить роли').click()
+  await button(red, 'Подтвердить роли').click()
+  await phase(red, 'Драфт завершён')
+  await slot(red, 'blue', 1).getByText('Сион', { exact: true }).waitFor()
+  await blue.locator('.winners').getByRole('button', { name: 'Северный ветер' }).click()
+  await phase(red, 'Перерыв между картами')
+  await blue.getByRole('img', { name: 'Счёт 1:0' }).waitFor()
+  // The teams changed sides and Fearless took the picks of the first map away.
+  assert.equal(await blue.locator('.versus .corner[data-side=red] h2').innerText().then((text) => text.trim()), 'Северный ветер')
+  await button(blue, 'Готов').click()
+  await button(red, 'Готов').click()
+  await phase(red, 'Ваш бан')
+  await button(red, 'Сион, сыгран на карте 1').waitFor()
+  await button(red, 'Орн').waitFor()
+  await button(blue, 'Карта 1').click()
+  await blue.getByRole('heading', { name: 'Карта 1: победа Северный ветер' }).waitFor()
+  await button(blue, 'К текущей карте').click()
+  await button(blue, 'Режим эфира, выход по Esc').click()
+  assert(!(await blue.locator('.toolbar').isVisible()))
+  assert(await blue.locator('.deck').isVisible())
+  await blue.keyboard.press('Escape')
+  await blue.locator('.toolbar').waitFor()
+  await session.close()
+}
+
+// The bot answers for the other captain. Without the site of the models the podium shows the art.
+async function bot() {
+  const session = await context({ models: 'closed', reducedMotion: 'no-preference' })
+  const page = await session.newPage()
+  await page.goto(base + 'draft.html')
+  await button(page, 'Готов').click()
+  await lock(page, 'Ари', 'Забанить')
+  await phase(page, 'Ваш бан')
+  await page.locator('.bans[data-side=red] li[data-done]').waitFor()
+  await button(page, 'Репик бана: Ари').click()
+  await button(page, 'Зед').click()
+  await button(page, 'Предложить репик').click()
+  await page.locator('.request').waitFor()
+  await page.locator('.bans[data-side=blue]').getByText('Зе', { exact: true }).waitFor()
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('rift-crown:champion-draft'))
+    const free = saved.pool.filter((id) => !saved.moves.some((move) => move.champion === id))
+    for (const [index, team] of [0, 1, 0, 1, 0].entries()) saved.moves.push({ kind: index < 4 ? 'ban' : 'pick', team, champion: free[index] })
+    localStorage.setItem('rift-crown:champion-draft', JSON.stringify(saved))
+  })
+  await page.reload()
+  await page.locator('.slot[data-locked]').first().waitFor()
+  await page.waitForTimeout(600)
+  assert.equal(await page.locator('iframe').count(), 0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert(await fits(page))
+  await session.close()
+}
+
+try {
+  await room()
+  await Promise.all([local(), bot()])
   assert.deepEqual(errors, [])
-  console.log('Chrome: organizer, judge, two captains, mobile spectator and reconnect passed.')
+  console.log('Chrome: server room, two tabs with repick, swap and lanes, bot, models and broadcast passed.')
 } finally {
   await browser.close()
   await server.close()

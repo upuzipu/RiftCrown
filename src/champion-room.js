@@ -1,0 +1,198 @@
+// One interface for two places where a draft lives: a room of the server and this browser.
+// Both give { state, seat, local, connected, error } and take actions of src/champion-draft.js.
+import { act, createRoom, expire, minimumPool, upgrade, view } from './champion-draft.js'
+import { botMove } from './champion-bot.js'
+import { champions } from './champions.js'
+import { teamsOf, tournament } from './tournament.js'
+import { current as tournamentState } from './tournament-store.js'
+
+export const params = new URLSearchParams(location.search)
+
+function channel(first) {
+  let snapshot = first
+  const listeners = new Set()
+  return {
+    current: () => snapshot,
+    set(part) {
+      snapshot = { ...snapshot, ...part }
+      for (const listener of listeners) listener()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+}
+
+// Teams of the example tournament, also those of a match opened from the bracket.
+export const demoTeams = teamsOf({ ...tournamentState(), size: 16 })
+
+export function serverRoom(room, key) {
+  const store = channel({ state: null, seat: 'viewer', local: false, connected: false, error: '' })
+  const url = '/api/draft/rooms/' + encodeURIComponent(room)
+  let offset = 0
+  let busy = false
+  async function request(data) {
+    const response = await fetch(url, {
+      method: data ? 'POST' : 'GET',
+      headers: { ...(key ? { Authorization: 'Bearer ' + key } : {}), ...(data ? { 'Content-Type': 'application/json' } : {}) },
+      body: data ? JSON.stringify(data) : undefined,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    })
+    const result = await response.json()
+    if (!response.ok) throw Object.assign(new Error(result.error), { status: response.status })
+    return result
+  }
+  function show(state) {
+    const { state: old } = store.current()
+    // A slow answer must not bring back an older state.
+    if (old && state.serverTime < old.serverTime) return
+    offset = state.serverTime - Date.now()
+    store.set({ state, seat: state.role, connected: true })
+  }
+  async function poll() {
+    try {
+      show(await request())
+    } catch (error) {
+      store.set({ connected: false, error: 'Комната недоступна · ' + error.message, offline: true })
+    }
+    if (store.current().connected && store.current().offline) store.set({ error: '', offline: false })
+    setTimeout(poll, 1200)
+  }
+  poll()
+  return {
+    ...store,
+    now: () => Date.now() + offset,
+    async send(data) {
+      const { state, connected } = store.current()
+      const hint = data.action === 'hover'
+      if (!connected || busy && !hint) return false
+      if (!hint) busy = true
+      try {
+        show(await request({ ...data, revision: state.revision }))
+        store.set({ error: '' })
+        return true
+      } catch (error) {
+        if (!hint) store.set({ error: error.message })
+        return false
+      } finally {
+        if (!hint) busy = false
+      }
+    },
+  }
+}
+
+const storage = 'rift-crown:champion-draft'
+const seatKey = storage + ':seat'
+export const seats = ['team0', 'team1', 'judge', 'viewer']
+const judged = ['start', 'sides', 'pause', 'resume', 'undo', 'reveal', 'result', 'configure']
+
+export function newRoom({ ids = [0, 3], bestOf = 3, mode = 'fearless', seconds = 30, banned = [], match = 'Тренировочный драфт', blue = 0, bot = true } = {}) {
+  const teams = ids.map((id) => demoTeams[id] ?? demoTeams[0])
+  const pool = champions.map((champion) => champion.id).filter((id) => !banned.includes(id))
+  return {
+    ...createRoom({
+      tournament: 'Rift Crown', match, teams: teams.map((team) => team.name), players: teams.map((team) => team.players.map((player) => player.name)),
+      bestOf, mode, seconds, timeout: 'auto', blue, pool,
+    }), ids, bot,
+  }
+}
+export const maxBanned = (mode, bestOf) => champions.length - minimumPool(mode, bestOf)
+
+// The match page of the bracket passes the id of a match.
+function fromMatch() {
+  const id = params.get('id')
+  const event = id && tournament(tournamentState())
+  const match = event && event.matches.find((item) => item.id === id)
+  return match?.ready ? newRoom({ ids: match.teams, bestOf: match.bo, match: match.title, blue: match.blue }) : null
+}
+
+export function localRoom() {
+  const fallback = fromMatch()
+  function read(old) {
+    try {
+      const saved = upgrade(JSON.parse(localStorage.getItem(storage)))
+      view(saved, 0, 'judge')
+      return saved
+    } catch {
+      return old ?? fallback ?? newRoom()
+    }
+  }
+  let raw = read()
+  // Another pair of teams came from the bracket, so the saved draft is not theirs.
+  if (fallback && (raw.match !== fallback.match || raw.teams.join() !== fallback.teams.join())) write(fallback)
+  // Nobody was here while the time ran out.
+  if (raw.phase === 'draft' && Date.now() > raw.deadline + 3000) write({ ...raw, deadline: Date.now() + raw.seconds * 1000 })
+  let seat = 'team0'
+  try {
+    const saved = sessionStorage.getItem(seatKey)
+    if (seats.includes(saved)) seat = saved
+  } catch { /* Storage is disabled. */ }
+  const picture = () => ({ state: { ...view(raw, Date.now(), seat), ids: raw.ids, bot: raw.bot }, seat })
+  const store = channel({ ...picture(), local: true, connected: true, error: '' })
+
+  function write(next) {
+    raw = next
+    try {
+      localStorage.setItem(storage, JSON.stringify(next))
+    } catch { /* The draft still works until the page closes. */ }
+  }
+  // Changes start from the stored copy, so another tab's move is not overwritten.
+  function change(edit) {
+    const next = structuredClone(read(raw))
+    if (edit(next) === false) return
+    write(next)
+    store.set(picture())
+  }
+  function play(role, data, state) {
+    act(state, role, { ...data, revision: state.revision }, Date.now())
+    if (data.action !== 'hover') state.revision++
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key !== storage && event.key) return
+    raw = read(raw)
+    store.set(picture())
+  })
+  setInterval(() => change((state) => {
+    const now = Date.now()
+    if (expire(state, now)) return
+    if (!state.bot) return false
+    // A judge or a viewer watches two bots.
+    for (const team of [0, 1].filter((item) => 'team' + item !== seat)) {
+      const move = botMove(state, team, now)
+      if (move) return play('team' + team, move, state)
+    }
+    return false
+  }), 300)
+  return {
+    ...store,
+    now: Date.now,
+    async send(data) {
+      try {
+        change((state) => play(judged.includes(data.action) ? 'judge' : seat, data, state))
+        store.set({ error: '' })
+        return true
+      } catch (error) {
+        if (data.action !== 'hover') store.set({ error: error.message })
+        return false
+      }
+    },
+    sit(next) {
+      seat = next
+      try { sessionStorage.setItem(seatKey, next) } catch { /* Storage is disabled. */ }
+      store.set(picture())
+    },
+    setBot: (bot) => change((state) => { state.bot = bot }),
+    setup(settings) {
+      try {
+        const { ids, bestOf, mode, seconds, match, blue, bot, pool } = raw
+        const banned = champions.map((item) => item.id).filter((id) => !pool.includes(id))
+        write(newRoom({ ids, bestOf, mode, seconds, match, blue, bot, banned, ...settings }))
+        store.set({ ...picture(), error: '' })
+      } catch (error) {
+        store.set({ error: error.message })
+      }
+    },
+  }
+}

@@ -154,7 +154,9 @@ try {
   await button('Сыграть матч').click()
   assert.equal(await page.locator('.match-side[data-result="win"]').count(), 1)
   await page.locator('.match-card[data-next] .match-head').click()
-  const room = page.getByRole('link', { name: 'Открыть комнату драфта' })
+  // The match opens its own champion draft and offers a room on the server.
+  assert(new URL(await page.getByRole('link', { name: 'Открыть драфт' }).getAttribute('href'), root).searchParams.get('id'))
+  const room = page.getByRole('link', { name: 'Создать комнату для капитанов' })
   assert.equal(new URL(await room.getAttribute('href'), root).searchParams.get('bestOf'), '3')
   await room.click()
   await page.getByLabel('Первая команда', { exact: true }).waitFor()
