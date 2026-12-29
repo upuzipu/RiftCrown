@@ -182,26 +182,36 @@ async function checkPlatform(page, base) {
   await checkTopbar(page)
   assert.equal(await page.locator('main section').count(), 6)
   assert.equal(await page.locator('.matchday time').count(), 4)
-  assert(await page.locator('.gold img').evaluateAll(images => images.every(img => img.naturalWidth > 0)))
+  const emblem = page.locator('.monolith')
+  const firstFrame = await emblem.screenshot()
+  await page.waitForTimeout(300)
+  assert(!firstFrame.equals(await emblem.screenshot()), 'The CTL mark should move in the hero')
   const event = 'tournaments/rift-crown/'
   assert.deepEqual(await page.locator('main a').evaluateAll(links => links.map(a => a.href)), [
-    'tournaments/', '#host', event + 'draft/', event, 'account/', event + 'draft/', 'teams/',
-    event + '#schedule', 'organize/',
+    'tournaments/', '#host', event, event + 'draft/', event + '#schedule', 'account/', 'teams/', 'organize/',
   ].map(path => new URL(path, base).href))
 
-  await page.locator('.draw').evaluate(el => el.scrollIntoView({behavior: 'instant'}))
-  await page.waitForSelector('.pour.light')
+  await page.getByRole('button', {name:'14 марта'}).press('Enter')
+  assert.equal(await page.locator('.matchday time').last().textContent(), '19:00')
+  await page.getByRole('button', {name:'13 марта'}).press('Enter')
+  assert.equal(await page.locator('.matchday time').last().textContent(), '15:00')
   await page.setViewportSize({width: 390, height: 844})
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.locator('.opening a[href="#host"]').press('Enter')
   await page.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 1)
   const toggle = page.getByRole('switch', {name:'Анимации'})
   await toggle.press('Space')
   assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+  await page.locator('footer [href="#top"]').press('Enter')
+  await page.waitForFunction(() => scrollY === 0)
+  const still = await emblem.screenshot()
+  await page.waitForTimeout(300)
+  assert(still.equals(await emblem.screenshot()), 'The CTL mark should stop with motion turned off')
   assert(await page.locator('main section').evaluateAll(sections => sections.every(section => {
     const heading = section.querySelector('h1,h2')
     return getComputedStyle(heading).opacity === '1' && heading.getBoundingClientRect().right <= innerWidth
   })))
-  await toggle.press('Space')
+  await toggle.click()
   assert.equal(await toggle.getAttribute('aria-checked'), 'true')
   await page.locator('footer [href="#top"]').press('Enter')
   await page.waitForFunction(() => scrollY === 0)
