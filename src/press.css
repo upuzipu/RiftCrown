@@ -1,0 +1,23 @@
+.press-sparks {
+  position: fixed;
+  inset: auto;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+.press-sparks i {
+  position: absolute;
+  width: 9px;
+  height: 3px;
+  margin: -1.5px -4.5px;
+  background: var(--swatch);
+  border-radius: 2px;
+}
+.press-sparks i:nth-child(even) {
+  background: #fff;
+}
