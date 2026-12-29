@@ -1,6 +1,7 @@
 The following components have been adapted for this project.
 
-Arc UI (action button and accordion)
+Arc UI (action button, accordion and contact section)
+https://uiarc.dev/components/blocks/contact-section
 https://uiarc.dev/license
 Copyright (c) 2026 Elia Kuratli
 

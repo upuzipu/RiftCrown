@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 
 async function checkCatalogNavigation(page) {
   const links = page.locator('header nav a:visible')
@@ -77,42 +77,51 @@ async function checkApplications(context, base, pages) {
       assert(!await page.locator('select').count())
     }
     await page.goto(base)
-    await page.click('.catalog-head a')
+    const outgoing = []
+    page.on('request', request => {
+      if (request.method() !== 'GET' || request.url().includes('/api/')) outgoing.push(request.url())
+    })
+    await page.getByRole('link',{name:'Написать нам'}).click()
     await page.setViewportSize({width:390,height:844})
-    await page.fill('[name="customer"]', 'Клуб')
-    await page.fill('[name="email"]', 'club@example.org')
-    await page.fill('[name="game"]', 'League of Legends')
-    await page.fill('textarea', '   ')
-    await page.click('form .cta')
-    await page.waitForSelector('[role=alert]')
-    await page.fill('textarea', 'Турнир на 8 команд')
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {value:{
+        writeText: async text => { window.copied = text },
+      }})
+    })
+    const preview = page.getByRole('button',{name:'Посмотреть письмо'})
+    const email = page.locator('input[name=email]')
+    const subject = page.locator('input[name=subject]')
+    const message = page.locator('arc-textarea textarea')
+    await email.fill('incorrect')
+    await message.fill('   ')
+    await preview.click()
+    await page.getByText('Напишите сообщение.').waitFor()
+    assert(await email.evaluate(node => node.matches(':focus')))
+    assert.equal(await page.locator('#letter').count(),0)
+    await email.fill('club@example.org')
+    await subject.fill('Игры для клуба')
+    await message.fill('Добрый день!\nКак провести турнир?')
+    await subject.press('Enter')
+    const letter = page.locator('#letter')
+    const text = 'Тема: Игры для клуба\nОт: club@example.org\n\nДобрый день!\nКак провести турнир?'
+    assert.equal(await letter.inputValue(), text)
+    const copy = page.getByRole('button', {name:'Скопировать'})
+    await copy.click()
+    await page.getByText('Письмо скопировано.').waitFor()
+    assert.equal(await page.evaluate(() => window.copied),text)
+    await page.getByRole('button',{name:'Изменить'}).click()
+    assert.equal(await email.inputValue(),'club@example.org')
+    assert.equal(await message.inputValue(),'Добрый день!\nКак провести турнир?')
+    await page.evaluate(() => {navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'))})
+    await preview.click()
+    await copy.click()
+    await page.getByText(/Скопируйте выделенный текст/).waitFor()
+    assert(await letter.evaluate(node => node.selectionStart === 0 && node.selectionEnd === node.value.length))
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    if (pages) {
-      const file = page.waitForEvent('download')
-      await page.click('form .cta')
-      const text = await readFile(await (await file).path(), 'utf8')
-      assert.match(text, /club@example.org/)
-      assert.match(text, /Турнир на 8 команд/)
-      await page.getByText(/Она не отправлена/).waitFor()
-    } else {
-      let sent
-      await page.route('**/api/tournament-requests', route => {
-        const data = route.request().postDataJSON()
-        if (!sent) {
-          sent = data
-          return route.fulfill({status:503, json:{error:'Временная ошибка'}})
-        }
-        assert.deepEqual(data, sent)
-        return route.fulfill({status:201, json:{id:data.id}})
-      })
-      await page.click('form .cta')
-      await page.getByText('Временная ошибка').waitFor()
-      await page.click('form .cta')
-      await page.getByText(sent.id).waitFor()
-      assert.equal(sent.email, 'club@example.org')
-    }
+    assert(!page.url().includes('example.org'))
+    assert.deepEqual(outgoing, [])
     assert.deepEqual(errors, [])
-    console.log('Registration, withdrawal and inquiry passed in ' + (pages ? 'Pages' : 'server') + ' mode')
+    console.log('Registration, withdrawal and contact form passed in ' + (pages ? 'Pages' : 'server') + ' mode')
   } finally {
     await page.close()
   }

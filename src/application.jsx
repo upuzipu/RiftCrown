@@ -1,10 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Download, Send, UserRound } from 'lucide-react'
+import { CheckCircle2, UserRound } from 'lucide-react'
 import { setupMotion } from './motion.js'
 import { playArt } from './play-art.js'
 import { read } from './demo-profile.js'
-import { tournaments, readRequest, requestFields } from './applications.js'
+import { tournaments } from './applications.js'
 
 const pages = import.meta.env.MODE === 'pages'
 const base = import.meta.env.BASE_URL
@@ -161,69 +161,6 @@ function Registration() {
   </>
 }
 
-function download(values) {
-  const lines = Object.entries(requestFields).map(([name,[label]]) => label + ' — ' + (values[name] || 'По договорённости'))
-  const url = URL.createObjectURL(new Blob(['CTL · Заявка на проведение турнира\n\n' + lines.join('\n')], {type:'text/plain;charset=utf-8'}))
-  const link = document.createElement('a')
-  link.download = 'ctl-tournament.txt'
-  link.href = url
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 30000)
-}
-
-function Inquiry() {
-  const [busy, setBusy] = useState(false)
-  const [receipt, setReceipt] = useState('')
-  const [error, setError] = useState('')
-  const id = useRef(null)
-  async function submit(event) {
-    event.preventDefault()
-    if (busy) return
-    const {values, error} = readRequest(Object.fromEntries(new FormData(event.currentTarget)))
-    setError(error || '')
-    if (error) return
-    if (pages) {
-      download(values)
-      setReceipt('Заявка подготовлена для скачивания. Она не отправлена.')
-      return
-    }
-    setBusy(true)
-    try {
-      id.current ??= crypto.randomUUID()
-      const result = await request('/api/tournament-requests', 'POST', {...values, id:id.current})
-      setReceipt(result.id)
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  if (receipt && !pages) return <div role="status">
-    <p className="receipt"><CheckCircle2/>Заявка принята</p>
-    <p>Сохраните номер заявки <strong>{receipt}</strong>. Турнир появится в каталоге только после согласования.</p>
-    <a className="text-link" href={base + 'tournaments/'}>К турнирам</a>
-  </div>
-  return <>
-    {pages ? <p className="demo-note">Демо · Здесь можно скачать заполненную заявку. Отправка организаторам пока недоступна.</p>
-      : <p>Расскажите, для кого провести турнир. Оставьте почту, чтобы мы могли обсудить детали.</p>}
-    <form onSubmit={submit} onInput={() => {setError(''); setReceipt('')}}>
-      <fieldset className="request-fields" disabled={busy}>
-        {Object.entries(requestFields).map(([key,[label,maxLength]]) =>
-          <label key={key}>{label}{key === 'dates' && <span> · необязательно</span>}
-            {key === 'details'
-              ? <textarea name={key} rows="4" maxLength={maxLength} required placeholder="Кто будет играть, сколько команд ожидаете и какой формат вам подходит?"/>
-              : <input name={key} maxLength={maxLength} required={key !== 'dates'} type={key === 'email' ? 'email' : 'text'}
-                  autoComplete={key === 'email' ? 'email' : key === 'customer' ? 'organization' : 'off'}/>}
-          </label>)}
-      </fieldset>
-      {error && <p role="alert">{error}</p>}
-      {!pages && <p className="note">Заявка сохранится у организаторов CTL. Публикацию турнира согласуем отдельно.</p>}
-      <button className="cta" disabled={busy}>{pages ? <><Download/>Скачать заявку</> : <><Send/>{busy ? 'Отправляем…' : 'Отправить заявку'}</>}</button>
-      {receipt && <p role="status">{receipt}</p>}
-    </form>
-  </>
-}
-
 setupMotion()
 playArt()
-createRoot(root).render(slug ? <Registration/> : <Inquiry/>)
+createRoot(root).render(<Registration/>)

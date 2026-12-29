@@ -82,23 +82,11 @@
 .sheet .cta {
   width: 100%;
 }
-.request-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(16px, 1.25vw, 24px);
-}
-.request-fields label:last-child {
-  grid-column: 1 / -1;
-}
 .sheet label, .sheet legend {
   font-size: var(--small);
   font-weight: 670;
 }
-.sheet label span {
-  color: var(--muted);
-  font-weight: 480;
-}
-.sheet :is(input:not([type="radio"]), select, textarea) {
+.sheet select {
   display: block;
   width: 100%;
   border-radius: 4px;
@@ -111,10 +99,6 @@
   font-weight: 500;
   color: var(--ink);
   margin: 0.5em 0 0;
-  resize: vertical;
-}
-.sheet textarea::placeholder {
-  color: var(--muted);
 }
 .sheet fieldset {
   margin: 0;
@@ -215,9 +199,6 @@
 }
 @media (max-width: 560px) {
   .roles label { flex-basis: 27%; }
-  .request-fields {
-    grid-template-columns: 100%;
-  }
   .sheet h1 {
     font-size: 10vw;
   }

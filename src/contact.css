@@ -1,0 +1,153 @@
+.hub .envelope {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: clamp(282px, min(29vw, 46vh), 550px);
+  margin-block: 0.8vw;
+  stroke: var(--bg);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.poster:has(.envelope) .poster-title {
+  letter-spacing: -0.05em;
+  word-spacing: 0.045em;
+}
+.envelope .fold { fill: #242427; }
+.envelope .inside, .envelope .seal { fill: var(--bg); }
+.envelope .letter, .envelope .spark { fill: #fffaf0; }
+.envelope .crease { fill: var(--swatch); }
+.envelope .lines { stroke-width: 4; }
+.envelope .front { fill: #131315; }
+.envelope .edge { fill: #454549; }
+.envelope .rim { stroke: var(--bright); }
+.envelope .orbit { stroke-width: 1.4; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-static]) .letter {
+    transition: transform 450ms cubic-bezier(0.2, 0.76, 0.26, 1);
+  }
+  :root:not([data-static]) main:has(#letter) .letter { transform: translateY(-38px); }
+}
+.mail-notice {
+  font-size: clamp(16px, 1.16vw, 21px);
+  margin-bottom: clamp(22px, 2vw, 40px);
+}
+.contact-panel {
+  --field-gap: clamp(16px, 1.3vw, 26px);
+  --field: max(16px, var(--small));
+
+  display: grid;
+  gap: var(--field-gap);
+  min-width: 0;
+}
+.contact-panel arc-form::part(layout) { gap: var(--field-gap); }
+.contact-pair, .letter-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--field-gap);
+}
+.contact-panel :is(arc-form, arc-input, arc-textarea, arc-button) {
+  min-width: 0;
+  display: block;
+  font-family: 'Manrope Variable', sans-serif;
+  --font-body: 'Manrope Variable', sans-serif;
+  --font-label: 'Manrope Variable', sans-serif;
+  --color-error: #ff9986;
+  --text-muted: var(--muted);
+  --radius-md: 4px;
+  --focus-ring: none;
+}
+.contact-panel :is(arc-input, arc-textarea)::part(label) {
+  font: 670 var(--small)/1.4 'Manrope Variable', sans-serif;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.contact-panel arc-input::part(wrapper),
+.contact-panel arc-textarea::part(textarea),
+#letter {
+  background: var(--panel);
+  border: 1px solid #6c6c72;
+  border-radius: 4px;
+  color: var(--ink);
+  box-shadow: none;
+  box-sizing: border-box;
+  min-height: 50px;
+}
+.contact-panel arc-input::part(field),
+.contact-panel arc-textarea::part(textarea),
+#letter {
+  width: 100%;
+  font: 510 var(--field)/1.5 'Manrope Variable', sans-serif;
+  color: var(--ink);
+  padding: 12px 14px;
+}
+.contact-panel arc-input::part(field) { background: transparent; }
+.contact-panel arc-input:focus-within::part(wrapper),
+.contact-panel arc-textarea:focus-within::part(textarea),
+#letter:focus {
+  outline: 2px solid var(--swatch);
+  outline-offset: 2px;
+}
+.contact-panel :is(arc-input, arc-textarea)::part(error) {
+  font: 580 14px/1.45 'Manrope Variable', sans-serif;
+  color: #ff9986;
+}
+.contact-panel arc-textarea::part(counter) {
+  font: 500 14px/1.45 var(--mono);
+  color: var(--muted);
+}
+.contact-panel arc-button::part(button) {
+  display: flex;
+  width: 100%;
+  min-height: clamp(54px, 4vw, 78px);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--bg);
+  background: var(--swatch);
+  font: 760 var(--field)/1.35 'Manrope Variable', sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  box-shadow: none;
+}
+.contact-panel .edit-letter::part(button) {
+  color: var(--ink);
+  background: transparent;
+  border-color: #6c6c72;
+}
+.contact-panel arc-button:hover::part(button) {
+  color: var(--bg);
+  background: var(--ink);
+}
+.contact-panel arc-button:focus-within::part(button) {
+  outline: 2px solid var(--swatch);
+  outline-offset: 4px;
+}
+#letter {
+  resize: vertical;
+  min-height: 16em;
+}
+.contact-panel p[role="status"] {
+  font-size: var(--small);
+  min-height: 1.5em;
+}
+@media (max-width: 1080px) {
+  .poster:has(.envelope) .poster-title { font-size: 4.5vw; }
+}
+@media (max-width: 920px) {
+  .hub .envelope {
+    position: absolute;
+    inset: 0 0 0 auto;
+    height: 100%;
+    width: 39%;
+    margin: 0;
+  }
+  .poster:has(.envelope) .poster-title { font-size: clamp(26px, 7vw, 46px); }
+}
+@media (max-width: 560px) {
+  .contact-pair { grid-template-columns: 100%; }
+  .letter-actions { gap: 8px; }
+  .contact-panel arc-button::part(button) { padding-inline: 8px; }
+}
+@media (max-width: 355px) {
+  .letter-actions svg { display: none; }
+}
