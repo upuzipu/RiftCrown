@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
@@ -13,6 +13,8 @@ import {
 import { current, organizer, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
 import { LivingDeck } from './living-deck.js'
 import { motionOff } from './motion.js'
+import { currentTheme } from './theme.js'
+import { mix } from './themes.js'
 import { play, setSound, soundOn } from './sounds.js'
 import DotGrid from './dot-grid.jsx'
 import FlipCard from './flip-card.jsx'
@@ -583,7 +585,23 @@ function toBracket() {
   return true
 }
 
+// WebGL takes the colours of the theme from the style sheet as numbers.
+const watchTheme = listener => {
+  window.addEventListener('themechange', listener)
+  return () => window.removeEventListener('themechange', listener)
+}
+function useColors() {
+  const theme = useSyncExternalStore(watchTheme, currentTheme)
+  return useMemo(() => {
+    const style = getComputedStyle(document.documentElement)
+    // The build shortens colours, #ffffff becomes #fff.
+    const [silk, sheen] = ['--silk', '--sheen'].map(name => style.getPropertyValue(name).trim().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'))
+    return { silk, sheen, dots: mix(silk, '#8c8c8c', 0.35), lit: mix(silk, sheen, 0.7), rim: mix(silk, '#141416', 0.5) }
+  }, [theme])
+}
+
 function Draft() {
+  const colors = useColors()
   const { state, viewer } = useSyncExternalStore(subscribe, current)
   const [selected, select] = useState(null)
   const [info, infoBox, hideInfo] = usePlayerInfo()
@@ -614,7 +632,7 @@ function Draft() {
   }
 
   return <MotionConfig reducedMotion="user">
-    {createPortal(<div className="backdrop" aria-hidden="true"><Silk color="#c9502c" sheenColor="#ffc7a0" speed={3} scale={0.9} rotation={0.35} noiseIntensity={0.6} sheen={0.35} depth={0.5} glow={0.25} dpr={1}
+    {createPortal(<div className="backdrop" aria-hidden="true"><Silk color={colors.silk} sheenColor={colors.sheen} speed={3} scale={0.9} rotation={0.35} noiseIntensity={0.6} sheen={0.35} depth={0.5} glow={0.25} dpr={1}
       mouseInteraction={false} clickRipple={false}/></div>, document.body)}
     <DemoBar state={state} viewer={viewer}/>
     <TournamentPlan viewer={viewer}/>
@@ -624,7 +642,7 @@ function Draft() {
       <div className="turn-line"><p>Круг {round} из {rounds}</p><Clock state={state}/><p>Выбор {turn + 1} из {total}</p></div>
       <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p>
       <div className="deal-area">
-        <DotGrid className="floor" dotSize={3} gap={17} baseColor="#b0745c" activeColor="#ffb08f" proximity={170} strength={0.7} glow={0.35} fade={0.5} intro={false}/>
+        <DotGrid className="floor" dotSize={3} gap={17} baseColor={colors.dots} activeColor={colors.lit} proximity={170} strength={0.7} glow={0.35} fade={0.5} intro={false}/>
         <Deck picks={state.picks} round={round} waiting={waiting} mixing={mixing}/>
         <div className="hand" data-waiting={waiting || undefined}>
           <AnimatePresence mode="wait" custom={last}>
@@ -634,7 +652,7 @@ function Draft() {
           </AnimatePresence>
         </div>
         <div className="deal-actions" data-wide={waiting || mixing || undefined}>
-          {waiting ? <SpecularButton radius={14} tint="#0b0d10" tintOpacity={0.55} lineColor="#ffd9c7" baseColor="#7a4a38" intensity={1.2} thickness={1.6}
+          {waiting ? <SpecularButton radius={14} tint="#0b0d10" tintOpacity={0.55} lineColor={colors.sheen} baseColor={colors.rim} intensity={1.2} thickness={1.6}
             onClick={() => update(value => start(value, Date.now()))}>Начать драфт</SpecularButton>
             : mixing ? <p className="round-news"><strong>Круг {round}</strong>Перемешиваем колоду</p> : mine ? <>
               <button type="button" className="cta" disabled={!choice || !live} onClick={() => update(value => pick(value, viewer, turn, choice.id, Date.now()))}>
