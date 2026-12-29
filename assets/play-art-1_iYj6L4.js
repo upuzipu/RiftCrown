@@ -1,0 +1,1 @@
+import{r,t}from"./motion-DhofT0Lk.js";import{t as n}from"./flight-DNO5wRUI.js";function e(){let e=n(),i,a=0;function o(r){r-a>=1e3/60&&(e(r/1e3),a=r),i=requestAnimationFrame(o)}function s(){cancelAnimationFrame(i),t()?e(0):document.hidden||(i=requestAnimationFrame(o))}r(s),document.addEventListener(`visibilitychange`,s),s()}export{e as t};

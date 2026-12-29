@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <script>
+          try {
+            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#ffce32","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="Составы по турнирам, календарь команды и скримы на CTL.">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
+  <title>Мои команды · CTL</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-BKxIpKMK.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-DUuWIdXd.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-g0yHyS3S.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/calendar-days-h5dI6yx4.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/clock-3-DWn38q6S.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/crown-CMkDuYM-.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/swords-CUZ12587.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/applications-CiIYun5Z.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrims-ui-DjV_QjAm.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-BVin05vN.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-BxPb421a.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub-BLtXLjnt.css">
+</head>
+<body class="hub memberships">
+  <header class="topbar">
+  <a class="brand" href="/RiftCrown/tournaments/" aria-label="CTL — Турниры"><span aria-hidden="true"></span></a>
+  <div class="tools">
+    <a class="my-teams" aria-current="page" href="/RiftCrown/teams/" aria-label="Мои команды">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
+      <span>Мои команды</span>
+    </a>
+    <div class="bell"></div>
+    <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Личный кабинет</span>
+    </a>
+  </div>
+</header>
+
+  <main>
+    <h1>Мои команды</h1>
+    <p class="team-notice">Демо · Составы и расписание скримов вымышлены.</p>
+    <div id="memberships"></div>
+  </main>
+</body>
+</html>
