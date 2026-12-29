@@ -1,0 +1,1 @@
+import{a,c,t}from"./createLucideIcon-g0yHyS3S.js";import{n,r,t as e}from"./reduced-motion-2fDGfAC9.js";var o={name:`x`,size:24,node:[[`path`,{d:`M18 6 6 18`,key:`1bl5f8`}],[`path`,{d:`m6 6 12 12`,key:`d8bk6v`}]]};o.node;var s=t(o),i=c(a(),1);function l(){!n.current&&e();let[a]=i.useState(r.current);return a}export{s as n,l as t};
