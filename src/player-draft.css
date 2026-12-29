@@ -1,3 +1,61 @@
+/* The silk, the ink of the cards and their paper take the colour of the theme that belongs to the avatar.
+   --back is the pattern on the back, --deep is under white text, --print is a coloured suit on paper. */
+:root {
+  --silk: #c9502c;
+  --sheen: #ffc7a0;
+  --back: #c23b20;
+  --deep: #a93219;
+  --print: #cf3a24;
+  --paper: #f4f0e8;
+}
+:root[data-theme="aqua"] {
+  --silk: #2f8f88;
+  --sheen: #c5fff5;
+  --back: #1f7f78;
+  --deep: #17635e;
+  --print: #14776f;
+  --paper: #ebf4f1;
+}
+:root[data-theme="cloud"] {
+  --silk: #938e84;
+  --sheen: #fff;
+  --back: #6d675d;
+  --deep: #57524a;
+  --print: #85734f;
+  --paper: #f3f1ec;
+}
+:root[data-theme="mocha"] {
+  --silk: #c28a12;
+  --sheen: #fff0a8;
+  --back: #b07600;
+  --deep: #7d5200;
+  --print: #a56a00;
+  --paper: #f8f1dc;
+}
+:root[data-theme="peach"] {
+  --silk: #c97850;
+  --sheen: #ffe2cc;
+  --back: #c0633a;
+  --deep: #97461f;
+  --print: #bb5426;
+  --paper: #f9eee6;
+}
+:root[data-theme="magenta"] {
+  --silk: #a81f42;
+  --sheen: #ff9db4;
+  --back: #bb2649;
+  --deep: #8f1a37;
+  --print: #bb2649;
+  --paper: #f8edf0;
+}
+:root[data-theme="peri"] {
+  --silk: #5a5bb0;
+  --sheen: #c9caff;
+  --back: #5f60a6;
+  --deep: #474888;
+  --print: #5556a0;
+  --paper: #eeeef8;
+}
 .player-draft {
   --bg: #0b0d10;
   --panel: #12161ddb;
@@ -281,7 +339,7 @@
   content: '';
   position: absolute;
   inset: -90px -50vw -60px;
-  background: radial-gradient(closest-side, #0c0c0ee6, #0f0c0ccf 38%, #120d0c8c 62%, #140e0c3d 82%, #140e0c00);
+  background: radial-gradient(closest-side, #0c0c0ee6, #0c0c0ecf 38%, #0c0c0e8c 62%, #0c0c0e3d 82%, #0c0c0e00);
   pointer-events: none;
 }
 
@@ -365,7 +423,6 @@
 
 /* Playing cards: paper, a suit for every role, the short rank in the corners. */
 .player-draft {
-  --paper: #f4f0e8;
   --round: 12px;
 }
 [data-suit] {
@@ -373,7 +430,7 @@
 }
 [data-suit="1"],
 [data-suit="3"] {
-  --suit: #cf3a24;
+  --suit: var(--print);
 }
 .card-face {
   position: relative;
@@ -486,9 +543,16 @@
   position: absolute;
   inset: 0;
   border-radius: var(--round);
-  background: url("./card-back.svg") 50% / 100% 100%;
+  background: var(--paper);
   backface-visibility: hidden;
   transform: rotateY(180deg);
+}
+:is(.card-back, .ld-back)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--back);
+  mask: url("./card-back.svg") 50% / 100% 100%;
 }
 .player-card .card-face {
   position: absolute;
@@ -618,7 +682,7 @@
   padding: 7% 8.5%;
   color: #fff;
   font-size: 14px;
-  background: #a93219;
+  background: var(--deep);
   border: 13px solid var(--paper);
   border-radius: var(--round);
 }

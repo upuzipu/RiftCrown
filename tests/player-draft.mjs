@@ -270,6 +270,16 @@ try {
   await near.waitFor({ state: 'detached' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
+  // A theme chosen in the account recolours the open draft: the silk, the back and the paper.
+  const colors = () => page.evaluate(() => ['.ld-back', '.card-face'].map((name, index) => getComputedStyle(document.querySelector(name), index ? null : '::before').backgroundColor))
+  const crown = await colors()
+  await guest.evaluate(() => localStorage.setItem('rift-crown:theme', 'aqua'))
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'aqua')
+  assert((await colors()).every((color, index) => color !== crown[index]))
+  await guest.evaluate(() => localStorage.setItem('rift-crown:theme', 'crown'))
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'crown')
+  assert.deepEqual(await colors(), crown)
+
   // The rest of the draft is played by the demo.
   await button(page, 'До моего хода').click()
   assert.equal(await active(page), '0')

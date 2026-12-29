@@ -1,5 +1,4 @@
 // The living deck: rest, hover and reshuffle. It draws the deck and never changes the order of the players.
-import back from './card-back.svg'
 import './living-deck.css'
 
 export class LivingDeck {
@@ -35,7 +34,7 @@ export class LivingDeck {
       card.style.zIndex = String(index + 1)
       const life = document.createElement('div'); life.className = 'ld-life'
       const surface = document.createElement('div'); surface.className = 'ld-surface'
-      const image = document.createElement('img'); image.src = back; image.alt = ''; image.draggable = false
+      const image = document.createElement('div'); image.className = 'ld-back'
       surface.append(image); life.append(surface); card.append(life); this.stack.append(card)
       card.style.transform = this.rest(index)
       const depth = 9 - index
