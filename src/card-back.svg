@@ -6,8 +6,8 @@
     <path id="crown" d="M100 191 94 160l16 12 15-23 15 23 16-12-6 31Z" fill="#fff"/>
     <!-- White takes the colour of the back, black shows the paper. -->
     <mask id="ink" maskUnits="userSpaceOnUse" x="0" y="0" width="250" height="400">
-      <rect x="15" y="15" width="220" height="370" rx="9" fill="#fff"/>
-      <rect x="25" y="25" width="200" height="350" rx="4" fill="url(#net)" stroke="#000" stroke-opacity=".75" stroke-width="2"/>
+      <path d="M13 13H221.5L237 28.5V387H28.5L13 371.5Z" fill="#fff"/>
+      <path d="M23 23H217L227 33V377H33L23 367Z" fill="url(#net)" stroke="#000" stroke-opacity=".75" stroke-width="2"/>
       <circle cx="125" cy="200" r="74" fill="#fff" stroke="#000" stroke-opacity=".75" stroke-width="2"/>
       <circle cx="125" cy="200" r="64" fill="#000"/>
       <use xlink:href="#crown"/>

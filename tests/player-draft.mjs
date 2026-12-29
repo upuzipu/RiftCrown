@@ -3,9 +3,10 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import {
-  canRedeal, captainAt, captains, details, finished, hand, initialState, pause, pick, players, redeal, restore, roles, running, shuffleTime, shuffling, skipTo, start, step,
+  canRedeal, captainAt, captains, details, finished, hand, initialState, pause, pick, players, ranks, redeal, restore, roles, running, shuffleTime, shuffling, skipTo, start, step,
   takenBy, team, timeLeft, turnTime,
 } from '../src/player-draft.js'
+import { faces } from '../src/champion-faces.js'
 
 const begin = 1_800_000_000_000
 // The first captain chooses after the shuffle.
@@ -13,7 +14,13 @@ const now = begin + shuffleTime
 assert.equal(captains.length, 8)
 assert.equal(players.length, 32)
 assert.equal(new Set(players.map(item => item.riotId)).size, 32)
-assert(players.every(item => item.champions.every(champion => champion.id)))
+assert(players.every(item => item.champions.every(champion => champion.id && faces[champion.id])))
+assert.equal(ranks.reduce((sum, rank) => sum + rank.count, 0), 32)
+assert.deepEqual(new Set(players.map(item => item.tier.rarity)).size, 6, 'the demo has cards of every rarity')
+for (const role of roles.keys()) {
+  const favourites = players.filter(item => item.role === role).map(item => item.champions[0].id)
+  assert.equal(new Set(favourites).size, favourites.length, 'no two posters are the same')
+}
 for (const player of players) {
   const stats = details(player)
   assert(stats.kda > 0.8 && stats.kda < 8 && stats.wins > 40 && stats.wins < 65)
@@ -128,7 +135,7 @@ try {
   await open(guest)
   await guest.getByLabel('Смотреть как').selectOption('-1')
   await button(page, 'Начать драфт').press('Enter')
-  await page.getByText('Перемешиваем колоду').waitFor()
+  await page.getByText('Собираем колоду').waitFor()
   const cards = page.locator('.player-card')
   await page.locator('.player-card:not([aria-disabled])').first().waitFor()
   const labels = target => target.locator('.player-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
@@ -248,16 +255,19 @@ try {
   await cards.first().waitFor({ state: 'detached' })
   await cards.first().waitFor()
   assert.equal(await pile.getAttribute('aria-label'), 'Посмотреть игроков в колоде. В пуле: 24.')
-  // The cards go round at once and stop under the pointer, which also tilts the card.
-  const places = () => page.locator('.spot').evaluateAll(nodes => nodes.map(node => node.style.transform))
-  const moving = async () => { const from = await places(); await page.waitForTimeout(400); return String(from) !== String(await places()) }
-  for (let i = 0; i < 10 && !await moving(); i++);
-  assert(await moving())
-  await page.locator('.ring').scrollIntoViewIfNeeded()
-  const ring = await page.locator('.ring').boundingBox()
+  // The cards lie still. One under the pointer comes forward, pushes the others away and tilts.
+  const places = () => page.locator('.spot').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).transform))
+  await page.locator('.row').scrollIntoViewIfNeeded()
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(700)
+  const lying = await places()
+  await page.waitForTimeout(500)
+  assert.deepEqual(await places(), lying, 'the hand does not move by itself')
+  const ring = await page.locator('.row').boundingBox()
   await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2, { steps: 3 })
-  for (let i = 0; i < 20 && await moving(); i++);
-  assert(!await moving())
+  await page.locator('.spot[data-front]').waitFor()
+  await page.waitForTimeout(700)
+  assert((await places()).every((place, index) => place !== lying[index]))
   await page.mouse.move(ring.x + ring.width / 2 + 9, ring.y + ring.height / 2 + 9)
   await page.locator('.is-tilting').waitFor()
   // A right click brings the card closer and turns it over.
@@ -270,8 +280,8 @@ try {
   await near.waitFor({ state: 'detached' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
-  // A theme chosen in the account recolours the open draft: the silk, the back and the paper.
-  const colors = () => page.evaluate(() => ['.ld-back', '.card-face'].map((name, index) => getComputedStyle(document.querySelector(name), index ? null : '::before').backgroundColor))
+  // A theme chosen in the account recolours the open draft: the silk, the back of the cards and its paper.
+  const colors = () => page.evaluate(() => ['.ld-back', '.ld-surface'].map((name, index) => getComputedStyle(document.querySelector(name), index ? null : '::before').backgroundColor))
   const crown = await colors()
   await guest.evaluate(() => localStorage.setItem('rift-crown:theme', 'aqua'))
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'aqua')
@@ -279,6 +289,20 @@ try {
   await guest.evaluate(() => localStorage.setItem('rift-crown:theme', 'crown'))
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'crown')
   assert.deepEqual(await colors(), crown)
+
+  // At the start the posters over the table fly into the deck one by one.
+  const opening = await browser.newPage({ viewport: { width: 1512, height: 945 }, reducedMotion: 'no-preference' })
+  await opening.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
+  await open(opening)
+  await opening.locator('.ld-front .poster').nth(15).waitFor({ state: 'attached' })
+  assert(await opening.locator('.ld-trigger').isDisabled())
+  await button(opening, 'Начать драфт').click()
+  await opening.locator('.is-gathering').waitFor()
+  await opening.locator('.player-card').first().waitFor()
+  assert.equal(await opening.locator('.is-gathering, .is-scattered, .ld-front .poster').count(), 0)
+  assert(await opening.locator('.ld-trigger').isEnabled())
+  assert.equal(await opening.locator('.row [data-rarity="forbidden"]').count(), 1)
+  await opening.close()
 
   // The rest of the draft is played by the demo.
   await button(page, 'До моего хода').click()
