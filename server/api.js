@@ -169,10 +169,9 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         res.setHeader('Set-Cookie', cookie('rc_session', '', 0))
         return send(200, { ok: true })
       }
-      const inquiry = path === 'POST /api/tournament-requests'
-      if (inquiry || path === 'PUT /api/profile' || path === 'POST /api/stats' ||
+      if (path === 'PUT /api/profile' || path === 'POST /api/stats' ||
           (slug && ['PUT', 'DELETE'].includes(req.method))) {
-        if (!inquiry && !session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
+        if (!session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
         if (req.headers['content-type'] !== 'application/json') return send(415, { error: 'format' })
         let body = ''
         req.setEncoding('utf8')
@@ -186,7 +185,6 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         } catch {
           return send(400, { error: 'format' })
         }
-        if (inquiry) return applications.request(input, req.socket.remoteAddress, send)
         if (sessions.get(sid) !== session || session.expires <= Date.now()) return send(401, { error: 'Сессия истекла.' })
         if (input?.owner !== session.user.id)
           return send(409, { error: 'Аккаунт изменился. Обновите страницу.' })

@@ -166,20 +166,10 @@ try {
   assert.equal((await profile(first)).riotId, null)
   assert.equal((await save(first, edited)).status, 401)
   owner = '101'
-  const requests = 'tournament-requests'
-  const brief = {id:crypto.randomUUID(), customer:'Клуб', email:'club@example.org', game:'LoL', dates:'', details:'На 8 команд'}
-  const submit = data => call(requests, '', 'POST', data)
-  assert.equal((await submit({...brief, email:'bad'})).status,422)
-  assert.equal((await submit({...brief, details:' '})).status,422)
-  assert.equal((await call(requests, '', 'POST', brief, 'https://other.invalid')).status,403)
-  assert.equal((await submit(brief)).status,201)
-  assert.equal((await call(requests,second)).status,404)
+  assert.equal((await call('tournament-requests', '', 'POST', {email:'club@example.org'})).status,404)
+  assert.equal((await call('tournament-requests',second)).status,404)
   api.close()
   api = createApi(options)
-  assert.deepEqual(await (await submit(brief)).json(), {id:brief.id})
-  assert.equal((await submit({...brief, customer:'Другой'})).status,409)
-  for (let i=0; i<6; i++)
-    assert.equal((await submit({...brief, id:crypto.randomUUID()})).status, i===5 ? 429 : 201)
   const restored = await login('rift-crown')
   assert.deepEqual((await (await call(path,restored)).json()).registration,saved)
   const cancel = id => call(path, restored, 'DELETE', {...application, id})
@@ -195,7 +185,7 @@ try {
   assert.equal((await save(restored,{...change, version:version+1, riotIds:[]})).status,200)
   assert.deepEqual((await profile(restored)).riotIds, [])
   assert.equal((await profile(restored)).riotId,null)
-  console.log('Discord PKCE, Riot ID edits, registrations, customer requests, restart, isolation and logout passed with mock provider.')
+  console.log('Discord PKCE, Riot ID edits, registrations, disabled order endpoint, restart, isolation and logout passed with mock provider.')
 } finally {
   server.close()
   api.close()
