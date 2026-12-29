@@ -100,7 +100,9 @@ function Team({ side, peak, items, account }) {
 }
 
 function Details({ game }) {
-  const { sides, me, account } = game
+  const { me, account } = game
+  // Riot returns the player's side first. Move the entire team with its score.
+  const sides = game.sides[0].team.name === 'Синяя' ? game.sides.toReversed() : game.sides
   const peak = Math.max(1, ...sides.flatMap(side => side.players.map(p => p.damage)))
   const [items, setItems] = useState({})
   useEffect(() => {
@@ -109,7 +111,7 @@ function Details({ game }) {
   }, [])
   return <div className="details">
     <div className="match-summary">
-      <h3>{sides[0].team.name} <strong>{sides[0].kills} : {sides[1].kills}</strong> {game.rival}</h3>
+      <h3>{sides[0].team.name} <strong>{sides[0].kills} : {sides[1].kills}</strong> {sides[1].team.name}</h3>
       <span>{game.type} · {clock(game.seconds)} · {game.when}</span>
     </div>
     {sides.map(side => <Team key={side.team.name} side={side} items={items} peak={peak} account={account}/>)}

@@ -76,7 +76,7 @@ export function match({ id, opponent, date, time, type }) {
   const offset = solo ? Math.floor(next() * teams.length) : 0
   const picked = new Set()
   const sides = [home, teamById(opponent)].map((team, index) => ({
-    team: solo ? {name: index ? 'Синяя' : 'Красная'} : team, win: index ? !win : win,
+    team: { id: team.id, name: index ? 'Синяя' : 'Красная' }, win: index ? !win : win,
     players: team.players.map((member, role) => {
       const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
       const available = player.champions.filter(([name]) => !picked.has(name))
@@ -136,7 +136,7 @@ export function scoreboard(game) {
   const ranking = sides.flatMap(side => side.players).sort((a, b) => b.score - a.score)
   for (const player of ranking) player.place = ranking.findIndex(item => item.score === player.score) + 1
   const me = sides[0].players.find(player => player.self)
-  return { ...game, sides, win: sides[0].win, me, rival: sides[1].team.name }
+  return { ...game, sides, win: sides[0].win, me }
 }
 
 const examples = [
