@@ -28,8 +28,33 @@
   inset: 0;
   background: linear-gradient(#0b0d104d, #0b0d101a 30%, #0b0d1099);
 }
+
+/* The dark places have no edge: they fade out into the silk. */
+.player-draft > header {
+  background: none;
+  border: 0;
+}
+.player-draft > header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -46px;
+  z-index: -1;
+  background: linear-gradient(#0b0d10 30%, #0b0d10e0 52%, #0b0d108c 74%, #0b0d1033 89%, #0b0d1000);
+  pointer-events: none;
+}
+:is(.demo-bar, .results)::before {
+  content: '';
+  position: absolute;
+  inset: -6px -24px;
+  z-index: -1;
+  background: #0b0d10b3;
+  border-radius: 60px;
+  filter: blur(38px);
+  pointer-events: none;
+}
 .player-draft main {
   position: relative;
+  padding-top: calc(var(--top) + 1.4vw);
   z-index: 0;
   overflow-x: clip;
 }
@@ -75,11 +100,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
-  margin: 18px 0 22px;
-  padding: 8px 18px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  margin: 12px 0 14px;
+  padding: 8px 0;
+}
+:is(.demo-bar, .results) {
+  position: relative;
 }
 .demo-bar strong {
   margin-right: 16px;
@@ -136,7 +161,7 @@
 }
 .queue li {
   --w: 20cqw;
-  --size: min(var(--w), 190px);
+  --size: min(var(--w), 168px);
 
   position: relative;
   display: grid;
@@ -238,7 +263,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 22px;
-  margin-top: 18px;
+  margin-top: 12px;
   text-shadow: 0 1px 6px #000;
 }
 .turn-line p:first-child {
@@ -263,7 +288,7 @@
 
 /* The deck takes about 15% of the width, the ring of cards takes the rest. */
 .deal-area {
-  --card: clamp(150px, 14.4vw, 236px);
+  --card: clamp(150px, min(14.8vw, 23dvh), 256px);
   --deck: clamp(96px, 9.4vw, 160px);
 
   position: relative;
@@ -275,17 +300,16 @@
 .deal-area::before {
   content: '';
   position: absolute;
-  inset: -10px -6vw 0;
-  background: radial-gradient(ellipse 60% 70% at 55% 62%, #3b1f17, #1a1210 55%, #0c0c0e);
-  mask: linear-gradient(#0000, #000 18% 82%, #0000), linear-gradient(90deg, #0000, #000 14% 86%, #0000);
-  mask-composite: intersect;
+  inset: -90px -50vw -60px;
+  background: radial-gradient(closest-side, #0c0c0ee6, #0f0c0ccf 38%, #120d0c8c 62%, #140e0c3d 82%, #140e0c00);
+  pointer-events: none;
 }
 
 /* The floor under the cards lies in perspective, the dots follow the pointer. */
 .floor {
   position: absolute;
   inset: auto -4% 46px;
-  height: calc(var(--card) * 1.9);
+  height: calc(var(--card) * 1.7);
   transform: perspective(900px) rotateX(64deg);
   transform-origin: 50% 100%;
 }
@@ -321,8 +345,12 @@
   z-index: 1;
   grid-area: 1 / 2;
   min-width: 0;
-  height: calc(var(--card) * 1.72);
+  height: calc(var(--card) * 1.84);
   pointer-events: none;
+  transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hand[data-waiting] {
+  height: calc(var(--card) * 1.12);
 }
 .deal,
 .ring {
@@ -330,37 +358,18 @@
 }
 .ring {
   position: relative;
-  perspective: 1300px;
-  perspective-origin: 50% 20%;
   touch-action: pan-y;
   user-select: none;
-  pointer-events: auto;
-}
-
-/* A card behind the plane of the ring still takes the pointer. */
-.ring-cards {
-  height: 100%;
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-.player-card {
   pointer-events: auto;
 }
 .spot {
   position: absolute;
   left: 50%;
-  top: 13%;
+  top: 50%;
   width: var(--card);
-  margin-left: calc(var(--card) / -2);
-  aspect-ratio: 5 / 7;
-  transform-style: preserve-3d;
-}
-.spot-shadow {
-  position: absolute;
-  inset: 101% -6% auto;
-  height: 26px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #000c, #0000);
+  margin: calc(var(--card) * -0.8) 0 0 calc(var(--card) / -2);
+  aspect-ratio: 5 / 8;
+  perspective: 900px;
 }
 .player-card {
   position: absolute;
@@ -377,6 +386,7 @@
 /* Playing cards: paper, a suit for every role, the short rank in the corners. */
 .player-draft {
   --paper: #f4f0e8;
+  --round: 12px;
 }
 [data-suit] {
   --suit: #1d1f24;
@@ -396,7 +406,7 @@
   container-type: inline-size;
   color: #1d1f24;
   background: var(--paper);
-  border-radius: 12px;
+  border-radius: var(--round);
   backface-visibility: hidden;
 }
 .player-draft .card-face svg {
@@ -467,27 +477,38 @@
   transform: rotate(45deg);
 }
 
-/* Cards at the back of the ring are darker. */
-.player-card .card-face::after,
-.card-back::after {
-  content: '';
+/* The Card hover tilt of Transitions.dev, https://transitions.dev/detail.html?t=3d-tilt, see THIRD_PARTY.txt. */
+.tilt-card {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: #0c0c0e;
-  opacity: var(--shade, 0);
+  transform: rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.is-tilting .tilt-card {
+  transition: transform 90ms linear;
+}
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  background:
+    radial-gradient(circle 95px at var(--tilt-gx, 50%) var(--tilt-gy, 50%), #ffffff7a, #ffffff0f 52%, #fff0 84%),
+    radial-gradient(circle 200px at var(--tilt-gx, 50%) var(--tilt-gy, 50%), #ffffff38, #ffffff0a 58%, #fff0 78%);
+  opacity: 0;
+  transition: opacity 300ms;
+  pointer-events: none;
+}
+.is-tilting .tilt-glare {
+  opacity: 1;
 }
 .card-back {
   position: absolute;
   inset: 0;
-  border: 7px solid var(--paper);
-  border-radius: 12px;
-  background: repeating-linear-gradient(45deg, #0000 0 7px, #ffffff24 7px 8px), repeating-linear-gradient(-45deg, #0000 0 7px, #ffffff24 7px 8px), #b23a20;
+  border-radius: var(--round);
+  background: url("./card-back.svg") 50% / 100% 100%;
   backface-visibility: hidden;
   transform: rotateY(180deg);
-}
-.card-back::after {
-  inset: -7px;
 }
 .player-card .card-face {
   position: absolute;
@@ -498,21 +519,19 @@
 .card-glow {
   position: absolute;
   inset: -70px;
-  opacity: 0;
   pointer-events: none;
-  backface-visibility: hidden;
-  transition: opacity 160ms;
 }
 .card-glow::before {
   content: '';
   position: absolute;
   inset: 70px;
-  border-radius: 12px;
-  box-shadow: 0 0 0 2px #fff;
+  border-radius: var(--round);
+  box-shadow: 0 1px 3px #0006, 0 14px 30px -6px #000a;
+  transition: box-shadow 160ms;
 }
-.player-card:hover .card-glow,
-.player-card[data-chosen] .card-glow {
-  opacity: 1;
+.player-card:focus-visible .card-glow::before,
+.player-card.is-tilting .card-glow::before {
+  box-shadow: 0 0 0 2px #fff, 0 26px 46px -10px #000c;
 }
 .player-card[data-chosen] .card-glow::before {
   box-shadow: 0 0 0 3px var(--swatch), 0 0 44px color-mix(in srgb, var(--swatch) 65%, transparent);
@@ -566,86 +585,136 @@
 }
 
 
-/* The numbers of a player next to the pointer */
+/* A card in front of everything. The numbers of the player are on its back. */
 .player-info {
-  position: fixed;
-  inset: auto;
-  width: 290px;
-  margin: 0;
-  padding: 16px 18px;
-  color: var(--ink);
-  background: #111317;
-  border: 1px solid #ffffff24;
-  border-radius: 12px;
-  box-shadow: 0 18px 50px #000b;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: clip;
+  background: none;
+  border: 0;
 }
 .player-info:focus {
   outline: none;
 }
-.player-draft .player-info h3 {
-  margin: 0;
+.player-info::backdrop {
+  background: radial-gradient(closest-side, #0b0d10d9, #0b0d1080);
+  animation: info-dim 300ms;
 }
-.player-info > p {
+.player-info[data-leaving]::backdrop {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+@keyframes info-dim {
+  from { opacity: 0; }
+}
+.info-card {
+  --round: 18px;
+
+  position: absolute;
+  inset: 0;
+  width: min(360px, 100vw - 40px, (100dvh - 40px) * 0.625);
+  margin: auto;
+  aspect-ratio: 5 / 8;
+}
+.player-draft .info-card .close {
+  position: absolute;
+  inset: 0 -56px auto auto;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+}
+.player-info[data-leaving] .close {
+  opacity: 0;
+}
+.card-stats {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  container-type: inline-size;
+  padding: 7% 8.5%;
+  color: #fff;
+  font-size: 14px;
+  background: #a93219;
+  border: 13px solid var(--paper);
+  border-radius: var(--round);
+}
+.player-draft .card-stats h3 {
+  margin: 0;
+  font-size: 9cqw;
+  line-height: 1.1;
+}
+.card-stats p {
   display: flex;
   gap: 14px;
-  color: var(--muted);
+  margin-top: 4px;
 }
-.player-info dl {
-  margin-block: 12px;
-  border-block: 1px solid var(--line);
+.card-stats dl {
+  margin-top: auto;
+  border-block: 1px solid #ffffff4d;
 }
-.player-info dl div {
+.card-stats dl div {
   display: grid;
-  grid-template-columns: 1fr auto 104px;
+  grid-template-columns: 1fr auto minmax(92px, auto);
+  align-items: baseline;
   gap: 10px;
   padding-block: 7px;
-  font-size: 14px;
 }
-.player-info dl div + div {
-  border-top: 1px solid #ffffff12;
+.card-stats dl div + div {
+  border-top: 1px solid #ffffff26;
 }
-.player-info :is(dt, dd:last-child, h4) {
-  color: var(--muted);
-}
-.player-info dd {
-  font-weight: 700;
+.card-stats dd {
+  font-size: 18px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.player-info dd:last-child {
+.card-stats dd:last-child {
   text-align: right;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 550;
 }
-.player-draft .player-info h4 {
-  margin: 12px 0 6px;
+.player-draft .card-stats h4 {
+  margin: auto 0 6px;
   font-size: 13px;
   font-weight: 600;
 }
-.player-info ul {
-  display: flex;
-  gap: 12px;
+.card-stats ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
-.player-info li {
+.card-stats li {
   display: grid;
   gap: 4px;
-  width: 76px;
   font-size: 12px;
+  font-weight: 600;
 }
-.player-info img {
+.card-stats img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 8px;
-  background: #24272e;
+  background: #0003;
 }
-.player-info a {
+.card-stats a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 34px;
-  font-size: 14px;
+  width: 100%;
+  min-height: 32px;
   font-weight: 650;
 }
-.player-info a:hover {
-  color: var(--swatch);
+.card-stats a + a {
+  border-top: 1px solid #ffffff26;
 }
-.player-draft .player-info a svg {
+.card-stats a:hover {
+  color: var(--paper);
+  text-decoration: underline;
+}
+.player-draft .card-stats a svg {
   width: 15px;
   height: 15px;
 }
@@ -711,7 +780,7 @@
 .captain-hand :is(button, .card-empty) {
   display: grid;
   width: 100%;
-  aspect-ratio: 5 / 7;
+  aspect-ratio: 5 / 8;
   margin-bottom: 8px;
   border-radius: 12px;
   transition: transform 120ms;
@@ -857,72 +926,67 @@
 .teams {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 34px clamp(24px, 3vw, 56px);
+  margin-top: 18px;
 }
-.player-draft .teams {
-  margin-top: 14px;
-}
-.teams > li {
-  padding: 14px 16px 8px;
-  background: #0d0f12e6;
-  border: 1px solid #ffffff1a;
-  border-radius: 12px;
-}
-.teams > [data-active] {
-  border-color: color-mix(in srgb, var(--swatch) 70%, #0000);
-}
-.player-draft .teams h3 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.teams h3 span,
-.teams dt {
-  color: #969daa;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.teams dl div {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-  min-height: 34px;
-  border-top: 1px solid #ffffff12;
-  font-size: 13px;
-}
-.teams dd {
-  font-weight: 600;
-}
-.player-draft .teams dd button {
-  justify-content: space-between;
+.teams table {
   width: 100%;
-  min-height: 34px;
-  font-size: 13px;
-  font-weight: 600;
+  border-collapse: collapse;
+  font-size: 14px;
   text-align: left;
 }
-.teams dd button:hover {
-  color: var(--swatch);
+.teams caption {
+  padding-bottom: 6px;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  text-align: left;
 }
-.teams .rank {
-  color: #969daa;
+.teams [data-active] caption {
+  color: color-mix(in srgb, var(--swatch) 70%, #fff);
+}
+.teams :is(th, td) {
+  height: 36px;
+  padding: 0;
+  border-bottom: 1px solid #ffffff1f;
+}
+.teams tr:last-child td {
+  border: 0;
+}
+.teams th {
+  border-color: #ffffff4d;
+  font-weight: 600;
+}
+.teams :is(th, td):last-child {
+  width: 92px;
+  color: var(--muted);
+}
+.teams td:first-child {
+  font-weight: 650;
+}
+.teams [data-vacant] td {
+  color: #8d94a0;
   font-weight: 500;
 }
+.player-draft .teams button {
+  width: 100%;
+  min-height: 35px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+}
+.teams button:hover {
+  color: var(--swatch);
+}
 .leader {
-  color: #969daa;
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
-.vacant {
-  display: block;
-  height: 12px;
-  border-radius: 3px;
-  background: repeating-linear-gradient(-45deg, #ffffff1f 0 1px, #0000 1px 5px);
-}
-.vacant span {
-  position: absolute;
-  clip-path: inset(50%);
+.player-draft .leader svg {
+  width: 15px;
+  height: 15px;
+  color: var(--swatch);
 }
 @media (max-width: 1180px) {
   .teams {
@@ -1031,11 +1095,17 @@
   .teams {
     grid-template-columns: minmax(0, 1fr);
   }
+  .player-draft .info-card .close {
+    inset: 14px 14px auto auto;
+    color: #fff;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .deck-grid button,
   .captain-hand button,
-  .queue-hero {
+  .queue-hero,
+  .hand,
+  .tilt-card {
     transition: none;
   }
 }

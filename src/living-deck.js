@@ -1,5 +1,5 @@
 // The living deck: rest, hover and reshuffle. It draws the deck and never changes the order of the players.
-import back from './card-back.webp'
+import back from './card-back.svg'
 import './living-deck.css'
 
 export class LivingDeck {

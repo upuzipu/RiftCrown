@@ -1,0 +1,49 @@
+/* The Flip Card of React Bits by David Haz, https://reactbits.dev/micro/flip-card, see THIRD_PARTY.txt. */
+.flip-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+.flip-card:active {
+  cursor: grabbing;
+}
+.flip-card-shadow {
+  position: absolute;
+  inset: 12% 9% -5%;
+  background: #000a;
+  filter: blur(22px);
+  pointer-events: none;
+}
+.flip-card-rotor {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.flip-card-side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--round);
+  backface-visibility: hidden;
+}
+.flip-card-back {
+  transform: rotateY(180deg);
+}
+.flip-card-glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle farthest-side at var(--glare-x, 50%) var(--glare-y, 50%), #ffffff40, #ffffff1f 26%, #ffffff0d 55%, #fff0);
+  opacity: var(--sheen, 0);
+  pointer-events: none;
+}
+.flip-card[data-fade] .flip-card-side {
+  transform: none;
+  opacity: 0;
+}
+.flip-card[data-fade="front"] .flip-card-side:first-child,
+.flip-card[data-fade="back"] .flip-card-back {
+  opacity: 1;
+}
