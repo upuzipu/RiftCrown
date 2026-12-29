@@ -1,6 +1,7 @@
 import { themes, themeKey } from './src/themes.js'
 import { defineConfig, loadEnv } from 'vite'
 import { createApi } from './server/api.js'
+import { readFileSync } from 'node:fs'
 import { copyFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -17,12 +18,12 @@ export default defineConfig(({ mode }) => {
       // Preserve direct links and the existing Discord /account callback.
       if (req.method === 'GET' || req.method === 'HEAD') {
         req.url = req.url.replace(/^\/tournaments\/?(?=\?|$)/, '/')
-          .replace(/^\/(account|organize|tournaments\/rift-crown(?:\/(?:scrims|team|draft|register))?)(?=\?|$)/, '/$1/')
+          .replace(/^\/(account|teams|organize|tournaments\/rift-crown(?:\/(?:scrims|team|draft|register))?)(?=\?|$)/, '/$1/')
       }
       next()
     })
   }
-  const input = ['index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
+  const input = ['index.html', 'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
     'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html']
   if (!pages) input.push('draft.html')
   return {
@@ -41,6 +42,18 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [{
+      name: 'platform-navigation',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html, {path}) {
+          let header = readFileSync('src/topbar.html', 'utf8')
+          if (path.startsWith('/account/')) header = header.replace('class="outline"', 'class="outline" aria-current="page"')
+          if (path.startsWith('/teams/')) header = header.replace('class="my-teams"', 'class="my-teams" aria-current="page"')
+          return html.replace('<!-- CTL topbar -->', header)
+            .replace('<!-- Champion draft -->', pages ? '' : '<a class="champion-draft" href="/draft.html">Драфт чемпионов</a>')
+        },
+      },
+    }, {
       name: 'tournament-pages',
       // Restore only the public colour before the first paint, including on static Pages.
       transformIndexHtml() {

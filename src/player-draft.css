@@ -30,18 +30,6 @@
 }
 
 /* The dark places have no edge: they fade out into the silk. */
-.player-draft > header {
-  background: none;
-  border: 0;
-}
-.player-draft > header::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 -46px;
-  z-index: -1;
-  background: linear-gradient(#0b0d10 30%, #0b0d10e0 52%, #0b0d108c 74%, #0b0d1033 89%, #0b0d1000);
-  pointer-events: none;
-}
 :is(.demo-bar, .results)::before {
   content: '';
   position: absolute;
@@ -67,18 +55,6 @@
   margin-top: 4px;
   color: var(--ink);
   text-shadow: 0 1px 8px #000;
-}
-.player-draft header .outline {
-  color: var(--ink);
-  background: none;
-  border: 1px solid #4a515b;
-  border-radius: 8px;
-}
-.player-draft header .outline:hover {
-  background: #1b2027;
-}
-.player-draft .tools a[aria-current] {
-  color: var(--swatch);
 }
 .player-draft :is(ul, ol, dl, dd) {
   margin: 0;
@@ -994,24 +970,6 @@
   }
 }
 @media (max-width: 740px) {
-  .hub.player-draft {
-    --top: 108px;
-  }
-  .player-draft .tools {
-    gap: 16px;
-  }
-  .player-draft .tools a:not(.outline) {
-    position: absolute;
-    top: 58px;
-    left: var(--frame);
-    min-height: 44px;
-  }
-  .player-draft .tools a:nth-child(2) {
-    left: calc(var(--frame) + 76px);
-  }
-  .player-draft .tools a:nth-child(3) {
-    left: calc(var(--frame) + 164px);
-  }
   .queue {
     grid-template-columns: minmax(0, 1fr);
   }

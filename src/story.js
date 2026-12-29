@@ -44,7 +44,6 @@ function flight(initial) {
   const title = page.querySelector('#home h1')
   const space = document.querySelector('#space')
   const header = document.querySelector('header')
-  const links = [...header.querySelectorAll('nav a')]
   const briefing = document.querySelector('.briefing')
   window.addEventListener('themechange', () => grid(space, innerWidth, innerHeight), {signal})
   const rounds = [...page.querySelectorAll('.rounds li')]
@@ -212,7 +211,6 @@ function flight(initial) {
     }
     update(scrollY)
   }
-  let current
   function update(y) {
     if (!reduced) {
       page.style.transformOrigin = '50% ' + (y + top) + 'px'
@@ -238,13 +236,6 @@ function flight(initial) {
         const t = gsap.utils.clamp(0, 1, (progress - index * 0.16) / 0.68)
         round.style.transform = `translateY(${-t * 18}%) scale(${1 - t * 0.26})`
       })
-    }
-    const id = sections.findLast(([, start]) => start <= y + top + view * 0.38)?.[0]
-    if (id === current) return
-    current = id
-    for (const a of links) {
-      if (a.hash === '#' + id) a.setAttribute('aria-current', 'location')
-      else a.removeAttribute('aria-current')
     }
   }
   measure()

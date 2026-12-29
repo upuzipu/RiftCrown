@@ -10,9 +10,6 @@
   font-size: clamp(40px, 4vw, 84px);
   letter-spacing: -0.05em;
 }
-.scrims .tools a[aria-current] {
-  color: var(--swatch);
-}
 .scrims ul {
   list-style: none;
   padding: 0;
@@ -591,24 +588,6 @@
   }
 }
 @media (max-width: 740px) {
-  .hub.scrims {
-    --top: 108px;
-  }
-  .scrims .tools {
-    gap: 16px;
-  }
-  .scrims .tools a:not(.outline) {
-    position: absolute;
-    top: 58px;
-    left: var(--frame);
-    min-height: 44px;
-  }
-  .scrims .tools a:nth-child(2) {
-    left: calc(var(--frame) + 76px);
-  }
-  .scrims .tools a:nth-child(3) {
-    left: calc(var(--frame) + 164px);
-  }
   .month {
     gap: 3px;
   }

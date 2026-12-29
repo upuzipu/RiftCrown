@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Flower2, Hammer, PawPrint, RadioTower, Waves, Wind } from 'lucide-react'
-import { home, nowSlot, teams } from './scrims.js'
+import { home, nowSlot, teamOf, teams } from './scrims.js'
 import { current, resetDemo, subscribe, viewAs } from './scrims-store.js'
 
 const emblems = { Flower2, Hammer, PawPrint, RadioTower, Waves, Wind }
@@ -27,7 +27,7 @@ export function DemoBar() {
   const { viewer } = useScrims()
   const name = item => item.riotId.split('#')[0]
   return <div className="demo-bar">
-    <p>Демо. Команды и игроки вымышлены, изменения хранятся в этом браузере.</p>
+    <p><strong>Rift Crown · {teamOf(viewer).name}</strong><br/>Демо · Изменения хранятся в этом браузере.</p>
     <label>Смотреть как
       <select value={viewer} onChange={event => viewAs(event.target.value)}>
         <optgroup label={home.name}>

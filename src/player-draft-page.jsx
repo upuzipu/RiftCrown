@@ -17,7 +17,6 @@ import DotGrid from './dot-grid.jsx'
 import FlipCard from './flip-card.jsx'
 import Silk from './silk.jsx'
 import SpecularButton from './specular-button.jsx'
-import './bell.js'
 
 const image = (kind, champion) => `url(https://ddragon.leagueoflegends.com/cdn/img/champion/${kind}/${champion.id}_0.jpg)`
 const total = captains.length * rounds

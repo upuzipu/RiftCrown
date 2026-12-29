@@ -5,7 +5,6 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { CalendarDays, Clock3, UsersRound, Swords, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { days } from './schedule.js'
-import './bell.js'
 import { playArt } from './play-art.js'
 import { Help, setupHub, tilt } from './hub.jsx'
 
@@ -51,9 +50,6 @@ function Program() {
 }
 
 setupHub()
-for (const link of document.querySelectorAll('header nav a')) {
-  link.dataset.label = link.textContent
-}
 
 playArt()
 tilt(document.querySelector('.event-art'))

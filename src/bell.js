@@ -26,12 +26,11 @@ function mark(viewer, field, id) {
   try { localStorage.setItem('rift-crown:bell:' + viewer, JSON.stringify(seen[viewer])) } catch { /* Storage is disabled. */ }
 }
 
-const root = node('div', 'bell')
+const root = document.querySelector('.topbar .bell')
 root.innerHTML = `<button type="button" class="bell-button" aria-expanded="false" aria-controls="bell-panel">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b>
 </button>
 <div id="bell-panel" class="bell-panel" role="region" aria-label="Уведомления" hidden><p class="bell-title">Уведомления <span>Демо</span></p><ul></ul></div>`
-document.querySelector('header .outline').before(root)
 const [button, panel] = root.children
 const badge = button.querySelector('b')
 const list = panel.querySelector('ul')

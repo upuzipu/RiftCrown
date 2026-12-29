@@ -1,3 +1,3 @@
 export const tournaments = {
-  'rift-crown': {roles: ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']},
+  'rift-crown': {name: 'Rift Crown', dates: '13–14 марта 2027', roles: ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']},
 }

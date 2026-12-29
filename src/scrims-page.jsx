@@ -14,7 +14,6 @@ import { AddLot } from './lots.jsx'
 import { Ink } from './signature.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import { ScrimChat } from './scrim-chat.jsx'
-import './bell.js'
 
 // beUI badge status, label and icon for every state of an offer.
 const badges = {

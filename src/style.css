@@ -1,5 +1,5 @@
 @import './theme.css';
-@import './brand.css';
+@import './topbar.css';
 @import '@fontsource-variable/manrope';
 
 :root {
@@ -12,7 +12,6 @@
   --body: clamp(17px, 1.35vw, 23px);
   --small: clamp(14px, 1.04vw, 19px);
   --pad: 6vw;
-  --top: clamp(74px, 5.55vw, 96px);
   --mono: 'Consolas', 'Courier New', monospace;
 
   scroll-padding-top: var(--top);
@@ -70,8 +69,6 @@ button,
 .actions,
 .cta span,
 .facts,
-header,
-nav,
 .tools,
 .split,
 .days,
@@ -96,8 +93,7 @@ button {
 }
 a:hover,
 button:hover,
-summary:hover,
-header [aria-current] {
+summary:hover {
   color: var(--accent);
 }
 svg {
@@ -113,39 +109,14 @@ svg {
   width: 0;
   height: 0;
 }
-header {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 4;
-  transform: translateZ(0);
-  justify-content: space-between;
-  height: var(--top);
-  background: var(--bg);
-  padding: 0 4.2vw;
-}
 .kern-t {
   margin-left: 0.075em;
 }
-nav {
-  gap: 2.55vw;
-  margin-left: 2vw;
-}
-nav a,
-.tools a {
+#visitor .tools a {
   padding-block: 12px;
 }
 .tools {
   gap: 1.65vw;
-}
-.tools .outline {
-  padding: 0.86em 1.45em;
-  color: var(--bg);
-  background: #fff;
-  border-radius: 4px;
-}
-.tools .outline:hover,
-.tools .outline[aria-current] {
-  background: var(--accent);
 }
 .briefing, .orbits {
   position: fixed;
@@ -731,15 +702,6 @@ input:focus {
   background: var(--bg);
 }
 .motion-toggle:disabled { cursor: default; }
-@media (max-width: 1330px) {
-  .motion-toggle span { display: none; }
-}
-@media (max-width: 440px) {
-  .hub header .tools { gap: 7px; }
-  .hub header .outline { padding-inline: 8px; }
-  .hub header .tools .outline { font-size: 0; width: 44px; height: 44px; justify-content: center; }
-  .hub header .tools .outline svg { display: block; width: 21px; height: 21px; }
-}
 :root[data-static] *, :root[data-static] *::before, :root[data-static] *::after {
   transition: none !important;
   animation: none !important;

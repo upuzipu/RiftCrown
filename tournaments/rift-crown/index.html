@@ -15,21 +15,7 @@
     <symbol id="calendar" viewBox="0 0 28 28"><path d="M3 5.5h22v19H3ZM3 11h22M8 3v5m12-5v5M7 15h3m2.5 0h3m2.5 0h3M7 20h3m2.5 0h3"/></symbol>
     <symbol id="rules" viewBox="0 0 24 24"><path d="M6 2h13v17m-13-4V3m0-1Q3 2 3 5v2h3m0 8v4a3 3 0 0 0 3 3h9a3 3 0 0 1-3-3v-2h7v2a3 3 0 0 1-3 3h-1M9 7h7m-7 4h6"/></symbol>
   </svg>
-  <header>
-    <a class="brand" href="#home" aria-label="CTL — к началу турнира Rift Crown"><span aria-hidden="true"></span></a>
-    <nav aria-label="Разделы турнира">
-      <a href="#about">Формат</a>
-      <a href="#schedule">Расписание</a>
-      <a href="#prizes">Призы</a>
-      <a href="#faq">Вопросы</a>
-    </nav>
-    <div class="tools">
-      <a href="%BASE_URL%tournaments/rift-crown/draft/">Драфт</a>
-      <a href="%BASE_URL%tournaments/rift-crown/scrims/">Скримы</a>
-      <a href="%BASE_URL%tournaments/">Турниры</a>
-      <a class="outline" href="%BASE_URL%account/"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
-    </div>
-  </header>
+  <!-- CTL topbar -->
   <canvas id="space" aria-hidden="true"></canvas>
   <div class="orbits" aria-hidden="true" hidden>
     <svg viewBox="-50 -50 100 100">
@@ -88,6 +74,7 @@
     </script>
     <main>
       <section id="home">
+        <div data-motion></div>
         <canvas class="art" data-art="trophy" aria-hidden="true"></canvas>
         <div class="wrap">
           <p class="eyebrow"><span aria-hidden="true"></span>League of Legends · Драфт 5×5</p>
@@ -96,6 +83,7 @@
           <p class="facts"><span>13–14 марта 2027</span><span>500 000 ₽</span></p>
           <div class="actions">
             <a class="cta" href="#join"><span>Участие</span></a>
+            <a class="rules-link player-draft-link" href="%BASE_URL%tournaments/rift-crown/draft/">Драфт игроков</a>
             <button class="rules-link" data-rules><svg viewBox="0 0 24 24"><use href="#rules"/></svg>Регламент</button>
           </div>
         </div>
@@ -159,6 +147,7 @@
             <h2>Участие</h2>
             <p class="lead">Войдите через Discord, выберите Riot ID и роль для драфта. Заявку можно отозвать.</p>
             <a class="cta" href="%BASE_URL%tournaments/rift-crown/register/"><span>Регистрация</span></a>
+            <!-- Champion draft -->
           </div>
         </div>
       </section>

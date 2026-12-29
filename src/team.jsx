@@ -7,7 +7,6 @@ import {
 } from './scrims.js'
 import { update } from './scrims-store.js'
 import { DemoBar, Emblem, useScrims } from './scrims-ui.jsx'
-import './bell.js'
 
 const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const monthName = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' })

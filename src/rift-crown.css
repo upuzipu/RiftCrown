@@ -24,28 +24,10 @@
   color: var(--ink);
   background: var(--bg);
 }
-header nav a {
-  position: relative;
-}
-header nav a:is([aria-current], :hover),
 summary:hover,
 details[open] summary {
   color: var(--ink);
 }
-header nav a::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 4px;
-  height: 3px;
-  background: var(--swatch);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform .18s;
-}
-header nav a:is([aria-current], :hover)::after {
-  transform: scaleX(1);
-}
-header :is(nav a, .tools a),
 section :is(button, a, .cta, .rules-link, summary, h3) {
   font-weight: 650;
 }
@@ -89,6 +71,26 @@ section :is(.cta, .rules-link, .lead, summary),
 }
 .actions {
   margin-top: 2.45vw;
+}
+#home .actions > * {
+  padding-inline: 1.4em;
+}
+#home [data-motion] {
+  position: absolute;
+  right: var(--pad);
+  top: calc(var(--top) + 12px);
+}
+#home .motion-toggle[aria-checked="true"] i {
+  background: var(--bg);
+}
+#home .motion-toggle[aria-checked="true"] i::before {
+  background: var(--swatch);
+}
+.champion-draft {
+  min-height: 44px;
+  margin-top: 0.8em;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 .briefing p {
   color: var(--ink);

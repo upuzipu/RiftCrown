@@ -65,11 +65,6 @@ export function PlayerInfo() {
 
 export function setupHub() {
   setupMotion()
-  if (import.meta.env.MODE !== 'pages') {
-    const organizer = document.querySelector('.organizer')
-    organizer.href = '/draft.html'
-    organizer.hidden = false
-  }
   if (!motionOff()) {
     animate(document.querySelector('main h1'), { transform: ['translateY(12px)', 'translateY(0)'] },
       {duration: 0.32, ease: [0.2, 0.75, 0.3, 1]})
