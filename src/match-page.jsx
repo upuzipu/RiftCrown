@@ -46,11 +46,12 @@ function Games({ match, teams, seed }) {
   </Tabs.Root>
 }
 
-// The room of a champion draft needs the server, so the static site has no such page.
+// The draft runs in the browser. With the server the organizer can also open a room for both captains.
 function Room({ match, teams }) {
-  if (import.meta.env.MODE === 'pages') return <p>Комната драфта откроется после подключения сервера турнира.</p>
-  const query = new URLSearchParams({ match: match.title, team0: teams[0].name, team1: teams[1].name, bestOf: match.bo, blue: match.blue })
-  return <a className="cta" href={import.meta.env.BASE_URL + 'draft.html?' + query}><span>Открыть комнату драфта</span><ExternalLink aria-hidden="true"/></a>
+  const query = new URLSearchParams({ create: 1, match: match.title, team0: teams[0].name, team1: teams[1].name, bestOf: match.bo, blue: match.blue })
+  const page = import.meta.env.BASE_URL + 'draft.html?'
+  return <div className="room-links"><a className="cta" href={page + 'id=' + match.id}><span>Открыть драфт</span><ExternalLink aria-hidden="true"/></a>
+    {import.meta.env.MODE !== 'pages' && <a className="text-link" href={page + query}>Создать комнату для капитанов</a>}</div>
 }
 
 function Page() {

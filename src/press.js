@@ -12,10 +12,12 @@ const kinds = [
   ['send', '[aria-label^="Отправить"]'],
   ['back', '.chat-back, [aria-label^="Предыдущ"], [aria-label^="Назад"]'],
   ['next', '[aria-label^="Следующ"]'],
+  ['turn', '[data-kind="swap"], [data-kind="repick"], .round'],
+  ['flash', '[data-kind="camera"]'],
   ['hop', '[role="tab"], [role="switch"], [aria-pressed], label'],
   ['rewind', ':has(> .lucide-rotate-ccw, > .lucide-undo-2)'],
   ['shuffle', ':has(> .lucide-shuffle)'],
-  ['main', '.cta, .primary, .specular-button, .discord-button, .request-sign, [type="submit"]'],
+  ['main', '.cta, .go, .primary, .specular-button, .discord-button, .request-sign, [type="submit"]'],
   ['slide', '.text-link, .inline-action, .topbar a, summary'],
 ]
 const soft = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -114,6 +116,14 @@ const effects = {
   },
   back: (node, box, icon) => push(icon ?? node, -7),
   next: (node, box, icon) => push(icon ?? node, 7),
+  turn(node, box, icon) {
+    jelly(node, box, 0.8)
+    spin(icon, '360deg')
+  },
+  flash(node, box, icon) {
+    jelly(node, box, 0.6)
+    icon.animate({ filter: ['brightness(1)', 'brightness(4) drop-shadow(0 0 9px #fff)', 'brightness(1)'], scale: ['1', '0.75', '1'] }, { duration: 460, easing: swing })
+  },
   rewind(node, box, icon) {
     jelly(node, box, 0.6)
     spin(icon, '-360deg')

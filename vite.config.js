@@ -25,8 +25,7 @@ export default defineConfig(({ mode }) => {
   }
   const input = ['index.html', 'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
     'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html',
-    'tournaments/rift-crown/bracket/index.html', 'tournaments/rift-crown/match/index.html']
-  if (!pages) input.push('draft.html')
+    'tournaments/rift-crown/bracket/index.html', 'tournaments/rift-crown/match/index.html', 'draft.html']
   return {
     publicDir: false,
     appType: 'mpa',
@@ -51,7 +50,7 @@ export default defineConfig(({ mode }) => {
           if (path.startsWith('/account/')) header = header.replace('class="outline"', 'class="outline" aria-current="page"')
           if (path.startsWith('/teams/')) header = header.replace('class="my-teams"', 'class="my-teams" aria-current="page"')
           return html.replace('<!-- CTL topbar -->', header)
-            .replace('<!-- Champion draft -->', pages ? '' : '<a class="champion-draft" href="/draft.html">Драфт чемпионов</a>')
+            .replace('<!-- Champion draft -->', '<a class="champion-draft" href="%BASE_URL%draft.html">Драфт чемпионов</a>')
         },
       },
     }, {

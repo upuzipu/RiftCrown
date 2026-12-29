@@ -75,7 +75,7 @@ async function checkCatalogNavigation(page) {
   await logo.click()
   await page.getByRole('link', {name: 'О турнире', exact:true}).click()
   await checkTopbar(page)
-  assert.equal(await page.locator('.champion-draft').count(), 0)
+  assert.equal(await page.locator('.champion-draft').count(), 1)
   await page.locator('#home .player-draft-link').click()
   assert.equal(new URL(page.url()).pathname, event + 'draft/')
   await checkTopbar(page)
