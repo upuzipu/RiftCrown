@@ -5,7 +5,8 @@ import { setupHub, PlayerInfo, RiotCards } from './hub.jsx'
 import { themes } from './themes.js'
 import { chooseTheme } from './theme.js'
 import { drawHelmet, preview } from './helmet.js'
-import { validRiotId, validateAccounts } from './riot-id.js'
+import { key, legacy, example, read } from './demo-profile.js'
+import { validateAccounts } from './riot-id.js'
 import { toast } from './bell.js'
 
 const el = (selector) => document.querySelector(selector)
@@ -272,18 +273,8 @@ function showProfile(user, data) {
 }
 
 function demoProfile() {
-  const key = 'rift-crown:demo:profile'
-  const legacy = 'rift-crown:demo:riot-id'
-  const example = {riotIds: ['Вега#RU1', 'Vega Mid#EUW', 'Лира#RU2'], avatar: 'crown'}
-  function read() {
-    try {
-      const data = JSON.parse(localStorage.getItem(key))
-      if (data && !validateAccounts(data.riotIds) && Object.hasOwn(themes, data.avatar)) return data
-      const first = localStorage.getItem(legacy)
-      if (validRiotId(first)) return {...example, riotIds: [first]}
-    } catch { /* Missing or blocked storage leaves the examples untouched. */ }
-    return example
-  }
+  if (import.meta.env.MODE !== 'pages') el('#register').href += '?demo'
+  el('#register').textContent = 'Rift Crown · Демо регистрации'
   status.textContent = ''
   el('.identity .label').textContent = 'Демопрофиль'
   el('#id-hint').textContent = 'В личном кабинете аккаунты и статистика видны только вам. В демо теги доступны всем, кто пользуется этим браузером. Матчи вымышлены.'

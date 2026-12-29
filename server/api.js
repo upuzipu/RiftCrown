@@ -6,12 +6,14 @@ import { join } from 'node:path'
 import { themes } from '../src/themes.js'
 import { riotHistory } from './riot.js'
 import { validateAccounts } from '../src/riot-id.js'
+import { createApplications } from './applications.js'
+import { tournaments } from '../src/applications.js'
 import { createDraftApi } from './draft.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('base64url')
 const day = 86400
-function defaultFile() {
+export function defaultFile() {
   const home = join(process.env.LOCALAPPDATA || homedir(), '.rift-crown')
   mkdirSync(home, { recursive: true, mode: 0o700 })
   return join(home, 'profiles.sqlite')
@@ -21,6 +23,7 @@ function defaultFile() {
 // session cookie is issued to the browser. Profiles live outside Vite's root.
 export function createApi({ clientId, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
+  const applications = createApplications(db)
   const draft = createDraftApi(db, draftKey, clock)
   db.exec('CREATE TABLE IF NOT EXISTS player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL)')
   // Upgrade single-tag profiles in place. The original column remains a first-tag alias.
@@ -88,11 +91,15 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
       const sid = cookies.rc_session
       const session = sessions.get(sid)
       const callback = root + '/api/discord/callback'
-      if (path === 'GET /api/me') {
+      const slug = url.pathname.match(/^\/api\/tournaments\/([^/]+)\/registration$/)?.[1]
+      if (slug && !Object.hasOwn(tournaments, slug)) return send(404, {error: 'Турнир не найден.'})
+      if (path === 'GET /api/me' || (slug && req.method === 'GET')) {
+        const registration = slug && session ? applications.registration(slug, session.user.id) : null
         return send(200, {
           configured,
           user: session?.user || null,
           ...(session ? profile(session.user.id) : { riotId: null }),
+          ...(slug ? {registration} : {}),
           canSync: !!session && !!riotKey,
         })
       }
@@ -101,7 +108,9 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         const state = nonce(),
           verifier = nonce(),
           browser = nonce()
-        states.set(state, { browser, verifier, expires: Date.now() + 600000 })
+        const event = url.searchParams.get('register')
+        const destination = Object.hasOwn(tournaments, event) ? '/tournaments/' + event + '/register/' : '/account'
+        states.set(state, { browser, verifier, destination, expires: Date.now() + 600000 })
         res.setHeader('Set-Cookie', cookie('rc_login', browser, 600))
         const params = new URLSearchParams({
           response_type: 'code',
@@ -152,7 +161,7 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
           expires: Date.now() + day * 1000,
         })
         res.setHeader('Set-Cookie', [cookie('rc_login', '', 0), cookie('rc_session', key, day)])
-        return redirect('/account')
+        return redirect(pending.destination)
       }
       if (req.headers.origin !== root) return send(403, { error: 'origin' })
       if (path === 'POST /api/logout') {
@@ -160,8 +169,10 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         res.setHeader('Set-Cookie', cookie('rc_session', '', 0))
         return send(200, { ok: true })
       }
-      if (path === 'PUT /api/profile' || path === 'POST /api/stats') {
-        if (!session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
+      const inquiry = path === 'POST /api/tournament-requests'
+      if (inquiry || path === 'PUT /api/profile' || path === 'POST /api/stats' ||
+          (slug && ['PUT', 'DELETE'].includes(req.method))) {
+        if (!inquiry && !session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
         if (req.headers['content-type'] !== 'application/json') return send(415, { error: 'format' })
         let body = ''
         req.setEncoding('utf8')
@@ -175,7 +186,8 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         } catch {
           return send(400, { error: 'format' })
         }
-        if (sessions.get(sid) !== session) return send(401, { error: 'Сессия истекла.' })
+        if (inquiry) return applications.request(input, req.socket.remoteAddress, send)
+        if (sessions.get(sid) !== session || session.expires <= Date.now()) return send(401, { error: 'Сессия истекла.' })
         if (input?.owner !== session.user.id)
           return send(409, { error: 'Аккаунт изменился. Обновите страницу.' })
         const owner = session.user.id
@@ -183,6 +195,7 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         const legacy = path === 'PUT /api/profile' && !('riotIds' in input) && 'riotId' in input
         const conflict = () => send(409, { error: 'Профиль обновлён в другой вкладке.' })
         if (!legacy && input.version !== current.version) return conflict()
+        if (slug) return applications.register(slug, owner, current, input, req.method, send)
         if (path === 'POST /api/stats') {
           if (!riotKey) return send(503, { error: 'Загрузка матчей пока недоступна.' })
           if (session.loading) return send(429, { error: 'Загрузка уже запущена в другой вкладке.' })

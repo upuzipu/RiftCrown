@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="icon" href="/src/citadel-icon.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/hub.css">
+  <link rel="stylesheet" href="/src/application.css">
+  <title>Регистрация на Rift Crown · CTL</title>
+</head>
+<body class="hub application">
+  <header>
+    <a class="brand" href="%BASE_URL%" aria-label="CTL — на главную"><span aria-hidden="true"></span></a>
+    <nav aria-label="Площадка">
+      <a href="%BASE_URL%tournaments/">Турниры</a>
+      <a href="%BASE_URL%tournaments/rift-crown/">Rift Crown</a>
+      <a href="%BASE_URL%organize/">Заказать турнир</a>
+    </nav>
+    <div class="tools">
+      <a class="outline" href="%BASE_URL%account/" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+    </div>
+  </header>
+  <main>
+    <div class="poster print">
+      <p class="eyebrow"><span aria-hidden="true"></span>League of Legends</p>
+      <p class="poster-title">Rif<span class="kern-t">t</span> Crown</p>
+      <canvas class="art" data-art="trophy" aria-hidden="true"></canvas>
+      <p class="poster-footer">13–14 марта 2027 <span>5 на 5 · RU</span></p>
+    </div>
+    <div class="sheet">
+      <h1>Заявка игрока</h1>
+      <div id="application" data-tournament="rift-crown">
+        <noscript>Включите JavaScript, чтобы заполнить форму.</noscript>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/src/application.jsx"></script>
+</body>
+</html>

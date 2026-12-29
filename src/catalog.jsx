@@ -6,7 +6,7 @@ import { CalendarDays, Clock3, UsersRound, Swords, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { days } from './schedule.js'
 import './bell.js'
-import { animateArt } from './flight.js'
+import { playArt } from './play-art.js'
 import { Help, setupHub, tilt } from './hub.jsx'
 
 const icons = [UsersRound, Swords, Swords, Trophy]
@@ -55,26 +55,13 @@ for (const link of document.querySelectorAll('header nav a')) {
   link.dataset.label = link.textContent
 }
 
-const render = animateArt()
+playArt()
 tilt(document.querySelector('.event-art'))
-let frame, last = 0
-function paint(time) {
-  if (time - last >= 1000 / 60) {
-    render(time / 1000)
-    last = time
-  }
-  frame = requestAnimationFrame(paint)
+if (import.meta.env.MODE === 'pages') {
+  document.querySelector('.entry-status').textContent = 'Демо · Заявка останется в браузере'
 }
-function playback() {
-  cancelAnimationFrame(frame)
-  if (motionOff()) render(0)
-  else if (!document.hidden) frame = requestAnimationFrame(paint)
-}
-subscribeMotion(playback)
-document.addEventListener('visibilitychange', playback)
-playback()
 createRoot(document.querySelector('#program')).render(<Program/>)
-const schedule = document.querySelector('.actions .text-link')
+const schedule = document.querySelector('.actions [href$="#schedule"]')
 const symbol = document.createElement('span')
 schedule.prepend(symbol)
 createRoot(symbol).render(<CalendarDays/>)

@@ -73,7 +73,7 @@ try {
   await page.goto(base, { waitUntil: 'networkidle' })
   assert.equal(await page.locator('.featured').count(), 1)
   assert.equal(await page.locator('#space, .briefing, [data-register]').count(), 0)
-  await click('.featured .cta')
+  await click('.featured .text-link[href="/tournaments/rift-crown/"]')
   await page.waitForURL(tournament)
   await page.waitForLoadState('networkidle')
   assert.equal(await page.locator('section').count(), 6)
@@ -235,7 +235,7 @@ try {
   await jump('join')
   await checkArtShape('join')
   assert.equal(await page.locator('[data-register], #entry, footer').count(), 0)
-  assert.equal(await page.locator('#join .cta').getAttribute('href'), '/account/')
+  assert.equal(await page.locator('#join .cta').getAttribute('href'), '/tournaments/rift-crown/register/')
   await jump('home')
   assert(await page.locator('header a[href="/account/"]').isVisible())
   const frames = await page.evaluate(async () => {

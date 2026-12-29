@@ -1,7 +1,7 @@
 import { setupMotion, motionOff, subscribeMotion } from './motion.js'
 import { useState, useSyncExternalStore } from 'react'
 import * as Accordion from '@radix-ui/react-accordion'
-import { ChevronDown, LockKeyhole, Trash2 } from 'lucide-react'
+import { ChevronDown, Trash2 } from 'lucide-react'
 import { animate } from 'motion/mini'
 import { motion } from 'motion/react'
 
@@ -21,7 +21,9 @@ export function RiotCards({ ids, editing, select, unlink }) {
 
 const questions = [
   ['Нужна своя команда?', 'Нет. Капитаны по очереди выберут игроков из общего пула. В каждой команде будет пять человек.'],
-  ['Как подготовиться к драфту?', 'Войдите через Discord и укажите Riot ID в личном кабинете. Драфт ещё не открыт. Сохранение профиля не считается заявкой.'],
+  ['Как подать заявку?', import.meta.env.MODE === 'pages'
+    ? 'Здесь можно попробовать регистрацию с демопрофилем. Заявка останется в браузере.'
+    : 'Войдите через Discord, добавьте Riot ID в личном кабинете и откройте регистрацию на Rift Crown. Выберите аккаунт на сервере RU и роль.'],
   ['Кто может участвовать?', 'Подойдёт любой ранг. Нужен активный аккаунт на сервере RU. Участие бесплатное.'],
 ]
 
@@ -54,7 +56,6 @@ export function PlayerInfo() {
     <div className="next-event">
       <h3>Rift Crown</h3>
       <p>13–14 марта 2027 · Драфт игроков · 5 на 5</p>
-      <p><LockKeyhole/>Драфт ещё не открыт</p>
       <a className="text-link" href={import.meta.env.BASE_URL + 'tournaments/rift-crown/'}>О турнире</a>
     </div>
     <Help/>
