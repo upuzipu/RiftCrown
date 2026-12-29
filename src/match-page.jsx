@@ -48,7 +48,7 @@ function Games({ match, teams, seed }) {
 
 // The draft runs in the browser. With the server the organizer can also open a room for both captains.
 function Room({ match, teams }) {
-  const query = new URLSearchParams({ create: 1, match: match.title, team0: teams[0].name, team1: teams[1].name, bestOf: match.bo, blue: match.blue })
+  const query = new URLSearchParams({ create: 1, match: match.title, team0: teams[0].name, team1: teams[1].name, bestOf: match.bo })
   const page = import.meta.env.BASE_URL + 'draft.html?'
   return <div className="room-links"><a className="cta" href={page + 'id=' + match.id}><span>Открыть драфт</span><ExternalLink aria-hidden="true"/></a>
     {import.meta.env.MODE !== 'pages' && <a className="text-link" href={page + query}>Создать комнату для капитанов</a>}</div>
@@ -76,10 +76,10 @@ function Page() {
       })}
       <div className="versus-score">{played ? <strong role="img" aria-label={'Счёт ' + match.score.join(':')}>{match.score.map((value, side) => <span key={side}>{side > 0 && ':'}<b><i style={{ '--digit': value }}>{Array.from({ length: value + 1 }, (_, digit) => <em key={digit}>{digit}</em>)}</i></b></span>)}</strong> : <strong>VS</strong>}</div>
     </div>
-    <Reveal className="sides"><h2>Стороны</h2>{match.ready ? <ol>{(match.games || [{ blue: match.blue }]).map((game, index) => <li key={index}>
+    <Reveal className="sides"><h2>Стороны</h2>{match.games ? <ol>{match.games.map((game, index) => <li key={index}>
       <h3>Карта {index + 1}</h3>
       {['blue', 'red'].map(color => <p key={color} data-side={color}><span>{sideNames[color]}</span>{teams[color === 'blue' ? game.blue : 1 - game.blue].name}</p>)}
-    </li>)}</ol> : <p>Стороны появятся, когда определятся обе команды.</p>}
+    </li>)}</ol> : match.ready ? <p>Стороны первой карты выберет монета перед драфтом.</p> : <p>Стороны появятся, когда определятся обе команды.</p>}
       {match.ready && !played && match.bo > 1 && <p>После каждой карты команды меняются сторонами.</p>}</Reveal>
     <Reveal className="members"><h2>Участники</h2><div>{[0, 1].map(side => teams[side] ? <div key={side}>
       <div className="panel-row"><h3><Emblem team={teams[side]}/>{teams[side].name}</h3><OpGG team={teams[side]}/></div><Roster team={teams[side]}/></div>

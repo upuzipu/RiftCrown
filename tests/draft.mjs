@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApi } from '../server/api.js'
+import { act, createRoom, upgrade } from '../src/champion-draft.js'
 
 const folder = await mkdtemp(join(tmpdir(), 'rift-draft-'))
 const options = { file: join(folder, 'draft.sqlite'), draftKey: 'test-organizer-key', clock: () => now }
@@ -19,6 +20,14 @@ try {
     tournament: 'Rift Crown', match: 'Полуфинал', teams: ['Rift', 'North'],
     bestOf: 3, mode: 'fearless', blue: 0, seconds: 30, timeout: 'pause', pool,
   }
+  // The coin is fair, so a test that needs the first team on the blue side opens rooms until it falls that way.
+  async function open(settings) {
+    for (;;) {
+      const { json } = await call(rooms, options.draftKey, settings, 201)
+      const { json: state } = await call(rooms + '/' + json.room, json.links.judge, { revision: 0, action: 'toss' })
+      if (state.toss === 0) return json
+    }
+  }
   async function call(path, secret, data, status = 200, site = origin) {
     const response = await fetch(origin + path, {
       method: data ? 'POST' : 'GET',
@@ -32,7 +41,7 @@ try {
   await call(rooms, null, setup, 403)
   await call(rooms, options.draftKey, { ...setup, pool: pool.slice(0, 20) }, 400)
   for (const mode of ['classic', 'fearless']) {
-    const { json: { room, links } } = await call(rooms, options.draftKey, { ...setup, mode }, 201)
+    const { room, links } = await open({ ...setup, mode })
     const privatePath = rooms + '/' + room
     const publicPath = '/api/public/matches/' + room
     let state = (await call(privatePath, links.judge)).json
@@ -96,14 +105,45 @@ try {
     assert(!Object.values(links).some((secret) => JSON.stringify(publicState).includes(secret)))
   }
   {
+    // The coin: nothing starts before it, only the judge tosses it, and only once.
+    const { json: { room, links } } = await call(rooms, options.draftKey, setup, 201)
+    const path = rooms + '/' + room
+    await call(path, links.team0, { revision: 0, action: 'ready' }, 409)
+    await call(path, links.judge, { revision: 0, action: 'start', blue: 0 }, 409)
+    await call(path, links.team0, { revision: 0, action: 'toss' }, 403)
+    await call(path, null, { revision: 0, action: 'toss' }, 403)
+    assert.equal((await call(path)).json.toss, null)
+    const { json: state } = await call(path, links.judge, { revision: 0, action: 'toss' })
+    assert([0, 1].includes(state.toss))
+    assert.deepEqual([state.blueSide, state.first, state.events.at(-1).type, state.events.at(-1).blue], [state.toss, state.toss, 'toss', state.toss])
+    await call(path, links.judge, { revision: 1, action: 'toss' }, 409)
+    assert.equal((await call('/api/public/matches/' + room)).json.toss, state.toss)
+
+    const total = 10000
+    let blue = 0
+    for (let index = 0; index < total; index++) {
+      const toss = createRoom(setup)
+      act(toss, 'judge', { action: 'toss', revision: 0 }, 0)
+      blue += toss.toss
+    }
+    assert(Math.abs(blue / total - 0.5) < 0.025, 'The coin is not fair: ' + blue)
+    // Rooms saved before the coin: a series that runs goes on, a new one gets the toss.
+    const old = createRoom(setup)
+    delete old.toss
+    assert.equal(upgrade(old).toss, null)
+    assert.equal(upgrade({ ...old, phase: 'draft', blue: 1 }).toss, 1)
+  }
+  {
     // Hovers, an empty ban, repicks and swaps with the consent of the rival, ironman.
-    const { json: { room, links } } = await call(rooms, options.draftKey, { ...setup, mode: 'ironman', first: 1 }, 201)
+    const { room, links } = await open({ ...setup, mode: 'ironman' })
     const path = rooms + '/' + room
     let state = (await call(path, links.judge)).json
     const act = async (role, data, status = 200) => {
       const { json } = await call(path, links[role], { revision: state.revision, ...data }, status)
       if (status === 200) state = json
     }
+    await act('judge', { action: 'sides', blue: 1, first: 1 }, 409)
+    await act('judge', { action: 'sides', blue: 0, first: 1 })
     await act('team0', { action: 'ready' })
     assert.equal(state.phase, 'waiting')
     await act('team1', { action: 'ready' })
@@ -145,8 +185,8 @@ try {
     await act('judge', { action: 'sides', blue: 0, first: 1 })
     assert.deepEqual([state.blueSide, state.first], [0, 1])
   }
-  const { json: { room, links } } = await call(rooms, options.draftKey, { ...setup, timeout: 'auto' }, 201)
-  await call(rooms + '/' + room, links.judge, { revision: 0, action: 'start', blue: 0 })
+  const { room, links } = await open({ ...setup, timeout: 'auto' })
+  await call(rooms + '/' + room, links.judge, { revision: 1, action: 'start', blue: 0 })
   now += 61000
   const { json: automatic } = await call('/api/public/matches/' + room)
   assert.deepEqual(automatic.moves.map((move) => move.champion), pool.slice(0, 2))
