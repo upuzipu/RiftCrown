@@ -40,11 +40,15 @@
   filter: blur(38px);
   pointer-events: none;
 }
+
+/* Clip the deck shadow at the viewport, beyond the centred content column. */
+.draft-viewport {
+  overflow-x: clip;
+}
 .player-draft main {
   position: relative;
   padding-top: calc(var(--top) + 1.4vw);
   z-index: 0;
-  overflow-x: clip;
 }
 .player-draft h1 {
   font-size: clamp(30px, 3vw, 56px);
