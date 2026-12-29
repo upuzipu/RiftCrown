@@ -1,48 +1,83 @@
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarDays, Clock3, Crown, Swords } from 'lucide-react'
+import * as Popover from '@radix-ui/react-popover'
+import { CalendarDays, Clock3, Crown, Swords, Trophy, UsersRound } from 'lucide-react'
 import { tournaments } from './applications.js'
+import { playArt } from './play-art.js'
 import { bookings, home, shortDay, teamById, teamOf, timeRange } from './scrims.js'
-import { EmblemIcon, useScrims } from './scrims-ui.jsx'
+import { Emblem, useScrims } from './scrims-ui.jsx'
 
-function TeamCard({ slug, team, viewer, calendar, next }) {
+// Opens on mouse hover, and as a regular popover from the keyboard or touch.
+function Lineup({ team, viewer }) {
+  const [open, setOpen] = useState(false)
+  const hovered = useRef(false)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  function hover(on) {
+    return event => {
+      if (event.pointerType !== 'mouse') return
+      clearTimeout(timer.current)
+      // The delay lets the pointer cross the gap between the team and its menu.
+      timer.current = setTimeout(() => {
+        if (on) hovered.current = true
+        setOpen(on)
+      }, on ? 60 : 140)
+    }
+  }
+  function change(next) {
+    clearTimeout(timer.current)
+    hovered.current = false
+    setOpen(next)
+  }
+  const keepFocus = event => { if (hovered.current) event.preventDefault() }
+  return <Popover.Root open={open} onOpenChange={change}>
+    <Popover.Trigger className="team-trigger" aria-label={'Состав команды ' + team.name}
+      onPointerEnter={hover(true)} onPointerLeave={hover(false)}
+      onClick={event => { if (open && hovered.current) event.preventDefault() }}>
+      <Emblem team={team}/>
+      <strong>{team.name}</strong>
+      <UsersRound aria-hidden="true"/>
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Content className="lineup" side={matchMedia('(min-width: 741px)').matches ? 'right' : 'bottom'} align="start"
+        sideOffset={28} collisionPadding={12} aria-label={'Состав команды ' + team.name}
+        onPointerEnter={hover(true)} onPointerLeave={hover(false)}
+        onOpenAutoFocus={keepFocus} onCloseAutoFocus={keepFocus}>
+        <ul>
+          {team.players.map((player, index) => <li key={player.id}>
+            <div className="member-name">
+              <strong>{player.riotId.split('#')[0]}</strong>
+              {index === 0 && <Crown aria-label="Капитан" role="img"/>}
+              {player.id === viewer && <small>Вы</small>}
+            </div>
+            <span>{player.role}</span>
+            <span>{player.rank || 'Без ранга'}</span>
+          </li>)}
+        </ul>
+      </Popover.Content>
+    </Popover.Portal>
+  </Popover.Root>
+}
+
+function TournamentCard({ slug, team, viewer, calendar, next }) {
   const tournament = tournaments[slug]
   const url = import.meta.env.BASE_URL + 'tournaments/' + slug + '/'
-  return <article className="membership" aria-labelledby={'team-' + slug}>
-    <div className="team-cover print" style={{'--team':team.color}}>
-      <a href={url}>{tournament.name}</a>
-      <span>{tournament.dates}</span>
-      <div className="team-crest" aria-hidden="true">
-        <svg viewBox="0 0 300 288" className="crest-shape">
-          <path d="M22 33 150 7 278 33 250 189 150 280 50 189Z"/>
-          <path d="M150 7 278 33 250 189 150 280Z" opacity=".18" fill="var(--team)"/>
-          <path d="M38 44 150 21 262 44 237 182 150 261 63 182Z" stroke="var(--team)" strokeWidth="2" fill="none"/>
-          <path d="M0 83 46 95 59 164 0 102ZM300 83 254 95 241 164 300 102Z"/>
-          <path d="M133 210 150 184 167 210 150 239Z" fill="var(--team)"/>
-        </svg>
-        <EmblemIcon team={team}/>
-      </div>
-      <h2 id={'team-' + slug}>{team.name}</h2>
-    </div>
-    <div className="lineup-panel">
-      <h3>Состав</h3>
-      <ul aria-label={'Состав команды ' + team.name}>
-        {team.players.map((player, index) => <li key={player.id}>
-          <div className="member-name">
-            <strong>{player.riotId.split('#')[0]}</strong>
-            {index === 0 && <Crown aria-label="Капитан" role="img"/>}
-            {player.id === viewer && <small>Вы</small>}
-          </div>
-          <span>{player.role}</span>
-          <span>{player.rank || 'Без ранга'}</span>
-        </li>)}
-      </ul>
+  return <article className="membership" aria-labelledby={'tournament-' + slug}>
+    <a className="tournament-avatar print" href={url} aria-label={'Открыть турнир ' + tournament.name}>
+      <canvas className="art" data-art="trophy" aria-hidden="true"/>
+    </a>
+    <div className="membership-info">
+      <h2 id={'tournament-' + slug}>{tournament.name}</h2>
+      <p>{tournament.dates}</p>
+      <Lineup team={team} viewer={viewer}/>
       {next && <p className="next-scrim"><Clock3 aria-hidden="true"/>
         {shortDay(next.slots[0])}, {timeRange(next.slots)} МСК · {next.opponent}
       </p>}
-      <div className="team-actions">
-        <a className="cta" href={url + 'scrims/'}><Swords aria-hidden="true"/>Скримы</a>
-        {calendar && <a className="text-link" href={url + 'team/'}><CalendarDays aria-hidden="true"/>Календарь команды</a>}
-      </div>
+    </div>
+    <div className="team-actions">
+      <a href={url + 'scrims/'}><Swords aria-hidden="true"/>Скримы</a>
+      {calendar && <a href={url + 'team/'}><CalendarDays aria-hidden="true"/>Календарь команды</a>}
+      <a href={url + 'bracket/'}><Trophy aria-hidden="true"/>Сетка турнира</a>
     </div>
   </article>
 }
@@ -59,11 +94,12 @@ function riftCrownMembership({state, viewer, now}) {
   }
 }
 
-function MyTeams() {
+function MyTournaments() {
   // One membership per tournament. Sparring partners are never the viewer's teams.
   const memberships = [riftCrownMembership(useScrims())].filter(Boolean)
-  if (!memberships.length) return <p>Пока нет команд. <a className="text-link" href={import.meta.env.BASE_URL + 'tournaments/'}>К турнирам</a></p>
-  return memberships.map(item => <TeamCard key={item.slug} {...item}/>)
+  useEffect(playArt, [])
+  if (!memberships.length) return <p>Пока нет турниров. <a className="text-link" href={import.meta.env.BASE_URL + 'tournaments/'}>К турнирам</a></p>
+  return memberships.map(item => <TournamentCard key={item.slug} {...item}/>)
 }
 
-createRoot(document.querySelector('#memberships')).render(<MyTeams/>)
+createRoot(document.querySelector('#memberships')).render(<MyTournaments/>)
