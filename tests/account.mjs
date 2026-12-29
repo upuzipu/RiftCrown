@@ -114,6 +114,8 @@ try {
   const west = history.solo.find(match => match.id === 'EUW1_12')
   assert.deepEqual(game.sides.map(side => side.team.name), ['Красная', 'Синяя'])
   assert.deepEqual(west.sides.map(side => side.team.name), ['Синяя', 'Красная'])
+  assert.deepEqual(game.sides.map(side => side.team.color), ['red', 'blue'])
+  assert.deepEqual(west.sides.map(side => side.team.color), ['blue', 'red'])
   assert(west.sides[0].players.some(player => player.self))
   assert.equal(game.account, edited.riotId)
   assert.equal(game.seconds, 1680)

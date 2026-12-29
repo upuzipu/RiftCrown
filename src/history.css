@@ -235,6 +235,8 @@ img.face {
   white-space: nowrap;
 }
 .details h4 { margin: 0; font-size: 1.07em; color: var(--ink); }
+.details [data-side='blue'] { color: #5da4ff; }
+.details [data-side='red'] { color: #ff515d; }
 .game-team { --outcome: #ff6571; }
 .game-team[data-win='true'] { --outcome: #6ee7a8; }
 .game-team + .game-team { margin-top: 20px; }
@@ -244,7 +246,7 @@ img.face {
   border-left: 3px solid var(--outcome);
 }
 .team-summary h4 { margin-right: auto; }
-.team-summary h4 span { margin-right: 12px; color: var(--outcome); }
+.team-result { margin-right: 12px; color: var(--outcome); }
 .team-summary b, .grade-details strong { margin-left: 4px; color: var(--ink); }
 .game-team table {
   width: 100%;
@@ -453,6 +455,14 @@ img.face {
   .kda { grid-area: 3 / 1; }
 }
 @media (max-width: 380px) {
+  .match-summary h3 {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    text-align: center;
+    text-wrap: balance;
+  }
   .match-row { column-gap: 6px; grid-template-columns: minmax(0, 1fr) auto 18px; }
   .who { gap: 8px; }
   .who .face { width: 40px; height: 40px; }
