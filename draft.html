@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <script>
+          try {
+            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#ffce32","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        </script>
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Драфт чемпионов Rift Crown: пики, баны, репик, свап и 3D-модели на подиумах.">
+  <title>Драфт чемпионов · Rift Crown</title>
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-ClQyKfFQ.svg">
+  <script type="module" crossorigin src="/RiftCrown/assets/draft-DbdDPRqm.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rolldown-runtime-BLXQ4ufn.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-lCCN7tSu.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-CfB3MYkw.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/arrow-left-z0mFw7vS.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/radio-CRSEwjbN.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-BjzpGp_C.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/sounds-CWc1hk3H.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/undo-2-CBX12zpu.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/plus-D0K9Dybd.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rotate-ccw-BtkHT4Ez.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/swords-C5bEvZv2.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/trees-DAkPfiiv.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/x-DzVb9M4-.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/reduced-motion-2fDGfAC9.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-BJIaZAwy.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/AnimatePresence-HrO9Vp-f.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/MotionConfig-5kbvK01V.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/matches-BAaCCCSw.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/tournament-store-C_V7wnLw.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrims-ui-dH7cp02V.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-CLj-P6KC.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/draft-BL1aGOW2.css">
+</head>
+<body class="drafter">
+  <header class="topbar">
+  <a class="brand" href="/RiftCrown/tournaments/" aria-label="CTL — Турниры"><span aria-hidden="true"></span></a>
+  <div class="tools">
+    <a class="my-teams" href="/RiftCrown/teams/" aria-label="Мои турниры">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
+      <span>Мои турниры</span>
+    </a>
+    <div class="bell"></div>
+    <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Личный кабинет</span>
+    </a>
+  </div>
+</header>
+
+  <main id="draft"></main>
+</body>
+</html>
