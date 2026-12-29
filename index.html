@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ac1209">
+  <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="CTL проводит турниры по League of Legends. Выбери турнир, попробуй драфт игроков или подготовь письмо о турнире для своего сообщества.">
   <link rel="icon" href="/src/citadel-icon.svg">
   <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/hub.css">
   <link rel="stylesheet" href="/src/landing/landing.css">
   <title>CTL · Турниры по League of Legends</title>
   <script>
@@ -17,90 +18,97 @@
 <body class="hub platform" id="top">
   <!-- CTL topbar -->
   <main>
-    <div class="pour">
-      <div class="gold" aria-hidden="true">
-        <img class="cup" src="/src/landing/cup.webp" width="1024" height="1536" fetchpriority="high" alt="">
-        <div class="stream"></div>
-        <div class="shine"></div>
-        <div class="crown"><img src="/src/landing/crown.webp" width="1536" height="1024" alt=""></div>
+    <section class="opening">
+      <div>
+        <p class="eyebrow"><span aria-hidden="true"></span>League of Legends</p>
+        <h1>Турниры<br>на CTL</h1>
+        <p class="intro">Выбери турнир и подай заявку. На Rift Crown можно играть без своей команды.</p>
+        <div class="actions">
+          <a class="cta" href="%BASE_URL%tournaments/">Выбрать турнир</a>
+          <a class="rules-link" href="#host">Провести турнир</a>
+        </div>
       </div>
-      <section class="scene opening">
-        <div class="story-copy">
-          <h1><span>Забери</span> <span>кубок.</span></h1>
-          <p>Турниры по League of Legends.<br>Можно играть без своей команды.</p>
-          <div class="choices">
-            <a class="pill primary" href="%BASE_URL%tournaments/">Выбрать турнир</a>
-            <a class="jump" href="#host">Провести турнир</a>
-          </div>
-        </div>
-      </section>
-      <section class="scene draw">
-        <div class="story-copy">
-          <h2><span>Пять</span> <span>на пять.</span></h2>
-          <p>На Rift Crown ты подаёшь заявку за себя. Укажи свою роль в игре. На драфте капитаны выберут игроков в команды.</p>
-          <a class="pill" href="%BASE_URL%tournaments/rift-crown/draft/">Попробовать драфт</a>
-        </div>
-        <div class="twist" aria-hidden="true">
-          <div class="ribbon"></div><div class="ribbon face"></div>
-          <i class="gem"></i><i class="gem"></i><i class="gem"></i>
-        </div>
-        <ul class="figures" aria-label="Rift Crown в цифрах">
-          <li>160 игроков</li><li>32 команды</li><li>1 чемпион</li>
-        </ul>
-      </section>
-      <section class="scene prize">
-        <div class="story-copy">
-          <h2 lang="en"><span>Rift</span> <span>Crown.</span></h2>
-          <p>13–14 марта 2027 · Сервер RU<br>Призовой фонд 500&nbsp;000&nbsp;₽</p>
-          <a class="pill" href="%BASE_URL%tournaments/rift-crown/">О турнире</a>
-        </div>
-      </section>
-    </div>
+      <canvas class="monolith" width="800" height="720" aria-hidden="true"></canvas>
+    </section>
 
-    <section class="collection light">
-      <h2>Перед игрой.</h2>
-      <div class="packs">
-        <a class="pack" href="%BASE_URL%account/">
-          <div class="foil" aria-hidden="true"></div>
-          <h3>Личный кабинет</h3>
-          <p>Добавь Riot ID или открой демопрофиль с историей матчей.</p>
-          <span class="pill">В кабинет</span>
-        </a>
-        <a class="pack" href="%BASE_URL%tournaments/rift-crown/draft/">
-          <div class="foil" aria-hidden="true"></div>
-          <h3>Драфт игроков</h3>
-          <p>Сыграй за капитана и выбери игроков из колоды.</p>
-          <span class="pill">Начать демодрафт</span>
-        </a>
-        <a class="pack" href="%BASE_URL%teams/">
-          <div class="foil" aria-hidden="true"></div>
-          <h3>Мои турниры</h3>
-          <p>Посмотри, кто в твоей команде, и договорись о скриме.</p>
-          <span class="pill">К составу</span>
-        </a>
+    <section class="spotlight" aria-labelledby="event-name">
+      <div class="event-name">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10v8a5 5 0 0 1-10 0ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 16v5m-4 0h8"/></svg>
+        <div>
+          <p>Демотурнир</p>
+          <h2 id="event-name">Rif<span class="kern-t">t Crown</span></h2>
+        </div>
+      </div>
+      <dl>
+        <div><dt>Даты</dt><dd>13–14 марта 2027</dd></div>
+        <div><dt>Формат</dt><dd>Драфт · 5 на 5</dd></div>
+        <div><dt>Призовой фонд</dt><dd>500&nbsp;000&nbsp;₽</dd></div>
+      </dl>
+      <a class="rules-link" href="%BASE_URL%tournaments/rift-crown/">О турнире</a>
+    </section>
+
+    <section class="draw">
+      <div>
+        <h2>Как проходит драфт</h2>
+        <p class="intro">Укажи свою роль в заявке на Rift Crown. На драфте капитаны по очереди выбирают игроков. В каждой команде по одному игроку на каждую роль.</p>
+        <a class="text-link" href="%BASE_URL%tournaments/rift-crown/draft/">Попробовать драфт за капитана</a>
+      </div>
+      <div class="lineup-map">
+        <ul aria-label="Роли в команде">
+          <li><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 4h24l-5 5H9v14l-5 5Z"/><path class="dim" d="M28 10v18H10l5-5h8v-8Zm-15 3h6v6h-6Z"/></svg><span>Верх</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m7 2 7 9 2 8 3 4-3 7-5-7-8-9 7 3ZM25 2l-3 14-4 4-1-5Zm4 11-9 14 1-8Z"/></svg><span>Лес</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 23 23 4h5v5L9 28H4Z"/><path class="dim" d="M4 4h14l-5 5H9v4l-5 5ZM28 28H14l5-5h4v-4l5-5Z"/></svg><span>Центр</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M28 28H4l5-5h14V9l5-5Z"/><path class="dim" d="M4 22V4h18l-5 5H9v8Zm9-9h6v6h-6Z"/></svg><span>Низ</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m16 2 6 5-6 4-6-4Zm-3 10H7L1 8l3 7 5 2-2 4 6-3Zm6 0h6l6-4-3 7-5 2 2 4-6-3Zm-3 1 4 14-4 3-4-3Z"/></svg><span>Поддержка</span></li>
+        </ul>
       </div>
     </section>
 
     <section class="matchday">
-      <div>
-        <h2><span>В день</span> <span>матча.</span></h2>
-        <p>Первый день Rift Crown.<br>13 марта · Время московское</p>
-        <a class="pill" href="%BASE_URL%tournaments/rift-crown/#schedule">Всё расписание</a>
+      <div class="row-head">
+        <h2>Расписание Rift Crown</h2>
+        <span class="timezone">МСК</span>
+        <div class="switcher" role="group" aria-label="День турнира">
+          <button type="button" aria-pressed="true">13 марта</button>
+          <button type="button" aria-pressed="false">14 марта</button>
+        </div>
       </div>
-      <ol aria-label="Расписание первого дня"></ol>
+      <ol class="timeline" aria-live="polite"></ol>
+      <a class="text-link" href="%BASE_URL%tournaments/rift-crown/#schedule">Всё расписание</a>
     </section>
 
-    <section class="host light" id="host">
-      <h2><span>Свой турнир</span> <span>на CTL.</span></h2>
-      <p>Хочешь провести турнир для своего сообщества? Напиши, на какие даты его планируешь и сколько команд ждёшь.</p>
-      <a class="pill" href="%BASE_URL%organize/">Подготовить письмо</a>
-      <small>Пока письмо можно только скопировать.</small>
+    <section class="player-links">
+      <h2>Игрокам</h2>
+      <div>
+        <a href="%BASE_URL%account/">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span>Личный кабинет</span><small>Riot ID и история матчей</small>
+        </a>
+        <a href="%BASE_URL%teams/">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m1 2a7 7 0 0 1 5 7"/></svg>
+          <span>Мои турниры</span><small>Состав, скримы и сетка</small>
+        </a>
+      </div>
+    </section>
+
+    <section class="host" id="host">
+      <div>
+        <h2>Турнир для своего сообщества</h2>
+        <p class="intro">Напиши, когда хочешь провести турнир и сколько команд ждёшь.</p>
+      </div>
+      <div>
+        <a class="cta" href="%BASE_URL%organize/">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+          Подготовить письмо
+        </a>
+        <small>Пока письмо можно только скопировать.</small>
+      </div>
     </section>
   </main>
-  <footer class="light">
+  <footer>
     <a class="brand" href="%BASE_URL%tournaments/" aria-label="CTL — Турниры"><span aria-hidden="true"></span></a>
     <div data-motion></div>
-    <a class="jump" href="#top">Наверх</a>
+    <a class="text-link" href="#top">Наверх</a>
   </footer>
   <script type="module" src="/src/landing/landing.js"></script>
 </body>
