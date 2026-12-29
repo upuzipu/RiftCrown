@@ -1,27 +1,15 @@
-import { useEffect, useId, useMemo, useState } from 'react'
-import { ChevronDown, Info, Swords, Trophy, UserRound } from 'lucide-react'
+import { useId, useMemo, useState } from 'react'
+import { ChevronDown, Info, Swords, Trophy } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import * as Popover from '@radix-ui/react-popover'
 import '@arclux/arc-ui/button'
-import '@arclux/arc-ui/progress'
-import { history, points, scoreboard } from './matches.js'
+import { GameStats, Pills, ScoreRing, Splash, clock, oneDecimal, roleName, useStill } from './game-stats.jsx'
+import { history, points } from './matches.js'
 import { useScrims } from './scrims-ui.jsx'
 import './history.css'
 
-// Riot publishes these icons on its Data Dragon CDN. A failed icon leaves two letters.
-const cdn = 'https://ddragon.leagueoflegends.com/cdn/15.1.1'
-const icon = id => cdn + '/img/champion/' + id + '.png'
-const decimal = new Intl.NumberFormat('ru', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const percent = value => Math.round(value * 100) + '%'
-export const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
 const shown = 5
-
-export function Champion({ id, name }) {
-  const [failed, fail] = useState(false)
-  if (failed) return <span className="face" aria-hidden="true">{name.slice(0, 2)}</span>
-  return <img className="face" src={icon(id)} alt="" loading="lazy" onError={() => fail(true)}/>
-}
 
 function Rules() {
   return <Popover.Root>
@@ -38,109 +26,32 @@ function Rules() {
 }
 
 const modes = [
-  { type: '', label: 'Все' },
-  { type: 'Турнирная игра', label: 'Турнирные', Icon: Trophy },
-  { type: 'Одиночная игра', label: 'Одиночные', Icon: UserRound },
-  { type: 'Скрим', label: 'Скримы', Icon: Swords },
+  { key: 'Турнирная игра', name: 'Турниры', Icon: Trophy, empty: 'Турнирных игр пока нет. Они появятся после подключения результатов турниров.' },
+  { key: 'Скрим', name: 'Скримы', Icon: Swords, empty: 'Сыгранных скримов пока нет. Они появятся после подключения результатов скримов.' },
 ]
-const number = new Intl.NumberFormat('ru')
-const roleName = role => roles[role] ?? 'Без роли'
-let itemCatalog
 
-function Item({ id, name }) {
-  const [failed, fail] = useState(false)
-  if (!id) return <span aria-hidden="true"/>
-  const label = name || 'Предмет ' + id
-  return failed ? <span title={label} aria-label={label}>{name?.slice(0, 2) || id}</span>
-    : <img alt={label} title={label} src={cdn + '/img/item/' + id + '.png'} onError={() => fail(true)}/>
-}
-
-export function GameTeam({ side, peak, items, account }) {
-  return <div role="group" className="game-team" data-win={side.win} aria-label={side.team.name}>
-    <div className="team-summary">
-      <h4><span className="team-result">{side.win ? 'Победа' : 'Поражение'}</span> <span data-side={side.team.color}>{side.team.name}</span></h4>
-      <span>Золото <b>{number.format(side.gold)}</b></span>
-      <span>Башни <b>{side.towers ?? '—'}</b></span>
-      <span>Драконы <b>{side.dragons ?? '—'}</b></span>
-      <span>Бароны <b>{side.barons ?? '—'}</b></span>
-    </div>
-    <table aria-label={'Статистика игроков · ' + side.team.name}>
-      <thead><tr>
-        <th>Игрок</th><th>Оценка</th><th>У / С / П</th><th>Урон</th><th>Золото</th><th>Фарм</th><th>Обзор</th><th>Предметы</th>
-      </tr></thead>
-      <tbody>{side.players.map(player => {
-        const { champion, role, self, level } = player
-        const name = player.name || (self && account) || champion.name
-        return <tr key={player.id ?? champion.id} data-self={self}>
-          <th scope="row">
-            <div className="lineup-player">
-              <div className="portrait-level"><Champion {...champion}/><small>{level}</small></div>
-              <div><strong>{name}</strong>{self && <em>Вы</em>}
-                <small>{name !== champion.name && champion.name + ' · '}{roleName(role)}</small>
-              </div>
-            </div>
-          </th>
-          <td className="player-grade"><small>Оценка </small><b>{player.score}</b></td>
-          <td className="player-kda">
-            <b>{player.kills} / {player.deaths} / {player.assists}</b>
-            <small>{decimal.format(player.kda)} KDA · {percent(player.participation)} уч.</small>
-          </td>
-          <td className="player-damage">
-            <small className="mobile-metric">Урон </small>{number.format(player.damage)} <span>{percent(player.share)}</span>
-            <div aria-hidden="true"><i style={{width: percent(player.damage / peak)}}/></div>
-          </td>
-          <td className="player-gold"><small className="mobile-metric">Золото </small>{number.format(player.gold)}</td>
-          <td className="player-farm">{player.cs} CS<small>{decimal.format(player.csPerMinute)}/мин</small></td>
-          <td className="player-vision"><small className="mobile-metric">Обзор </small>{player.vision}</td>
-          <td className="player-items"><div>{player.items.map((id, i) => <Item key={i + '-' + id} id={id} name={items[id]?.name}/>)}</div></td>
-        </tr>
-      })}</tbody>
-    </table>
-  </div>
-}
-
-export function useItems() {
-  const [items, setItems] = useState({})
-  useEffect(() => {
-    itemCatalog ??= fetch(cdn + '/data/ru_RU/item.json').then(r => r.json()).then(data => data.data || {}).catch(() => ({}))
-    itemCatalog.then(setItems)
-  }, [])
-  return items
-}
-export const topDamage = sides => Math.max(1, ...sides.flatMap(side => side.players.map(p => p.damage)))
-
-function Details({ game }) {
-  const { sides, me, account } = game
-  const peak = topDamage(sides)
-  const items = useItems()
-  return <div className="details">
-    {sides.map(side => <GameTeam key={side.team.name} side={side} items={items} peak={peak} account={account}/>)}
-    <div className="grade-details">
-      <h4>Ваша оценка · {me.score} из 100</h4>
-      <ul>{me.points.map(({ name, value, max }) => <li key={name}>{name} <strong>{value}/{max}</strong></li>)}</ul>
-    </div>
-  </div>
-}
-
-function Match({ game }) {
+function Match({ game, index }) {
   const [open, setOpen] = useState(false)
-  const { me } = game
+  const { me, sides } = game
   const id = useId()
-  const { Icon } = modes.find(mode => mode.type === game.type)
-  return <li className="match t-acc" data-win={game.win} data-open={open}>
+  const still = useStill()
+  return <li className="match" data-win={game.win} data-open={open} style={{ '--i': index }}>
     <button type="button" className="match-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      <span className="who"><Champion {...me.champion}/>
-        <span className="pair"><strong>{me.champion.name}</strong><span>{roleName(me.role)}</span></span></span>
-      <span className="game-mode"><Icon aria-hidden="true"/><span>{game.type}</span><small>{clock(game.seconds)}</small></span>
-      <span className="pair result"><strong>{game.win ? 'Победа' : 'Поражение'}</strong><span>{game.when}</span></span>
-      <span className="pair kda"><strong>{me.kills} / {me.deaths} / {me.assists}</strong><span>{decimal.format(me.kda)} KDA</span></span>
-      <span className="pair farm"><strong>{me.cs} CS</strong><span>{decimal.format(me.csPerMinute)} / мин</span></span>
-      <span className="score"><strong>{me.score}</strong><arc-progress value={me.score} size="md" aria-hidden="true"/></span>
-      <span className="t-acc-chevron"><ChevronDown aria-hidden="true"/></span>
+      <Splash id={me.champion.id}/>
+      <span className="pair who"><strong>{me.champion.name}</strong><span>{roleName(me.role)}</span></span>
+      <span className="pair result"><strong>{game.win ? 'Победа' : 'Поражение'}</strong><span>Соперник: {sides[1].team.name}</span></span>
+      <span className="pair kda"><strong>{me.kills} / {me.deaths} / {me.assists}</strong><span>{oneDecimal(me.kda)} KDA</span></span>
+      <span className="pair farm"><strong>{me.cs} CS</strong><span>{oneDecimal(me.csPerMinute)} в минуту</span></span>
+      <span className="pair played"><strong>{game.when}</strong><span>Длилась {clock(game.seconds)}</span></span>
+      <span className="score"><span className="hidden-text">Оценка </span><ScoreRing value={me.score}/></span>
+      <ChevronDown className="match-chevron" aria-hidden="true"/>
     </button>
-    <div id={id} className="t-acc-panel" inert={!open}>
-      <div className="t-acc-panel-inner">{open && <Details game={game}/>}</div>
-    </div>
+    <div id={id}><AnimatePresence initial={false}>
+      {open && <motion.div className="match-panel" initial={still ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
+        exit={{ height: 0, opacity: 0 }} transition={still ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+        <div className="details"><GameStats sides={sides} account={game.account}/></div>
+      </motion.div>}
+    </AnimatePresence></div>
   </li>
 }
 
@@ -149,44 +60,24 @@ export function DemoHistory() {
   const games = useMemo(() => history(state, now).map(game => ({
     ...game, when: dayFormat.format(new Date(game.date + 'T00:00Z')) + ', ' + game.time,
   })), [state, now])
-  return <GameList games={games} demo/>
+  return <History games={games} demo/>
 }
 
-const moscow = new Intl.DateTimeFormat('ru', {
-  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow',
-})
-
-export function History({ solo = [], loading }) {
-  const games = useMemo(() => solo.map(game => scoreboard({
-    ...game, type: 'Одиночная игра', when: moscow.format(game.started),
-  })), [solo])
-  return <GameList games={games} loading={loading}/>
-}
-
-function GameList({ games, demo, loading }) {
-  const [type, setType] = useState('')
+export function History({ games = [], demo }) {
+  const [type, setType] = useState(modes[0].key)
   const [all, showAll] = useState(false)
-  const filtered = type ? games.filter(game => game.type === type) : games
-  const empty = type === 'Турнирная игра' ? 'Турнирных игр пока нет. Они появятся после подключения результатов турниров.'
-    : loading ? 'Загружаем игры…' : 'Среди загруженных матчей нет одиночных игр.'
+  const filtered = games.filter(game => game.type === type)
+  const options = modes.map(mode => ({ ...mode, count: games.filter(game => game.type === mode.key).length }))
   return <section className="history" aria-labelledby="history-title">
     <div className="history-head"><h2 id="history-title">Последние игры</h2><Rules/></div>
-    <p className="history-demo">{demo ? 'Демоданные · Матчи и показатели игроков вымышлены.' : 'До 20 последних матчей Solo/Duo по всем аккаунтам · Время МСК'}</p>
-    <div className="game-filters" role="group" aria-label="Тип игры">
-      {modes.map(mode => {
-        const count = mode.type ? games.filter(game => game.type === mode.type).length : games.length
-        if (!count && mode.type === 'Скрим') return null
-        return <button type="button" key={mode.label} aria-pressed={type === mode.type}
-          onClick={() => { setType(mode.type); showAll(false) }}>{mode.label} <span>{count}</span></button>
-      })}
-    </div>
+    {demo && <p className="history-demo">Демоданные · Матчи и показатели игроков вымышлены.</p>}
+    <Pills label="Тип игры" options={options} value={type} onChange={key => { setType(key); showAll(false) }}/>
     {filtered.length ? <>
-      <div className="match-head"><span>Чемпион</span><span>Тип игры</span><span>Итог</span><span>У / С / П</span><span>Фарм</span><span>Оценка</span></div>
-      <ul className="matches">{(all ? filtered : filtered.slice(0, shown)).map(game =>
-        <Match key={JSON.stringify([game.id, game.account])} game={game}/>)}</ul>
+      <ul className="matches" key={type}>{(all ? filtered : filtered.slice(0, shown)).map((game, index) =>
+        <Match key={game.id} game={game} index={index % shown}/>)}</ul>
       {filtered.length > shown && <arc-button variant="ghost" class="all-games" onClick={() => showAll(!all)}>
-        {all ? 'Свернуть' : (type ? 'Показать все' : 'Все игры') + ' (' + filtered.length + ')'}<ChevronDown slot="suffix" data-up={all || undefined}/>
+        {all ? 'Свернуть' : 'Показать все (' + filtered.length + ')'}<ChevronDown slot="suffix" data-up={all || undefined}/>
       </arc-button>}
-    </> : <p className="history-empty" role="status">{empty}</p>}
+    </> : <p className="history-empty" key={type} role="status">{modes.find(mode => mode.key === type).empty}</p>}
   </section>
 }

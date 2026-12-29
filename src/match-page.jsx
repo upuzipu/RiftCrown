@@ -5,7 +5,7 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { MotionConfig, motion } from 'motion/react'
 import './chat-entry.js'
 import { motionOff, setupMotion, subscribeMotion } from './motion.js'
-import { Champion, GameTeam, clock, topDamage, useItems } from './history.jsx'
+import { Champion, GameStats, clock } from './game-stats.jsx'
 import { tournamentGame } from './matches.js'
 import { when } from './tournament.js'
 import { Emblem, OpGG, Roster, averageRank, base, useTournament } from './tournament-ui.jsx'
@@ -27,7 +27,6 @@ function Draft({ game }) {
 }
 
 function Games({ match, teams, seed }) {
-  const items = useItems()
   const games = useMemo(() => match.games.map(({ winner, blue }, index) => tournamentGame({
     id: [seed, match.id, match.teams, index].join('-'), teams: [teams[blue], teams[1 - blue]], winner: winner === blue ? 0 : 1,
   })), [match, teams, seed])
@@ -41,7 +40,7 @@ function Games({ match, teams, seed }) {
         <p className="game-result">Победа: <strong>{winner.team.name}</strong>. Время {clock(game.seconds)}, убийства {game.sides.map(side => side.kills).join(':')}</p>
         <h3>Драфт</h3><Draft game={game}/>
         <h3>Статистика</h3>
-        <div className="details">{game.sides.map(side => <GameTeam key={side.team.id} side={side} items={items} peak={topDamage(game.sides)}/>)}</div>
+        <GameStats sides={game.sides}/>
       </Tabs.Content>
     })}
   </Tabs.Root>

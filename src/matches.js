@@ -1,4 +1,4 @@
-import { captain, finished, home, teamById, teams } from './scrims.js'
+import { captain, finished, home, teamById } from './scrims.js'
 
 // Fictional match results.
 // A custom game leaves no public record in the Riot API, so real results need another source.
@@ -98,22 +98,15 @@ function fill(sides, minutes, next) {
 }
 
 export function match({ id, opponent, date, time, type }) {
-  const solo = type === 'Одиночная игра'
   const next = random(id)
   const win = next() < 0.55
   const seconds = Math.round(1200 + next() * 1100)
   const minutes = seconds / 60
-  const offset = solo ? Math.floor(next() * teams.length) : 0
   const picked = new Set()
   const sides = [home, teamById(opponent)].map((team, index) => ({
-    team: {
-      id: team.id,
-      name: solo ? (index ? 'Синяя' : 'Красная') : team.name,
-      color: index ? 'blue' : 'red',
-    },
+    team: { id: team.id, name: team.name, color: index ? 'blue' : 'red' },
     win: index ? !win : win,
-    players: team.players.map((member, role) => {
-      const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
+    players: team.players.map((player, role) => {
       const available = player.champions.filter(([name]) => !picked.has(name))
       const [name] = available[Math.floor(next() * available.length)]
       picked.add(name)
@@ -174,21 +167,17 @@ export function tournamentGame({ id, teams: lineups, winner }) {
 
 const examples = [
   ['signal', '2026-12-26', '21:50', 'Скрим'],
-  ['anvil', '2026-12-25', '19:30', 'Одиночная игра'],
   ['foxes', '2026-12-24', '20:05', 'Скрим'],
-  ['thorn', '2026-12-22', '20:40', 'Одиночная игра'],
   ['tide', '2026-12-20', '18:40', 'Турнирная игра'],
   ['anvil', '2026-12-20', '16:15', 'Турнирная игра'],
   ['thorn', '2026-12-17', '21:20', 'Скрим'],
   ['anvil', '2026-12-15', '20:30', 'Скрим'],
-  ['tide', '2026-12-14', '19:45', 'Одиночная игра'],
   ['foxes', '2026-12-13', '19:10', 'Турнирная игра'],
   ['signal', '2026-12-11', '22:05', 'Скрим'],
-  ['foxes', '2026-12-09', '20:10', 'Одиночная игра'],
   ['thorn', '2026-12-08', '20:45', 'Скрим'],
   ['tide', '2026-12-06', '17:30', 'Турнирная игра'],
 ].map(([opponent, date, time, type]) => ({
-  id: 'demo-' + date + (type === 'Одиночная игра' ? '' : opponent), opponent, date, time, type,
+  id: 'demo-' + date + opponent, opponent, date, time, type,
 }))
 export function history(state, now) {
   const own = finished(state, now).map(({ id, from, to, slots }) => ({
