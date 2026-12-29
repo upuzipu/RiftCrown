@@ -94,6 +94,9 @@ assert.equal(finished(state, now).length, 0)
 assert(!listing(state, captain, later).some(item => item.id === offer.id))
 assert.equal(history(state, later).length, history(state, now).length + 1)
 assert.equal(history(state, later)[0].sides[1].team.id, 'foxes')
+for (const game of history(state, later)) {
+  assert.deepEqual(game.sides.map(side => side.team.name), ['Красная', 'Синяя'])
+}
 for (const team of teams.slice(1)) for (let i = 0; i < 20; i++) {
   const { sides, win } = match({ id: team.id + i, opponent: team.id, date: '2027-01-04', type: 'Скрим' })
   assert.equal(sides[0].kills, sides[1].deaths)
@@ -312,7 +315,7 @@ try {
   const toggle = row.getByRole('button')
   await toggle.press('Enter')
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
-  assert.match(await row.locator('.match-summary').innerText(), /Ночные лисы/)
+  assert.match(await row.locator('.match-summary h3').textContent(), /^Красная \d+ : \d+ Синяя$/)
   assert.match(await row.locator('.grade-details').innerText(), /KDA\s+\d+\/30[\s\S]*Обзор\s+\d+\/10/)
   assert.equal(await row.locator('.score strong').innerText(), await row.locator('arc-progress').evaluate(bar => String(bar.value)))
   assert.equal(await page.locator('.history .score-chart').count(), 0)
@@ -320,13 +323,13 @@ try {
   await page.getByRole('dialog').getByText(/Для поддержки фарм не учитываем/).waitFor()
   await page.keyboard.press('Escape')
   await fits()
-  for (const [label, mode] of [['Турнирные', 'Турнирная игра'], ['Одиночные', 'Одиночная игра']]) {
+  for (const [label, mode] of [['Турнирные', 'Турнирная игра'], ['Одиночные', 'Одиночная игра'], ['Скримы', 'Скрим']]) {
     await page.locator('.game-filters button', {hasText: label}).click()
-    assert.deepEqual(await page.locator('.game-mode span').allTextContents(), Array(4).fill(mode))
+    assert.deepEqual(await page.locator('.game-mode span').allTextContents(), Array(mode === 'Скрим' ? 5 : 4).fill(mode))
     assert.equal(await page.locator('.details').count(), 0)
     await toggle.press('Enter')
     assert.equal(await row.locator('.game-team').count(), 2)
-    const names = label === 'Одиночные' ? ['Красная', 'Синяя'] : ['Северный ветер', 'Прилив']
+    const names = ['Красная', 'Синяя']
     assert.deepEqual(await row.locator('.game-team').evaluateAll(groups => groups.map(group => group.getAttribute('aria-label'))), names)
     const score = await row.locator('.match-summary strong').textContent()
     assert.equal(await row.locator('.match-summary h3').textContent(), names.join(' ' + score + ' '))
