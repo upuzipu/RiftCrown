@@ -37,6 +37,10 @@ async function request(data, secret = key) {
 }
 
 byId('create').hidden = !!roomId
+// The page of a match fills the form of a new room.
+for (const [name, value] of new URLSearchParams(location.search)) {
+  if (['match', 'team0', 'team1', 'bestOf', 'blue'].includes(name)) byId('create').elements[name].value = value
+}
 byId('create').onsubmit = async (event) => {
   event.preventDefault()
   const form = event.currentTarget

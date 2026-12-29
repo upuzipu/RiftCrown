@@ -9,7 +9,7 @@ export const shuffleTime = 3600
 const handSize = 5
 const botDelay = 2900
 
-function random(seed) {
+export function random(seed) {
   return () => {
     seed = seed + 0x6D2B79F5 | 0
     let mixed = Math.imul(seed ^ seed >>> 15, 1 | seed)
@@ -17,7 +17,7 @@ function random(seed) {
     return ((mixed ^ mixed >>> 14) >>> 0) / 4294967296
   }
 }
-function shuffle(list, next) {
+export function shuffle(list, next) {
   const result = [...list]
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(next() * (i + 1))
@@ -26,14 +26,14 @@ function shuffle(list, next) {
   return result
 }
 
-const pools = [
+export const pools = [
   ['Орн', 'Камилла', 'Гарен', 'Дариус', 'Джакс', 'Фиора', 'Гнар', 'Сион'],
   ['Ли Син', 'Вай', 'Вьего', 'Диана', 'Элиза', 'Нидали', 'Экко', 'Грейвз'],
   ['Ари', 'Орианна', 'Виктор', 'Азир', 'Акали', 'Леблан', 'Сильас', 'Люкс'],
   ['Джинкс', 'Кейтлин', 'Эзреаль', 'Кай’Са', 'Эш', 'Джин', 'Люциан', 'Тристана'],
   ['Треш', 'Лулу', 'Леона', 'Наутилус', 'Пайк', 'Ракан', 'Моргана', 'Нами'],
 ]
-const champion = name => ({ name, id: champions[name] })
+export const champion = name => ({ name, id: champions[name] })
 
 const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
 export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length],

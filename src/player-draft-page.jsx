@@ -10,13 +10,16 @@ import {
   canRedeal, captainAt, captains, details, finished, hand, pause, pick, players, redeal, roles, rounds, running, shuffling, skipTo, start, step,
   takenBy, team, timeLeft, turnTime,
 } from './player-draft.js'
-import { current, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
+import { current, organizer, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
 import { LivingDeck } from './living-deck.js'
 import { play, setSound, soundOn } from './sounds.js'
 import DotGrid from './dot-grid.jsx'
 import FlipCard from './flip-card.jsx'
 import Silk from './silk.jsx'
 import SpecularButton from './specular-button.jsx'
+import { create, formats } from './tournament.js'
+import * as tournament from './tournament-store.js'
+import { SettingsButton, bestOf } from './tournament-settings.jsx'
 
 const image = (kind, champion) => `url(https://ddragon.leagueoflegends.com/cdn/img/champion/${kind}/${champion.id}_0.jpg)`
 const total = captains.length * rounds
@@ -67,6 +70,7 @@ function DemoBar({ state, viewer }) {
     <label>Смотреть как
       <select value={viewer} onChange={event => viewAs(Number(event.target.value))}>
         <option value={spectator}>Зритель</option>
+        <option value={organizer}>Организатор</option>
         <optgroup label="Капитаны">{captains.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
       </select>
     </label>
@@ -77,7 +81,7 @@ function DemoBar({ state, viewer }) {
         ? <button type="button" onClick={() => update(value => pause(value, Date.now()))}><Pause/>Пауза</button>
         : !over && state.picks.length > 0 && <button type="button" onClick={() => update(value => start(value, Date.now()))}><Play/>Продолжить</button>}
       {!over && captainAt(state.picks.length).id !== viewer && <button type="button" onClick={() => update(value => skipTo(value, viewer, Date.now()))}>
-        <FastForward/>{viewer === spectator ? 'До конца' : 'До моего хода'}</button>}
+        <FastForward/>{viewer < 0 ? 'До конца' : 'До моего хода'}</button>}
       <button type="button" onClick={restart}><RotateCcw/>Сначала</button>
     </div>
   </div>
@@ -549,6 +553,28 @@ function useDraftSounds(turn, dealt, count) {
   }, [dealt, count])
 }
 
+// The organizer sets the tournament up before the end of the draft and makes the bracket after it.
+const bracketUrl = import.meta.env.BASE_URL + 'tournaments/rift-crown/bracket/'
+function TournamentPlan({ viewer }) {
+  const plan = useSyncExternalStore(tournament.subscribe, tournament.current)
+  return <div className="tournament-plan"><p>Формат турнира <strong>{formats[plan.format].name}</strong> <span>{bestOf(plan)}</span></p>
+    {viewer === organizer && <SettingsButton/>}</div>
+}
+function DraftEnd({ picks, viewer }) {
+  return <div className="draft-end">
+    <div><h2>Драфт завершён</h2>
+      <p>{viewer === organizer ? 'Все составы собраны. После создания сетки вместо драфта откроется она.' : 'Составы собраны. Сетку формирует организатор.'}</p></div>
+    {viewer === organizer ? <button type="button" className="cta" onClick={() => tournament.update(value => create(value, picks))}>Сформировать сетку</button>
+      : <button type="button" className="outline-action" onClick={() => viewAs(organizer)}>Смотреть как организатор</button>}
+  </div>
+}
+// The bracket takes the place of the draft, in every tab.
+function toBracket() {
+  if (!tournament.current().picks) return false
+  location.replace(bracketUrl)
+  return true
+}
+
 function Draft() {
   const { state, viewer } = useSyncExternalStore(subscribe, current)
   const [selected, select] = useState(null)
@@ -583,6 +609,8 @@ function Draft() {
     {createPortal(<div className="backdrop" aria-hidden="true"><Silk color="#c9502c" sheenColor="#ffc7a0" speed={3} scale={0.9} rotation={0.35} noiseIntensity={0.6} sheen={0.35} depth={0.5} glow={0.25} dpr={1}
       mouseInteraction={false} clickRipple={false}/></div>, document.body)}
     <DemoBar state={state} viewer={viewer}/>
+    <TournamentPlan viewer={viewer}/>
+    {over && <DraftEnd picks={state.picks} viewer={viewer}/>}
     {!over && <>
       <Queue state={state} viewer={viewer}/>
       <div className="turn-line"><p>Круг {round} из {rounds}</p><Clock state={state}/><p>Выбор {turn + 1} из {total}</p></div>
@@ -617,4 +645,5 @@ function Draft() {
   </MotionConfig>
 }
 
-createRoot(document.querySelector('#player-draft')).render(<Draft/>)
+tournament.subscribe(toBracket)
+if (!toBracket()) createRoot(document.querySelector('#player-draft')).render(<Draft/>)
