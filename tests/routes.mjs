@@ -124,6 +124,9 @@ async function checkPagesDemo(browser) {
     await orion.waitFor({state: 'detached'})
     const timer = page.locator('.toast:has(.undo) .toast-time')
     await page.locator('.toast:has(.undo)').hover()
+    const position = await page.locator('.toasts').boundingBox()
+    assert(Math.abs(position.x + position.width / 2 - page.viewportSize().width / 2) <= 1)
+    assert.equal(page.viewportSize().height - position.y - position.height, 14)
     const pausedAt = await timer.evaluate(async bar => {
       const animation = bar.getAnimations()[0]
       await animation.ready
