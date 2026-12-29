@@ -412,10 +412,10 @@ try {
       await page.getByText('Турнирных игр пока нет.', {exact: false}).waitFor()
       await page.getByRole('button', {name: /Одиночные 1/}).click()
       await page.locator('.match-row').click()
-      assert.match(await page.locator('.match-summary h3').innerText(), /Синяя\s+20 : 15\s+Красная/)
+      assert.equal(await page.locator('.details > .game-team:first-child').count(), 1)
       assert.deepEqual(await page.locator('.team-summary h4').allTextContents(), ['Победа Синяя', 'Поражение Красная'])
       assert.deepEqual(await page.locator('.details [data-side]').evaluateAll(nodes => nodes.map(n => n.dataset.side)),
-        ['blue', 'red', 'blue', 'red'])
+        ['blue', 'red'])
       assert.equal(await page.locator('.game-team').first().locator('tr[data-self=true]').count(), 1)
       assert.equal(await page.locator('.game-team tbody tr').count(), 10)
       assert.equal(await page.locator('tr[data-self=true] strong').innerText(), account)

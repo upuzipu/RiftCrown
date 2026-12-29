@@ -55,14 +55,10 @@ function Item({ id, name }) {
     : <img alt={label} title={label} src={cdn + '/img/item/' + id + '.png'} onError={() => fail(true)}/>
 }
 
-function TeamName({ team }) {
-  return <span data-side={team.color}>{team.name}</span>
-}
-
 function Team({ side, peak, items, account }) {
   return <div role="group" className="game-team" data-win={side.win} aria-label={side.team.name}>
     <div className="team-summary">
-      <h4><span className="team-result">{side.win ? 'Победа' : 'Поражение'}</span> <TeamName team={side.team}/></h4>
+      <h4><span className="team-result">{side.win ? 'Победа' : 'Поражение'}</span> <span data-side={side.team.color}>{side.team.name}</span></h4>
       <span>Золото <b>{number.format(side.gold)}</b></span>
       <span>Башни <b>{side.towers ?? '—'}</b></span>
       <span>Драконы <b>{side.dragons ?? '—'}</b></span>
@@ -112,12 +108,6 @@ function Details({ game }) {
     itemCatalog.then(setItems)
   }, [])
   return <div className="details">
-    <div className="match-summary">
-      <h3>
-        <TeamName team={sides[0].team}/> <strong>{sides[0].kills} : {sides[1].kills}</strong> <TeamName team={sides[1].team}/>
-      </h3>
-      <span>{game.type} · {clock(game.seconds)} · {game.when}</span>
-    </div>
     {sides.map(side => <Team key={side.team.name} side={side} items={items} peak={peak} account={account}/>)}
     <div className="grade-details">
       <h4>Ваша оценка · {me.score} из 100</h4>
