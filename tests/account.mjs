@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createHash } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createApi } from '../server/api.js'
 
 // Exercise the real redirects, cookie handling and SQLite without external calls.
@@ -45,8 +48,10 @@ async function riotRequest(url, options) {
     {puuid:'east',win:true},{puuid:'western',win:false},{puuid:'opponent',win:true},
   ]}})
 }
-const api = createApi({ riotKey: 'test-riot', riotRequest, clientId: '123456789012345678', request: discord, file: ':memory:' })
-const server = createServer(api.handle)
+const folder = mkdtempSync(join(tmpdir(), 'ctl-test-'))
+const options = { riotKey: 'test-riot', riotRequest, clientId: '123456789012345678', request: discord, file: join(folder, 'test.sqlite') }
+let api = createApi(options)
+const server = createServer((req, res) => api.handle(req, res))
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = 'http://127.0.0.1:' + server.address().port
 const call = (path, cookie = '', method = 'GET', data, origin = base) =>
@@ -57,8 +62,8 @@ const call = (path, cookie = '', method = 'GET', data, origin = base) =>
     headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' },
   })
 const profile = async (cookie) => (await call('me', cookie)).json()
-async function login() {
-  const start = await call('discord/login')
+async function login(register = '') {
+  const start = await call('discord/login?register=' + register)
   const url = new URL(start.headers.get('location'))
   assert.equal(url.origin, 'https://discord.com')
   assert.equal(url.searchParams.get('scope'), 'identify')
@@ -68,7 +73,7 @@ async function login() {
   const path = 'discord/callback?code=receipt&state=' + url.searchParams.get('state')
   assert.equal((await call(path)).headers.get('location'), '/account?login=expired')
   const result = await call(path, binding)
-  assert.equal(result.headers.get('location'), '/account')
+  assert.equal(result.headers.get('location'), register === 'rift-crown' ? '/tournaments/rift-crown/register/' : '/account')
   assert.equal((await call(path, binding)).headers.get('location'), '/account?login=expired')
   const session = result.headers.getSetCookie().find((s) => s.startsWith('rc_session='))
   assert.match(session, /HttpOnly/)
@@ -129,6 +134,19 @@ try {
   const count = calls
   assert.deepEqual((await (await sync(first)).json()).solo, history.solo)
   assert.equal(calls,count)
+  const path = 'tournaments/rift-crown/registration'
+  const application = {owner, version:version+1, riotId:edited.riotId, role:'Лес'}
+  assert.equal((await call(path, '', 'PUT', application)).status,401)
+  assert.equal((await call(path, first, 'PUT', {...application, version})).status,409)
+  assert.equal((await call(path, first, 'PUT', {...application, riotId:'Other#RU1'})).status,422)
+  assert.equal((await call(path, first, 'PUT', {...application, role:'guest'})).status,422)
+  assert.equal((await call('tournaments/constructor/registration', first, 'PUT', application)).status,404)
+  const registration = await call(path, first, 'PUT', application)
+  assert.equal(registration.status,201)
+  const { registration: saved } = await registration.json()
+  assert.equal(saved.riotId, edited.riotId)
+  assert.equal((await call(path, first, 'PUT', {...application, riotId:'West#EUW'})).status,409)
+  assert.equal((await (await call(path)).json()).registration,null)
   owner = '102'
   const second = await login()
   assert.equal((await profile(second)).riotId, null)
@@ -137,12 +155,39 @@ try {
   assert.equal((await sync(second)).status,409)
   assert.deepEqual((await profile(second)).riotIds,[])
   assert.equal((await profile(second)).avatar,'crown')
+  assert.equal((await (await call(path, second)).json()).registration,null)
+  assert.equal((await call(path, second, 'DELETE', {...application, id:saved.id})).status,409)
+  const other = {owner, riotId:'И ГРОК#123'}
+  assert.equal((await save(second, other)).status,200)
+  assert.equal((await call(path, second, 'PUT', {...other, version:1, role:'Центр'})).status,409)
+  assert.equal((await call(path, second, 'DELETE', {owner, version:1, id:saved.id})).status,409)
   await call('logout', first, 'POST')
   assert.equal((await profile(first)).user, null)
   assert.equal((await profile(first)).riotId, null)
   assert.equal((await save(first, edited)).status, 401)
   owner = '101'
-  const restored = await login()
+  const requests = 'tournament-requests'
+  const brief = {id:crypto.randomUUID(), customer:'Клуб', email:'club@example.org', game:'LoL', dates:'', details:'На 8 команд'}
+  const submit = data => call(requests, '', 'POST', data)
+  assert.equal((await submit({...brief, email:'bad'})).status,422)
+  assert.equal((await submit({...brief, details:' '})).status,422)
+  assert.equal((await call(requests, '', 'POST', brief, 'https://other.invalid')).status,403)
+  assert.equal((await submit(brief)).status,201)
+  assert.equal((await call(requests,second)).status,404)
+  api.close()
+  api = createApi(options)
+  assert.deepEqual(await (await submit(brief)).json(), {id:brief.id})
+  assert.equal((await submit({...brief, customer:'Другой'})).status,409)
+  for (let i=0; i<6; i++)
+    assert.equal((await submit({...brief, id:crypto.randomUUID()})).status, i===5 ? 429 : 201)
+  const restored = await login('rift-crown')
+  assert.deepEqual((await (await call(path,restored)).json()).registration,saved)
+  const cancel = id => call(path, restored, 'DELETE', {...application, id})
+  assert.equal((await cancel('stale')).status,409)
+  assert.equal((await cancel(saved.id)).status,200)
+  assert.equal((await (await call(path,restored)).json()).registration,null)
+  assert.equal((await call(path,restored,'PUT',application)).status,201)
+  assert.equal((await cancel(saved.id)).status,409)
   assert.equal((await profile(restored)).riotId, edited.riotId)
   assert.deepEqual((await profile(restored)).riotIds, riotIds)
   rateLimit = true
@@ -150,8 +195,9 @@ try {
   assert.equal((await save(restored,{...change, version:version+1, riotIds:[]})).status,200)
   assert.deepEqual((await profile(restored)).riotIds, [])
   assert.equal((await profile(restored)).riotId,null)
-  console.log('Discord PKCE, Riot ID edits, isolation and logout passed with mock provider.')
+  console.log('Discord PKCE, Riot ID edits, registrations, customer requests, restart, isolation and logout passed with mock provider.')
 } finally {
   server.close()
   api.close()
+  rmSync(folder, {recursive:true, force:true})
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 
 async function checkCatalogNavigation(page) {
   const links = page.locator('header nav a:visible')
@@ -34,6 +34,90 @@ async function checkCatalogNavigation(page) {
   await page.setViewportSize({ width: 1512, height: 945 })
 }
 
+async function checkApplications(context, base, pages) {
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(7500)
+  try {
+    let owner = '101'
+    let registration = null
+    if (!pages) {
+      await page.route('**/api/tournaments/rift-crown/registration', async route => {
+        const req = route.request()
+        if (req.method() === 'GET') return route.fulfill({json:{
+          user:{id:owner, name:'Игрок ' + owner}, version:3, riotIds:owner === '101' ? ['Вега#RU1', 'Лира#RU2'] : [], registration,
+        }})
+        const data = req.postDataJSON()
+        assert.equal(data.owner, owner)
+        assert.equal(data.version, 3)
+        if (req.method() === 'PUT') registration = {id:'123', riotId:data.riotId, role:data.role}
+        else {
+          assert.equal(req.method(), 'DELETE')
+          assert.equal(data.id, registration.id)
+          registration = null
+        }
+        await route.fulfill({json:{registration}})
+      })
+    }
+    await page.goto(base)
+    await page.click('.featured .cta')
+    await page.selectOption('select', 'Лира#RU2')
+    await page.getByRole('radio', {name:'Центр'}).check()
+    await page.click('form .cta')
+    await page.getByText('Лира#RU2 · Центр').waitFor()
+    await page.reload()
+    await page.getByText('Лира#RU2 · Центр').waitFor()
+    await page.getByRole('button', {name:'Отозвать заявку'}).click()
+    await page.waitForSelector('select')
+    if (!pages) {
+      owner = '102'
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await page.getByText('Добавить Riot ID').waitFor()
+      assert(!await page.locator('select').count())
+    }
+    await page.goto(base)
+    await page.click('.catalog-head a')
+    await page.setViewportSize({width:390,height:844})
+    await page.fill('[name="customer"]', 'Клуб')
+    await page.fill('[name="email"]', 'club@example.org')
+    await page.fill('[name="game"]', 'League of Legends')
+    await page.fill('textarea', '   ')
+    await page.click('form .cta')
+    await page.waitForSelector('[role=alert]')
+    await page.fill('textarea', 'Турнир на 8 команд')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (pages) {
+      const file = page.waitForEvent('download')
+      await page.click('form .cta')
+      const text = await readFile(await (await file).path(), 'utf8')
+      assert.match(text, /club@example.org/)
+      assert.match(text, /Турнир на 8 команд/)
+      await page.getByText(/Она не отправлена/).waitFor()
+    } else {
+      let sent
+      await page.route('**/api/tournament-requests', route => {
+        const data = route.request().postDataJSON()
+        if (!sent) {
+          sent = data
+          return route.fulfill({status:503, json:{error:'Временная ошибка'}})
+        }
+        assert.deepEqual(data, sent)
+        return route.fulfill({status:201, json:{id:data.id}})
+      })
+      await page.click('form .cta')
+      await page.getByText('Временная ошибка').waitFor()
+      await page.click('form .cta')
+      await page.getByText(sent.id).waitFor()
+      assert.equal(sent.email, 'club@example.org')
+    }
+    assert.deepEqual(errors, [])
+    console.log('Registration, withdrawal and inquiry passed in ' + (pages ? 'Pages' : 'server') + ' mode')
+  } finally {
+    await page.close()
+  }
+}
+
 async function checkPagesDemo(browser) {
   const options = { mode: 'pages', build: { outDir: '.local/pages-build' } }
   await build(options)
@@ -45,6 +129,7 @@ async function checkPagesDemo(browser) {
     if (request.url().includes('/api/')) apiCalls.push(request.url())
   })
   try {
+    await checkApplications(context, server.resolvedUrls.local[0], true)
     await page.goto(server.resolvedUrls.local[0])
     await page.evaluate(async () => { await document.fonts.ready })
     await checkCatalogNavigation(page)
@@ -254,6 +339,7 @@ try {
       await page.screenshot({ path: `.local/route-checks/${mode}-${expected === 'Rift Crown' ? 'tournaments' : 'account'}.png` })
     }
     try {
+      await checkApplications(context, base, false)
       // HTML itself must contain the route even without JavaScript.
       for (const [path, title] of [['account', 'Личный кабинет'], ['tournaments', 'Rift Crown']]) {
         const html = await (await fetch(base + path)).text()

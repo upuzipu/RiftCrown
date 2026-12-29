@@ -141,3 +141,37 @@
     justify-items: center;
   }
 }
+.catalog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: clamp(16px, 1.65vw, 36px);
+}
+.catalog-head h2 {
+  font-size: clamp(26px, 2.8vw, 52px);
+  letter-spacing: -0.045em;
+}
+.catalog-head a {
+  border: 1px solid var(--line);
+  padding: 0.7em 1em;
+  min-height: 44px;
+  border-radius: 4px;
+  gap: 0.4em;
+}
+.catalog-head a:hover {
+  border-color: currentcolor;
+}
+.tournaments .featured .actions {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.tournaments .featured .cta {
+  padding-inline: 1.5em;
+}
+@media (max-width: 1150px) {
+  .tournaments .featured .cta { padding-inline: 1em; }
+}
+@media (max-width: 740px) {
+  .tournaments .featured .cta { width: 100%; }
+  .catalog-head a { padding-inline: 0.6em; }
+}
