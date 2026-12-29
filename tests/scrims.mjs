@@ -334,6 +334,7 @@ try {
     const score = await row.locator('.match-summary strong').textContent()
     assert.equal(await row.locator('.match-summary h3').textContent(), names.join(' ' + score + ' '))
     assert.equal(await row.locator('tbody tr').count(), 10)
+    assert.equal(await row.locator('.game-team').first().locator('tr[data-self=true]').count(), 1)
     assert.equal(await row.locator('tr[data-self=true]').count(), 1)
     assert.equal(await row.locator('.player-items div > *').count(), 70)
     await fits()
