@@ -1,6 +1,6 @@
 # Турниры по League of Legends
 
-[Каталог](https://upuzipu.github.io/RiftCrown/) открывается на главной. У каждого турнира своя страница. В каталоге пока один драфт-турнир, [Rift Crown](https://upuzipu.github.io/RiftCrown/tournaments/rift-crown/). Капитаны будут выбирать игроков из общего пула. На первом экране турнира кнопка «[Драфт игроков](https://upuzipu.github.io/RiftCrown/tournaments/rift-crown/draft/)» открывает демонстрацию выбора игроков. Даты, расписание и выплаты демонстрационные.
+[Главная CTL](https://upuzipu.github.io/RiftCrown/) знакомит игроков с турнирами и ведёт к форме письма для организаторов. [Каталог турниров](https://upuzipu.github.io/RiftCrown/tournaments/) открывается по логотипу CTL. У каждого турнира своя страница. В каталоге пока один драфт-турнир, [Rift Crown](https://upuzipu.github.io/RiftCrown/tournaments/rift-crown/). Капитаны будут выбирать игроков из общего пула. На первом экране турнира кнопка «[Драфт игроков](https://upuzipu.github.io/RiftCrown/tournaments/rift-crown/draft/)» открывает демонстрацию выбора игроков. Даты, расписание и выплаты демонстрационные.
 
 ## Запуск
 

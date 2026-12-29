@@ -376,10 +376,10 @@ try {
   await shot('scrims-mobile')
   await page.goto(root + 'team/')
   await fits()
-  for (const path of ['', 'account/?demo', 'tournaments/rift-crown/', 'tournaments/rift-crown/team/',
+  for (const path of ['', 'tournaments/', 'account/?demo', 'tournaments/rift-crown/', 'tournaments/rift-crown/team/',
     'tournaments/rift-crown/register/', 'organize/', 'tournaments/rift-crown/draft/', 'draft.html']) {
     await page.goto(site + path)
-    if (['', 'account/?demo', 'tournaments/rift-crown/'].includes(path)) await bell.waitFor()
+    if (['', 'tournaments/', 'account/?demo', 'tournaments/rift-crown/'].includes(path)) await bell.waitFor()
     await launcher.click()
     await page.getByRole('log').getByText('Кто создаёт лобби?').waitFor()
     assert.equal(await composer.inputValue(), 'Уже в лобби?')

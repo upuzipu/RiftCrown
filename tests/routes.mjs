@@ -109,7 +109,7 @@ async function checkApplications(context, base, pages) {
         await route.fulfill({json:{registration}})
       })
     }
-    await page.goto(base)
+    await page.goto(base + 'tournaments/')
     await page.click('.featured .cta')
     await page.selectOption('select', 'Лира#RU2')
     await page.getByRole('radio', {name:'Центр'}).check()
@@ -125,7 +125,7 @@ async function checkApplications(context, base, pages) {
       await page.getByText('Добавить Riot ID').waitFor()
       assert(!await page.locator('select').count())
     }
-    await page.goto(base)
+    await page.goto(base + 'tournaments/')
     const outgoing = []
     page.on('request', request => {
       if (request.method() !== 'GET' || request.url().includes('/api/')) outgoing.push(request.url())
@@ -176,6 +176,40 @@ async function checkApplications(context, base, pages) {
   }
 }
 
+async function checkPlatform(page, base) {
+  await page.goto(base)
+  await page.evaluate(async () => { await document.fonts.ready })
+  await checkTopbar(page)
+  assert.equal(await page.locator('main section').count(), 6)
+  assert.equal(await page.locator('.matchday time').count(), 4)
+  assert(await page.locator('.gold img').evaluateAll(images => images.every(img => img.naturalWidth > 0)))
+  const event = 'tournaments/rift-crown/'
+  assert.deepEqual(await page.locator('main a').evaluateAll(links => links.map(a => a.href)), [
+    'tournaments/', '#host', event + 'draft/', event, 'account/', event + 'draft/', 'teams/',
+    event + '#schedule', 'organize/',
+  ].map(path => new URL(path, base).href))
+
+  await page.locator('.draw').evaluate(el => el.scrollIntoView({behavior: 'instant'}))
+  await page.waitForSelector('.pour.light')
+  await page.setViewportSize({width: 390, height: 844})
+  await page.locator('.opening a[href="#host"]').press('Enter')
+  await page.waitForFunction(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 1)
+  const toggle = page.getByRole('switch', {name:'Анимации'})
+  await toggle.press('Space')
+  assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+  assert(await page.locator('main section').evaluateAll(sections => sections.every(section => {
+    const heading = section.querySelector('h1,h2')
+    return getComputedStyle(heading).opacity === '1' && heading.getBoundingClientRect().right <= innerWidth
+  })))
+  await toggle.press('Space')
+  assert.equal(await toggle.getAttribute('aria-checked'), 'true')
+  await page.locator('footer [href="#top"]').press('Enter')
+  await page.waitForFunction(() => scrollY === 0)
+  await page.setViewportSize({width: 1512, height: 945})
+  await page.locator('.opening a[href$="/tournaments/"]').click()
+  await page.waitForSelector('.featured')
+}
+
 async function checkPagesDemo(browser) {
   const options = { mode: 'pages', build: { outDir: '.local/pages-build' } }
   await build(options)
@@ -188,8 +222,7 @@ async function checkPagesDemo(browser) {
   })
   try {
     await checkApplications(context, server.resolvedUrls.local[0], true)
-    await page.goto(server.resolvedUrls.local[0])
-    await page.evaluate(async () => { await document.fonts.ready })
+    await checkPlatform(page, server.resolvedUrls.local[0])
     await checkCatalogNavigation(page)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.hover('.event-art')
