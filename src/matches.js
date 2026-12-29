@@ -76,7 +76,7 @@ export function match({ id, opponent, date, time, type }) {
   const offset = solo ? Math.floor(next() * teams.length) : 0
   const picked = new Set()
   const sides = [home, teamById(opponent)].map((team, index) => ({
-    team: solo ? {name: index ? 'Соперники' : 'Ваша команда'} : team, win: index ? !win : win,
+    team: solo ? {name: index ? 'Синяя' : 'Красная'} : team, win: index ? !win : win,
     players: team.players.map((member, role) => {
       const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
       const available = player.champions.filter(([name]) => !picked.has(name))

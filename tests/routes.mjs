@@ -273,7 +273,7 @@ try {
       })
       await page.route('**/api/stats', route => {
         assert.deepEqual(route.request().postDataJSON(), {owner: '101', version: 1})
-        const sides = ['Ваша команда', 'Соперники'].map((name, i) => ({
+        const sides = ['Синяя', 'Красная'].map((name, i) => ({
           team: {name}, win: !i,
           players: ['Gnar', 'Vi', 'Ahri', 'Jinx', 'Lulu'].map((id, role) => ({
             champion: {id, name: id}, self: !i && !role, role, level: 14, items: Array(7).fill(0),
@@ -300,6 +300,8 @@ try {
       await page.getByText('Турнирных игр пока нет.', {exact: false}).waitFor()
       await page.getByRole('button', {name: /Одиночные 1/}).click()
       await page.locator('.match-row').click()
+      assert.match(await page.locator('.match-summary h3').innerText(), /Синяя\s+20 : 20\s+Красная/)
+      assert.deepEqual(await page.locator('.team-summary h4').allTextContents(), ['Победа Синяя', 'Поражение Красная'])
       assert.equal(await page.locator('.game-team tbody tr').count(), 10)
       assert.equal(await page.locator('tr[data-self=true] strong').innerText(), account)
       await page.click('#add-id')

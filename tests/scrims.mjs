@@ -326,6 +326,10 @@ try {
     assert.equal(await page.locator('.details').count(), 0)
     await toggle.press('Enter')
     assert.equal(await row.locator('.game-team').count(), 2)
+    const names = label === 'Одиночные' ? ['Красная', 'Синяя'] : ['Северный ветер', 'Прилив']
+    assert.deepEqual(await row.locator('.game-team').evaluateAll(groups => groups.map(group => group.getAttribute('aria-label'))), names)
+    const score = await row.locator('.match-summary strong').textContent()
+    assert.equal(await row.locator('.match-summary h3').textContent(), names.join(' ' + score + ' '))
     assert.equal(await row.locator('tbody tr').count(), 10)
     assert.equal(await row.locator('tr[data-self=true]').count(), 1)
     assert.equal(await row.locator('.player-items div > *').count(), 70)
