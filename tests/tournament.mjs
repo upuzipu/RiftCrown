@@ -116,7 +116,7 @@ try {
 
   await page.locator('.match-head').first().click()
   await page.getByRole('tab', { name: 'Карта 2' }).click()
-  assert.equal(await page.locator('.game-team tbody tr').count(), 10)
+  assert.equal(await page.locator('.game-stats .lane-player').count(), 10)
   assert.equal(await page.locator('.picks li').count(), 10)
   assert.equal(await page.locator('.bans li').count(), 10)
   assert.equal(await page.locator('.members .roster li').count(), 10)

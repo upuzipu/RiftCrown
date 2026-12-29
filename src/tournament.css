@@ -781,10 +781,6 @@
   margin: 28px 0 12px;
   font-size: 21px;
 }
-.games .details {
-  margin: 0;
-  border-radius: 4px;
-}
 .games {
   scroll-margin-top: 110px;
 }
@@ -838,13 +834,6 @@
   margin: 0;
   filter: grayscale(1);
   opacity: 0.7;
-}
-.hidden-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 .demo-note {
   margin-top: 34px;

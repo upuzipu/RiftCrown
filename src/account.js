@@ -85,7 +85,7 @@ async function stats(history) {
     const [{ Stats }, { History }] = await Promise.all([import('./stats.jsx'), import('./history.jsx')])
     if (number !== drawNumber) return
     content.render(createElement(Stats, {accounts: state.riotIds, history, demo}))
-    if (!demo) matches.render(createElement(History, {solo: history.solo, loading: history.more && !history.error}))
+    if (!demo) matches.render(createElement(History))
   } catch {
     if (number === drawNumber) status.textContent = 'Не удалось загрузить статистику. Обновите страницу.'
   }

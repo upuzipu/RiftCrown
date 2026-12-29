@@ -64,7 +64,7 @@ API подключён к локальным серверам Vite для раз
 | Кнопка «Добавить лот» и панель лотов | Ползунок [Bencho Slide to confirm](https://bencho.dev/blocks/slide-confirm) со своими точечными стрелками, подпись [Bencho Signature pad](https://bencho.dev/blocks/signature), Radix Popover |
 | Сравнение составов в карточке команды | Линия и пружина [Bencho Image Compare](https://bencho.dev/blocks/image-compare), вместо двух картинок два состава |
 | Карточки скримов | Глубина под курсором из [Bencho Tilt](https://bencho.dev/blocks/tilt) без наклона, металлическая рамка из [beUI Metallic](https://beui.dev/components/motion/button/metallic) в цвет статуса |
-| Последние игры | Полоса оценки и кнопка [ARC UI](https://arcui.dev), раскрытие строки [Transitions.DEV](https://transitions.dev/transitions/accordion/), Radix Popover |
+| Последние игры и просмотр матча | Скользящие вкладки и счётчик чисел из руководств [beUI](https://beui.dev/guides/framer-motion-animated-tabs), Motion, кнопка [ARC UI](https://arcui.dev), Radix Popover, арты Riot Data Dragon. Просмотр в [`src/game-stats.jsx`](src/game-stats.jsx) общий с турнирной сеткой |
 | График оценок | Recharts и адаптация [столбцов Evil Charts](https://evilcharts.com/docs/recharts/bar-chart) |
 | Шлемы игроков | Собственные координаты пластин, вращение в Three.js и перспективная проекция на Canvas 2D |
 | Пролёт Rift Crown | Lenis, GSAP и ScrollTrigger. Все страницы используют Manrope |

@@ -25,15 +25,15 @@ Bencho (Signature pad: the nib, the rewind and the signed pill)
 https://bencho.dev/blocks/signature
 Copyright (c) 2026 Lorenzo Cabra
 
-beUI (animated badge, task check and metallic button rim)
+beUI (animated badge, task check, metallic button rim, sliding tabs and count-up)
 https://beui.dev/components/motion/animated-badge
 https://beui.dev/micro-interactions/task-check
 https://beui.dev/components/motion/button/metallic
+https://beui.dev/guides/framer-motion-animated-tabs
+https://beui.dev/guides/animated-number-counter-react
 https://github.com/starc007/ui-components
 Copyright (c) 2026 Saurabh Chauhan
 
-Transitions.dev (accordion, free snippet used within this project)
-https://transitions.dev/transitions/accordion
 Transitions.dev (card hover tilt, free snippet used within this project)
 https://transitions.dev/detail.html?t=3d-tilt
 Terms: https://transitions.dev/terms
