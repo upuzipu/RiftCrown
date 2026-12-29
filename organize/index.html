@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <script>
+          try {
+            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#c49b86","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
+  <title>Заказать турнир · CTL</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/style-Dte_dL18.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/createLucideIcon-DCuvLJiM.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/theme-D3GJbmSr.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/user-round-C6hNVPvh.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/flight-y6zz5XH2.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/play-art-qE8ATUuy.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/demo-profile-YJHEAaBE.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/application-D3ieGSnu.js"></script>
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/style-BkhoJnUF.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/createLucideIcon-BvM3DeQE.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/application-DuT-lZ4u.css">
+</head>
+<body class="hub application">
+  <header>
+    <a class="brand" href="/RiftCrown/" aria-label="CTL — на главную"><span aria-hidden="true"></span></a>
+    <nav aria-label="Площадка">
+      <a href="/RiftCrown/tournaments/">Турниры</a>
+      <a href="/RiftCrown/tournaments/rift-crown/">Rift Crown</a>
+      <a href="/RiftCrown/organize/" aria-current="page">Заказать турнир</a>
+    </nav>
+    <div class="tools">
+      <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Личный кабинет</a>
+    </div>
+  </header>
+  <main>
+    <div class="poster print">
+      <p class="eyebrow"><span aria-hidden="true"></span>CTL · Для заказчиков</p>
+      <p class="poster-title">Ваш турнир</p>
+      <canvas class="art" data-art="crystal" aria-hidden="true"></canvas>
+      <p class="poster-footer">Для компаний и сообществ</p>
+    </div>
+    <div class="sheet">
+      <h1>Заказать турнир</h1>
+      <div id="application">
+        <noscript>Включите JavaScript, чтобы заполнить форму.</noscript>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
