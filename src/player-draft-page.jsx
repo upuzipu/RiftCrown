@@ -12,6 +12,7 @@ import {
 } from './player-draft.js'
 import { current, organizer, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
 import { LivingDeck } from './living-deck.js'
+import { motionOff } from './motion.js'
 import { play, setSound, soundOn } from './sounds.js'
 import DotGrid from './dot-grid.jsx'
 import FlipCard from './flip-card.jsx'
@@ -561,12 +562,19 @@ function TournamentPlan({ viewer }) {
     {viewer === organizer && <SettingsButton/>}</div>
 }
 function DraftEnd({ picks, viewer }) {
-  return <div className="draft-end">
+  const [leaving, leave] = useState(false)
+  // The rosters step aside first, then the bracket deals them out.
+  async function make() {
+    leave(true)
+    if (!motionOff()) await animate(document.querySelector('.player-draft main'), { opacity: 0, y: -26 }, { duration: 0.42, ease: [0.5, 0, 0.75, 0] })
+    tournament.update(value => create(value, picks))
+  }
+  return <motion.div className="draft-end" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
     <div><h2>Драфт завершён</h2>
       <p>{viewer === organizer ? 'Все составы собраны. После создания сетки вместо драфта откроется она.' : 'Составы собраны. Сетку формирует организатор.'}</p></div>
-    {viewer === organizer ? <button type="button" className="cta" onClick={() => tournament.update(value => create(value, picks))}>Сформировать сетку</button>
+    {viewer === organizer ? <button type="button" className="cta" disabled={leaving} onClick={make}>Сформировать сетку</button>
       : <button type="button" className="outline-action" onClick={() => viewAs(organizer)}>Смотреть как организатор</button>}
-  </div>
+  </motion.div>
 }
 // The bracket takes the place of the draft, in every tab.
 function toBracket() {

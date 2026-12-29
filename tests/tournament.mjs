@@ -72,6 +72,7 @@ try {
   page.setDefaultTimeout(8000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => message.type() === 'error' && !message.text().includes('net::ERR_FAILED') && errors.push(message.text()))
   const root = `http://localhost:${server.httpServer.address().port}/tournaments/rift-crown/`
   const button = name => page.getByRole('button', { name, exact: true })
   const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -161,6 +162,27 @@ try {
   await page.goto(root + 'bracket/')
   await button('Вернуться к драфту').click()
   await button('Сформировать сетку').waitFor()
+
+  // The same with motion: the stage comes in, results follow one another and the panel leaves softly.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await button('Сформировать сетку').click()
+  await page.waitForURL('**/bracket/')
+  await page.locator('.stage[data-seen]').waitFor()
+  const card = page.locator('.match-card').first()
+  assert(await card.evaluate(node => node.getAnimations().some(item => item.animationName === 'card-in')))
+  await button('До конца').click()
+  await page.locator('.champion[data-won]').waitFor()
+  // Everything ends in its usual place.
+  await page.waitForFunction(() => document.getAnimations().every(item => item.playState !== 'running'))
+  assert.equal(await card.evaluate(node => getComputedStyle(node).opacity + getComputedStyle(node).transform), '1none')
+  await page.locator('.match-side[data-result="win"] button').first().click()
+  await page.locator('.team-panel').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.team-panel[data-closing]').waitFor()
+  await page.locator('.team-panel').waitFor({ state: 'detached' })
+  await page.locator('.match-head').first().click()
+  await page.getByRole('tab', { name: 'Карта 2' }).click()
+  assert.equal(await page.locator('.versus-score strong').getAttribute('aria-label').then(text => /^Счёт \d:\d$/.test(text)), true)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

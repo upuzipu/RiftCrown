@@ -110,10 +110,7 @@
   font-size: 17px;
   border-bottom: 3px solid transparent;
 }
-.format-tabs [aria-pressed='true'] {
-  color: var(--ink);
-  border-color: var(--swatch);
-}
+.format-tabs [aria-pressed='true'] { color: var(--ink); }
 .format-tabs button:focus-visible {
   outline-offset: -3px;
 }
@@ -138,6 +135,13 @@
   position: relative;
   height: 40px;
 }
+.format-tabs button { position: relative; }
+.format-tabs i {
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 3px;
+  background: var(--swatch);
+}
 .bracket h3 {
   position: absolute;
   overflow: hidden;
@@ -157,6 +161,11 @@
   height: auto;
   stroke: #56555c;
   stroke-width: 2;
+}
+.link-line[data-done] { stroke: #8b8991; }
+.path-reveal {
+  stroke: #fff;
+  stroke-width: 12;
 }
 .path-line {
   stroke: var(--team);
@@ -316,7 +325,7 @@
 
 /* The path of one team: its matches keep their colour, everything else steps back. */
 [data-focus] .match-card:not([data-path]),
-[data-focus] .bracket-field > svg path:not(.path-line) {
+[data-focus] .link-line {
   opacity: 0.28;
 }
 .match-side[data-active] {
@@ -841,6 +850,185 @@
   margin-top: 34px;
   color: var(--muted);
   font-size: 15px;
+}
+
+/* The digits of the score stand in a column, only the last one is in the window. */
+.versus-score span { display: inline-flex; }
+.versus-score b {
+  display: block;
+  height: 1.1em;
+  overflow: hidden;
+}
+.versus-score :is(i, em) {
+  display: block;
+  font-style: normal;
+}
+.versus-score i { transform: translateY(calc(var(--digit) * -1.1em)); }
+.games .switcher button { position: relative; }
+.games .switcher [aria-selected='true'] { background: none; }
+.games .switcher i {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  border-radius: 4px;
+}
+.games .switcher span { position: relative; }
+.crown { position: relative; }
+.shards i {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  background: var(--tone);
+  clip-path: polygon(0 0, 65% 0, 100% 35%, 100% 100%, 35% 100%, 0 65%);
+}
+
+/* Motion. Everything below is off with reduced motion or the switch of the site. */
+html:not([data-static]) {
+  --soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  scroll-behavior: smooth;
+}
+html:not([data-static]) .tournament-view :is(.match-card, .link-line) { transition: opacity 320ms ease, stroke 500ms ease var(--result, 0s); }
+html:not([data-static]) .match-side,
+html:not([data-static]) .standings tr,
+html:not([data-static]) .team-list li { transition: background-color 260ms ease; }
+html:not([data-static]) .match-head { transition: background-color 420ms ease, color 420ms ease; }
+html:not([data-static]) .match-head svg { transition: transform 320ms var(--soft); }
+html:not([data-static]) .match-head:hover svg { transform: translateX(4px); }
+
+/* The way in waits until the stage is on the screen. */
+html:not([data-static]) :is(.stage, .team-list) :is(.match-card, .link-line, h3, .record > h4, .crown, .champion p, .champion strong span, tbody tr, .score-digit, .match-side button, li) { animation-play-state: paused; }
+html:not([data-static]) [data-seen] :is(.match-card, .link-line, h3, .record > h4, .crown, .champion p, .champion strong span, tbody tr, .score-digit, .match-side button, li) { animation-play-state: running; }
+html:not([data-static]) .stage .match-card { animation: card-in 760ms var(--soft) var(--enter) backwards; }
+html:not([data-static]) .link-line {
+  stroke-dasharray: 1 1;
+  animation: line-in 620ms cubic-bezier(0.65, 0, 0.35, 1) var(--enter) backwards;
+}
+html:not([data-static]) .stage h3 { animation: fade-in 700ms ease-out backwards; }
+html:not([data-static]) .record > h4 { animation: fade-in 600ms ease-out var(--enter) backwards; }
+html:not([data-static]) .stage .match-side button { animation: arrive 620ms var(--soft) var(--arrive) backwards; }
+html:not([data-static]) .score-digit {
+  display: block;
+  animation: digit-in 560ms var(--soft) var(--result) backwards;
+}
+html:not([data-static]) .match-side a { overflow: hidden; }
+html:not([data-static]) .cell-score { animation: digit-in 460ms var(--soft) backwards; }
+html:not([data-static]) .stage tbody tr { animation: fade-in 600ms ease-out var(--enter) backwards; }
+html:not([data-static]) .team-button[data-arrives] { animation: arrive 620ms var(--soft) 420ms backwards; }
+html:not([data-static]) .team-list li { animation: rise-in 700ms var(--soft) var(--enter) backwards; }
+html:not([data-static]) .team-list small { animation: fade-in 500ms ease-out backwards; }
+html:not([data-static]) .path-reveal {
+  stroke-dasharray: 1 1;
+  animation: line-in 380ms cubic-bezier(0.45, 0, 0.3, 1) var(--step) backwards;
+}
+
+/* The champion */
+html:not([data-static]) .champion :is(.crown, p) { animation: rise-in 800ms var(--soft) var(--enter) backwards; }
+html:not([data-static]) .champion[data-won] .crown { animation: crown-in 1100ms var(--soft) var(--enter) backwards; }
+html:not([data-static]) .champion[data-won] p { animation-delay: calc(var(--enter) + 220ms); }
+html:not([data-static]) .champion strong {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+}
+html:not([data-static]) .champion strong span {
+  display: block;
+  animation: name-in 900ms var(--soft) calc(var(--enter) + 320ms) backwards;
+}
+html:not([data-static]) [data-seen] .shards i { animation: shard 1300ms cubic-bezier(0.12, 0.8, 0.3, 1) calc(var(--enter) + 260ms) backwards; }
+
+/* The panel of a team */
+html:not([data-static]) .team-panel { animation: panel-in 560ms var(--soft); }
+html:not([data-static]) .team-panel::backdrop { animation: fade-in 360ms ease-out; }
+html:not([data-static]) .team-panel[data-closing] { animation: panel-out 260ms cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+html:not([data-static]) .team-panel[data-closing]::backdrop { animation: fade-out 260ms ease-in forwards; }
+html:not([data-static]) .team-panel header .emblem { animation: emblem-in 800ms var(--soft) 120ms backwards; }
+html:not([data-static]) .team-path li { animation: slide-in 620ms var(--soft) var(--enter) backwards; }
+html:not([data-static]) .team-panel .roster li { animation: slide-in 620ms var(--soft) 420ms backwards; }
+
+/* The page of a match */
+html:not([data-static]) .versus-team { animation: half-left 900ms var(--soft) backwards; }
+html:not([data-static]) .versus-team:nth-child(2) { animation-name: half-right; }
+html:not([data-static]) .versus-team[data-lost] { animation: half-left 900ms var(--soft) backwards, dim 700ms ease 900ms backwards; }
+html:not([data-static]) .versus-team[data-lost]:nth-child(2) { animation-name: half-right, dim; }
+html:not([data-static]) .versus-team > * { animation: rise-in 800ms var(--soft) 320ms backwards; }
+html:not([data-static]) .versus-score strong { animation: score-in 700ms var(--soft) 420ms backwards; }
+html:not([data-static]) .versus-score i { animation: count 1100ms cubic-bezier(0.3, 0, 0.1, 1) 620ms backwards; }
+html:not([data-static]) :is(.match-title, .match-facts) { animation: rise-in 700ms var(--soft) backwards; }
+html:not([data-static]) .match-facts { animation-delay: 80ms; }
+html:not([data-static]) .games [role='tabpanel'] > * { animation: rise-in 560ms var(--soft) backwards; }
+html:not([data-static]) :is(.picks, .bans) li { animation: pick-in 560ms var(--soft) backwards; }
+html:not([data-static]) :is(.picks, .bans) li:nth-child(2) { animation-delay: 60ms; }
+html:not([data-static]) :is(.picks, .bans) li:nth-child(3) { animation-delay: 120ms; }
+html:not([data-static]) :is(.picks, .bans) li:nth-child(4) { animation-delay: 180ms; }
+html:not([data-static]) :is(.picks, .bans) li:nth-child(5) { animation-delay: 240ms; }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(22px) scale(0.965); }
+}
+@keyframes line-in {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateX(-16px); }
+}
+@keyframes digit-in {
+  from { opacity: 0; transform: translateY(80%); }
+}
+@keyframes name-in {
+  from { transform: translateY(110%); }
+}
+@keyframes crown-in {
+  0% { opacity: 0; transform: translateY(-54px) rotate(-14deg); }
+  55% { opacity: 1; transform: translateY(4px) rotate(3deg); }
+  100% { transform: none; }
+}
+@keyframes shard {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  18% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--turn)); }
+}
+@keyframes panel-in {
+  from { transform: translateX(100%); }
+}
+@keyframes panel-out {
+  to { transform: translateX(100%); }
+}
+@keyframes emblem-in {
+  from { opacity: 0; transform: scale(0.4) rotate(-24deg); }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(26px); }
+}
+@keyframes half-left {
+  from { transform: translateX(-101%); }
+}
+@keyframes half-right {
+  from { transform: translateX(101%); }
+}
+@keyframes dim {
+  from { background: var(--team); }
+}
+@keyframes score-in {
+  from { opacity: 0; transform: scale(0.6); }
+}
+@keyframes count {
+  from { transform: none; }
+}
+@keyframes pick-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.86); }
 }
 @media (max-width: 1100px) {
   .team-list ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
