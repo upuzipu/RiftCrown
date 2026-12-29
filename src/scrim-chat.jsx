@@ -1,15 +1,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, X } from 'lucide-react'
+import { ArrowLeft, ArrowUp, X } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { messageLimit, nowSlot, sendMessage, shortDay, teamOf, timeRange } from './scrims.js'
-import { update } from './scrims-store.js'
+import { markRead, unreadCount, update } from './scrims-store.js'
 import { Emblem, EmblemIcon } from './scrims-ui.jsx'
 import './scrim-chat.css'
 
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' })
 
 // Inspired by https://bencho.dev/blocks/eye-tracker. Only visible faces follow the pointer.
-function Eyes() {
+export function Eyes() {
   const face = useRef(null)
   const reduce = useReducedMotion()
   useEffect(() => {
@@ -50,38 +50,11 @@ function Message({ message, viewer }) {
   </div>
 }
 
-export function ScrimChat({ viewer, team, slots, room, messages = [] }) {
+export function ScrimChat({ viewer, team, slots, room, messages }) {
   const id = useId()
-  const input = useRef(null)
-  const log = useRef(null)
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState('')
-  const readKey = 'rift-crown:read:' + viewer + ':' + room
-  const [seen, setSeen] = useState(() => {
-    try { return Number(localStorage.getItem(readKey)) || 0 } catch { return 0 }
-  })
-  const latest = messages.at(-1)?.id
-  const unread = messages.filter(message => message.author !== viewer && message.id > seen).length
+  const unread = unreadCount(viewer, room, messages)
   const label = 'Чат с командой «' + team.name + '»'
-
-  useLayoutEffect(() => {
-    if (open) input.current.focus({ preventScroll: true })
-  }, [open])
-  useLayoutEffect(() => {
-    if (!open || !latest) return
-    log.current.scrollTop = log.current.scrollHeight
-    setSeen(latest)
-    try { localStorage.setItem(readKey, latest) } catch { /* Keep the read marker in this tab. */ }
-  }, [open, latest, readKey])
-
-  function send(event) {
-    event.preventDefault()
-    if (!draft.trim()) return
-    update(state => sendMessage(state, viewer, room, draft, nowSlot()))
-    setDraft('')
-    input.current.focus({ preventScroll: true })
-  }
-
   return <>
     <button className="chat-button" type="button" popoverTarget={id} aria-haspopup="dialog"
       aria-label={label + (unread ? ', непрочитанных: ' + unread : '')}>
@@ -90,26 +63,72 @@ export function ScrimChat({ viewer, team, slots, room, messages = [] }) {
     </button>
     <div className="scrim-chat" id={id} popover="auto" role="dialog" aria-label={label}
       onToggle={event => setOpen(event.newState === 'open')}>
-      {open && <>
-        <div className="chat-heading">
-          <Eyes/>
-          <div><strong>{team.name}</strong><p>{shortDay(slots[0])} · {timeRange(slots)} МСК</p></div>
-          <button type="button" aria-label="Закрыть чат" popoverTarget={id} popoverTargetAction="hide"><X/></button>
-        </div>
-        <div className="chat-log" ref={log} role="log" aria-label="Сообщения">
-          {!messages.length && <div className="chat-empty">
-            <div><Emblem team={teamOf(viewer)}/><Emblem team={team}/></div>
-            <strong>Чат двух команд</strong>
-            <p>Договоритесь, кто создаст лобби и за какую сторону сыграете.</p>
-          </div>}
-          {messages.map(message => <Message key={message.id} message={message} viewer={viewer}/>)}
-        </div>
-        <form onSubmit={send}>
-          <input ref={input} value={draft} onChange={event => setDraft(event.target.value)} maxLength={messageLimit}
-            autoComplete="off" placeholder="Написать сообщение…" aria-label="Сообщение" enterKeyHint="send"/>
-          <button type="submit" disabled={!draft.trim()} aria-label="Отправить сообщение"><ArrowUp/></button>
-        </form>
-      </>}
+      {open && <Conversation id={id} viewer={viewer} team={team} slots={slots} room={room} messages={messages}/>}
     </div>
+  </>
+}
+
+export function CloseChat({ id }) {
+  return <button type="button" aria-label="Закрыть чат" popoverTarget={id} popoverTargetAction="hide"><X/></button>
+}
+
+export function Conversation({ id, viewer, team, slots, room, messages = [], onBack }) {
+  const input = useRef(null)
+  const log = useRef(null)
+  const draftKey = 'rift-crown:chat-draft:' + viewer + ':' + room
+  const [draft, setDraft] = useState(() => {
+    try { return sessionStorage.getItem(draftKey) || '' } catch { return '' }
+  })
+  const latest = messages.at(-1)?.id
+
+  useLayoutEffect(() => {
+    input.current.focus({ preventScroll: true })
+  }, [])
+  useLayoutEffect(() => {
+    if (!latest) return
+    log.current.scrollTop = log.current.scrollHeight
+    function read() {
+      if (!document.hidden) markRead(viewer, room, latest)
+    }
+    read()
+    document.addEventListener('visibilitychange', read)
+    return () => document.removeEventListener('visibilitychange', read)
+  }, [latest, room, viewer])
+
+  function edit(value) {
+    setDraft(value)
+    try {
+      if (value) sessionStorage.setItem(draftKey, value)
+      else sessionStorage.removeItem(draftKey)
+    } catch { /* Continue typing without storage. */ }
+  }
+
+  function send(event) {
+    event.preventDefault()
+    if (!draft.trim()) return
+    update(state => sendMessage(state, viewer, room, draft, nowSlot()))
+    edit('')
+    input.current.focus({ preventScroll: true })
+  }
+
+  return <>
+    <div className="chat-heading">
+      {onBack ? <button className="chat-back" type="button" aria-label="Все чаты скримов" onClick={onBack}><ArrowLeft/></button> : <Eyes/>}
+      <div><strong>{team.name}</strong><p>{shortDay(slots[0])} · {timeRange(slots)} МСК</p></div>
+      <CloseChat id={id}/>
+    </div>
+    <div className="chat-log" ref={log} role="log" aria-label="Сообщения">
+      {!messages.length && <div className="chat-empty">
+        <div><Emblem team={teamOf(viewer)}/><Emblem team={team}/></div>
+        <strong>Чат двух команд</strong>
+        <p>Договоритесь, кто создаст лобби и за какую сторону сыграете.</p>
+      </div>}
+      {messages.map(message => <Message key={message.id} message={message} viewer={viewer}/>)}
+    </div>
+    <form onSubmit={send}>
+      <input ref={input} value={draft} onChange={event => edit(event.target.value)} maxLength={messageLimit}
+        autoComplete="off" placeholder="Написать сообщение…" aria-label="Сообщение в чат скрима" enterKeyHint="send"/>
+      <button type="submit" disabled={!draft.trim()} aria-label="Отправить сообщение"><ArrowUp/></button>
+    </form>
   </>
 }
