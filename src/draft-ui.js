@@ -1,4 +1,5 @@
 import './theme.js'
+import './chat-entry.js'
 const byId = (id) => document.getElementById(id)
 const roomId = new URLSearchParams(location.search).get('room')
 const key = new URLSearchParams(location.hash.slice(1)).get('key')

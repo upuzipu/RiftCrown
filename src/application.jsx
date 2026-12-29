@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import './chat-entry.js'
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, UserRound } from 'lucide-react'
 import { setupMotion } from './motion.js'

@@ -1,5 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
+import './chat-entry.js'
 import { motion } from 'motion/react'
 import { Check, Copy, MailOpen, Pencil } from 'lucide-react'
 import '@arclux/arc-ui/form'

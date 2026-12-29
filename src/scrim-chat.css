@@ -12,7 +12,8 @@
   border-color: var(--swatch);
   background: color-mix(in srgb, var(--swatch) 24%, var(--panel));
 }
-.chat-button b {
+.chat-button b,
+.chat-launcher b {
   position: absolute;
   top: -8px;
   right: -8px;
@@ -75,7 +76,7 @@
       anchor-name: --scrim;
       anchor-scope: --scrim;
     }
-    .scrim-chat {
+    .offer .scrim-chat {
       position-anchor: --scrim;
       inset: clamp(12px, anchor(center) - var(--chat-height) / 2, 100dvh - var(--chat-height) - 12px) auto auto;
       left: calc(anchor(right) + 20px);
@@ -96,6 +97,9 @@
 .chat-heading .chat-eyes {
   width: 42px;
   background: var(--swatch);
+}
+.scrim-chat .chat-heading .chat-back {
+  margin-left: -10px;
 }
 .chat-heading strong {
   font-size: 18px;
@@ -231,7 +235,7 @@
   stroke-width: 2.4;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .scrim-chat:popover-open {
+  :root:not([data-static]) .scrim-chat:popover-open {
     animation: open-chat 180ms ease-out;
   }
 }
