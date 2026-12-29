@@ -26,10 +26,6 @@
 .hub .text-link {
   min-height: 44px;
 }
-.hub .cta:active,
-.switcher button:active {
-  scale: 0.98;
-}
 @media (prefers-reduced-motion: no-preference) {
   .riot-edit [aria-busy="true"] svg {
     animation: saving 900ms linear infinite;
@@ -39,7 +35,7 @@
   to { transform: rotate(1turn); }
 }
 .hub .cta {
-  transition: background-color 160ms, color 160ms, scale 120ms;
+  transition: background-color 160ms, color 160ms;
 }
 .featured {
   display: grid;
@@ -824,10 +820,5 @@
   }
   .timeline {
     grid-template-columns: 1fr;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hub :is(.cta, .switcher button):active {
-    scale: none;
   }
 }

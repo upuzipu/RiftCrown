@@ -1,5 +1,6 @@
 import './bell.css'
 import './chat-entry.js'
+import './press.js'
 import { notesFor } from './scrims.js'
 import { current, subscribe } from './scrims-store.js'
 

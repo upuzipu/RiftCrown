@@ -66,6 +66,7 @@ API подключён к локальным серверам Vite для раз
 | Карточки скримов | Глубина под курсором из [Bencho Tilt](https://bencho.dev/blocks/tilt) без наклона, металлическая рамка из [beUI Metallic](https://beui.dev/components/motion/button/metallic) в цвет статуса |
 | Последние игры и просмотр матча | Скользящие вкладки и счётчик чисел из руководств [beUI](https://beui.dev/guides/framer-motion-animated-tabs), Motion, кнопка [ARC UI](https://arcui.dev), Radix Popover, арты Riot Data Dragon. Просмотр в [`src/game-stats.jsx`](src/game-stats.jsx) общий с турнирной сеткой |
 | График оценок | Recharts и адаптация [столбцов Evil Charts](https://evilcharts.com/docs/recharts/bar-chart) |
+| Нажатия кнопок | [src/press.js](src/press.js) на Web Animations, подключён через шапку ко всем страницам. Вид анимации выбирается по классу и подписи кнопки, `data-press="off"` исключает элемент |
 | Шлемы игроков | Собственные координаты пластин, вращение в Three.js и перспективная проекция на Canvas 2D |
 | Пролёт Rift Crown | Lenis, GSAP и ScrollTrigger. Все страницы используют Manrope |
 
