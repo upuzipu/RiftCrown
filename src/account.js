@@ -111,8 +111,8 @@ function edit(index, keepInput = false) {
 }
 
 function drawCards() {
-  add.setAttribute('aria-expanded', String(!form.hidden && !savedId))
-  cards.render(createElement(RiotCards, { ids: state.riotIds, editing: form.hidden ? -1 : editing, select, unlink }))
+  add.setAttribute('aria-expanded', String(!form.hidden))
+  cards.render(createElement(RiotCards, { ids: state.riotIds, editing, select, unlink }))
 }
 
 function closeEditor() {
@@ -138,13 +138,13 @@ function update(next, index = 0, preserve = false) {
   edit(index, preserve)
 }
 
-function select(index) {
+function select(index, openForm = false) {
   if (pending) return
   if (!form.hidden && editing === index) return field.focus()
   if (editing !== index && field.value !== savedId && !confirm('Отменить несохранённые изменения Riot ID?')) return
-  form.hidden = false
+  if (openForm) form.hidden = false
   edit(index)
-  field.focus()
+  if (!form.hidden) field.focus()
 }
 
 function syncProfile(next) {
@@ -242,7 +242,7 @@ function showProfile(user, data) {
   const plus = document.createElement('span')
   add.prepend(plus)
   createRoot(plus).render(createElement(Plus))
-  add.onclick = () => select(state.riotIds.length)
+  add.onclick = () => select(state.riotIds.length, true)
   el('#cancel-id').onclick = () => {
     if (pending) return
     edit(0)
