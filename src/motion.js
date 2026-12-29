@@ -19,7 +19,7 @@ export function setupMotion() {
   button.setAttribute('role', 'switch')
   button.setAttribute('aria-label', 'Анимации')
   button.innerHTML = '<span>Анимации</span><i aria-hidden="true"></i>'
-  document.querySelector('header .tools').prepend(button)
+  document.querySelector('[data-motion]')?.append(button)
 
   let previous
   function sync() {

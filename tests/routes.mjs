@@ -3,35 +3,64 @@ import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
 import { mkdir } from 'node:fs/promises'
 
-async function checkCatalogNavigation(page) {
-  const links = page.locator('header nav a:visible')
-  const base = '/RiftCrown/tournaments/'
-  const event = base + 'rift-crown/'
+async function checkTopbar(page) {
+  const links = page.locator('header a:visible')
   assert.deepEqual(await links.evaluateAll(items => items.map(a => a.getAttribute('href'))), [
-    base, event + 'draft/', event + 'scrims/', event + 'team/', event,
-    ...['#about', '#schedule', '#prizes', '#faq', '#join'].map(hash => event + hash),
+    '/RiftCrown/tournaments/', '/RiftCrown/teams/', '/RiftCrown/account/',
   ])
-  assert.equal(await page.locator('header [aria-current="page"]').textContent(), 'Турниры')
-  const rects = () => links.evaluateAll(items => items.map(a => a.getBoundingClientRect().toJSON()))
-  const weight = link => link.evaluate(async a => {
-    await Promise.all(a.getAnimations().map(anim => anim.finished))
-    return Number(getComputedStyle(a).fontWeight)
-  })
-  const before = await rects()
-  const draft = links.nth(1)
-  assert.equal(await weight(draft), 500)
-  await draft.hover()
-  assert.equal(await weight(draft), 800)
-  await page.mouse.move(0, 0)
-  await links.first().press('Tab')
-  assert.equal(await draft.evaluate(a => a.matches(':focus-visible')), true)
-  assert.equal(await weight(draft), 800)
-  assert.deepEqual(await rects(), before)
+  const bell = page.getByRole('button', {name: /Уведомления/})
+  await bell.press('Enter')
+  assert(await page.locator('#bell-panel').isVisible())
+  await bell.press('Escape')
+  assert(await page.locator('#bell-panel').isHidden())
+}
+
+async function checkCatalogNavigation(page) {
+  const event = '/RiftCrown/tournaments/rift-crown/'
+  const teams = page.getByRole('link', {name:'Мои команды'})
+  const logo = page.locator('header .brand')
+  const card = page.locator('.membership')
+  await checkTopbar(page)
+  await teams.click()
+  await page.waitForSelector('.membership')
+  await checkTopbar(page)
+  assert.equal(await teams.getAttribute('aria-current'), 'page')
+  assert.equal(await card.count(), 1)
+  assert.equal(await card.locator('h2').textContent(), 'Северный ветер')
+  assert.equal(await card.locator('li').count(), 5)
+  assert.equal(await card.locator('li:has(small) strong').textContent(), 'Вега')
+  const scrims = card.getByRole('link', {name:'Скримы'})
+  assert.equal(await scrims.getAttribute('href'), event + 'scrims/')
   await page.setViewportSize({ width: 390, height: 844 })
-  const mobile = await rects()
-  assert.equal(mobile.length, before.length)
+  const mobile = await page.locator('header a, header button').evaluateAll(nodes =>
+    nodes.map(node => node.getBoundingClientRect().toJSON()))
+  assert.equal(mobile.length, 4)
   assert(mobile.every(rect => rect.left >= 0 && rect.right <= 390 && rect.height >= 44))
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.setViewportSize({ width: 1512, height: 945 })
+  await card.getByRole('link', {name:'Календарь команды'}).click()
+  assert.equal(new URL(page.url()).pathname, event + 'team/')
+  await page.selectOption('.demo-bar select', 'north1')
+  await teams.click()
+  assert.equal(await card.locator('li:has(small) strong').textContent(), 'Тихий Лес')
+  await scrims.click()
+  assert.equal(await page.inputValue('.demo-bar select'), 'north1')
+  await page.selectOption('.demo-bar select', 'foxes0')
+  await teams.click()
+  assert.equal(await card.locator('h2').textContent(), 'Ночные лисы')
+  assert.equal(await card.locator('a[href$="/team/"]').count(), 0)
+  await scrims.click()
+  assert.equal(await page.inputValue('.demo-bar select'), 'foxes0')
+  await page.selectOption('.demo-bar select', 'north0')
+  await logo.click()
+  await page.getByRole('link', {name: 'О турнире', exact:true}).click()
+  await checkTopbar(page)
+  assert.equal(await page.locator('.champion-draft').count(), 0)
+  await page.locator('#home .player-draft-link').click()
+  assert.equal(new URL(page.url()).pathname, event + 'draft/')
+  await checkTopbar(page)
+  await logo.click()
+  assert.equal(new URL(page.url()).pathname, '/RiftCrown/tournaments/')
 }
 
 async function checkApplications(context, base, pages) {
@@ -154,9 +183,8 @@ async function checkPagesDemo(browser) {
     await page.getByText(/Нет. Капитаны/).waitFor()
     await page.click('header .outline')
     await page.waitForSelector('#reset-demo')
-    const menu = page.locator('header nav a')
-    assert.deepEqual(await menu.allTextContents(), ['О турнире', 'Расписание', 'Призы', 'FAQ', 'Скримы', 'Турниры'])
-    assert.equal(await menu.nth(1).getAttribute('href'), '/RiftCrown/tournaments/rift-crown/#schedule')
+    await checkTopbar(page)
+    assert.equal(await page.locator('header .outline').getAttribute('aria-current'), 'page')
     assert.equal(await page.textContent('.identity .label'), 'Демопрофиль')
     assert.equal(await page.locator('#logout:visible, .discord-button:visible, #demo-tools a:visible').count(), 0)
     const field = page.locator('#riot-id')

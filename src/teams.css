@@ -1,0 +1,154 @@
+.memberships h1 {
+  font-size: clamp(36px, 4vw, 84px);
+  letter-spacing: -0.05em;
+}
+.team-notice {
+  margin-block: 0.9em 2em;
+  font-size: var(--small);
+  color: var(--muted);
+}
+#memberships {
+  display: grid;
+  gap: 2em;
+}
+.membership {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  clip-path: var(--trim);
+  background: var(--panel);
+}
+.team-cover {
+  --accent: var(--bg);
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1em;
+  background: var(--team);
+  color: var(--bg);
+  padding: clamp(24px, 2.6vw, 60px);
+}
+.team-cover a, .team-cover > span {
+  font-size: var(--small);
+  font-weight: 720;
+  position: relative;
+  z-index: 1;
+}
+.team-cover a {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+.team-cover a:hover { text-decoration-thickness: 2px; }
+.team-cover > span { justify-self: end; }
+.team-cover h2 {
+  grid-column: 1 / -1;
+  font-size: clamp(30px, 3.25vw, 74px);
+  line-height: 1.1;
+  position: relative;
+  z-index: 1;
+}
+.team-crest {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(74%, 21vw);
+  aspect-ratio: 300 / 288;
+  z-index: 1;
+}
+.team-crest .crest-shape {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: currentcolor;
+}
+.team-crest svg:last-child {
+  position: absolute;
+  inset: 20% 27%;
+  width: 46%;
+  height: 46%;
+  color: var(--team);
+  stroke-width: 1.5;
+}
+.lineup-panel {
+  padding: clamp(26px, 3vw, 60px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lineup-panel h3 {
+  font-size: clamp(26px, 2vw, 40px);
+  letter-spacing: -0.035em;
+}
+.lineup-panel ul {
+  padding: 0;
+  margin: 1.25em 0 0;
+  list-style: none;
+}
+.lineup-panel li {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding-block: 1em;
+  border-top: 1px solid var(--line);
+  font-size: clamp(16px, 1.15vw, 22px);
+}
+.lineup-panel li > span { color: var(--muted); }
+.lineup-panel li > span:last-child { text-align: right; }
+.member-name, .team-actions, .next-scrim {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.member-name { flex-wrap: wrap; }
+.member-name svg, .member-name small {
+  color: var(--bright);
+  font-weight: 750;
+}
+.next-scrim {
+  font-size: var(--small);
+  margin-top: 1em;
+}
+.team-actions {
+  gap: 2em;
+  flex-wrap: wrap;
+  margin-top: 1.7em;
+}
+@media (max-width: 1000px) {
+  .membership { grid-template-columns: 100%; }
+  .team-cover {
+    grid-template-columns: 1fr auto;
+    gap: 0.45em;
+  }
+  .team-cover > span { justify-self: start; }
+  .team-crest {
+    grid-area: 1 / 2 / 4 / 3;
+    width: clamp(90px, 22vw, 165px);
+  }
+  .team-cover h2 {
+    grid-column: 1;
+    font-size: clamp(24px, 5vw, 42px);
+  }
+}
+@media (max-width: 560px) {
+  .lineup-panel, .team-cover { padding: 20px; }
+  .lineup-panel li {
+    grid-template-columns: 1fr auto;
+    gap: 3px 8px;
+  }
+  .lineup-panel li > span:first-of-type {
+    grid-area: 2 / 1;
+    font-size: 14px;
+  }
+  .lineup-panel li > span:last-child {
+    grid-area: 1 / 2 / 3 / 3;
+    font-size: 14px;
+  }
+  .team-actions {
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 1em;
+  }
+  .team-actions .cta { width: 100%; }
+}

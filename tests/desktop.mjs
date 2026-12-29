@@ -52,11 +52,13 @@ const flat = () => page.waitForFunction(() =>
   getComputedStyle(document.querySelector('.briefing')).opacity === '0',
 )
 const jump = async (id) => {
-  if (id === 'home') await click('header .brand')
-  else if (id === 'join') {
+  if (id === 'join') {
     await jump('prizes')
     await click('#prizes .cta')
-  } else await click('header nav a[href="#' + id + '"]')
+  } else await page.evaluate(id => {
+    history.replaceState(null, '', location.pathname)
+    location.hash = id
+  }, id)
   await page.waitForFunction((id) => {
     const target = document.getElementById(id)
     const goal = Math.max(0, target.offsetTop - document.querySelector('header').offsetHeight)
@@ -64,8 +66,10 @@ const jump = async (id) => {
   }, id)
   await settled()
   if (id === 'home') await flat()
-  if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
-    if (id !== 'home') await checkNotes(id)
+  if (id !== 'home' && !(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+    // A fragment jump can finish before the camera has tilted.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.briefing')).opacity === '1')
+    await checkNotes(id)
   }
   console.log('Navigation', id)
 }
@@ -149,10 +153,15 @@ try {
   await flat()
   assert.equal(await titleShadow(), 'none')
   await settled()
-  await click('#home .rules-link')
+  const toggle = page.getByRole('switch', { name: 'Анимации' })
+  await toggle.press('Space')
+  assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+  await toggle.press('Space')
+  assert.equal(await toggle.getAttribute('aria-checked'), 'true')
+  await click('#home button[data-rules]')
   assert(await page.locator('#rules-modal').isVisible())
   await page.keyboard.press('Escape')
-  assert(await page.locator('#home .rules-link').evaluate((el) => document.activeElement === el))
+  assert(await page.locator('#home button[data-rules]').evaluate((el) => document.activeElement === el))
   await flat()
   await page.keyboard.press('Tab')
   await page.waitForFunction(() => {
@@ -318,9 +327,8 @@ try {
   assert.equal(start.length, 4)
   await page.waitForTimeout(250)
   assert((await orbits()).every((value, i) => value !== start[i]))
-  const toggle = page.getByRole('switch', { name: 'Анимации' })
   const position = await page.evaluate(() => scrollY)
-  await toggle.press('Space')
+  await toggle.evaluate(el => el.click())
   assert.equal(await toggle.getAttribute('aria-checked'), 'false')
   assert.equal(await page.locator('main[data-flat]').count(), 1)
   assert(await page.locator('main .art').evaluateAll(nodes => nodes.every(node => !node.style.transform)))
@@ -329,7 +337,7 @@ try {
   await page.reload({ waitUntil: 'networkidle' })
   assert.equal(await toggle.getAttribute('aria-checked'), 'false')
   assert.equal(await page.locator('main').evaluate(el => getComputedStyle(el).transform), 'none')
-  await toggle.press('Space')
+  await toggle.evaluate(el => el.click())
   assert.equal(await toggle.getAttribute('aria-checked'), 'true')
   assert.equal(await page.locator('main').evaluate(el => el.style.transform), projection)
   await page.emulateMedia({ reducedMotion: 'reduce' })

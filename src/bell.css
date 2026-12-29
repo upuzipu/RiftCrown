@@ -183,13 +183,10 @@
   }
 }
 @media (max-width: 740px) {
-  .hub .bell-panel {
+  .bell-panel {
     position: fixed;
     inset: calc(var(--top) + 6px) 18px auto;
     width: auto;
-  }
-  .hub header .tools {
-    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

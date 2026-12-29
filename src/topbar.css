@@ -1,0 +1,92 @@
+@import './brand.css';
+
+:root {
+  --top: clamp(72px, 5.25vw, 96px);
+}
+.topbar {
+  --bg: #0b0b0d;
+  --ink: #faf8f4;
+  --accent: var(--swatch);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--top);
+  padding-inline: clamp(36px, 5.3vw, 128px);
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  color: var(--ink);
+  background: var(--bg);
+  border-bottom: 1px solid #ffffff2e;
+  transform: translateZ(0);
+}
+.topbar .tools, .topbar .tools a, .topbar .bell-button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.topbar .tools {
+  gap: clamp(12px, 1.45vw, 32px);
+  font-size: clamp(15px, 1.06vw, 19px);
+}
+.topbar .tools a, .topbar .bell-button {
+  justify-content: center;
+  font: 650 1em / 1.35 'Manrope Variable', sans-serif;
+  text-decoration: none;
+  color: inherit;
+  min-height: 44px;
+  border-radius: 4px;
+  transition: background-color 160ms, color 160ms;
+}
+.topbar .bell {
+  width: 44px;
+  height: 44px;
+}
+.topbar .tools .bell-button {
+  border: none;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+}
+.topbar .tools .outline {
+  padding: 0.8em 1.4em;
+  background: #fff;
+  color: var(--bg);
+}
+.topbar .tools a svg, .topbar .bell-button svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.topbar .tools .my-teams:is(:hover, :focus-visible, [aria-current]),
+.topbar .tools .bell-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--swatch);
+}
+.topbar .tools .outline:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--swatch);
+}
+@media (max-width: 1150px) {
+  .topbar { padding-inline: 4vw; }
+}
+@media (max-width: 740px) {
+  :root { --top: 64px; }
+  .topbar { padding-inline: 18px; }
+  .topbar .tools {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .topbar .tools .outline {
+    width: 44px;
+    padding: 0;
+  }
+  .topbar .outline span { display: none; }
+}
+@media (max-width: 370px) {
+  .topbar .my-teams span { display: none; }
+  .topbar .my-teams { width: 44px; }
+}
