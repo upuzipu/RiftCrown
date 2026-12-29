@@ -87,7 +87,14 @@ async function checkPagesDemo(browser) {
     const matches = async () => Number(await page.locator('.scoreline dd').first().textContent())
     const before = await matches()
     assert.equal(await sum(), before)
+    const profiles = page.locator('.riot-select')
+    await profiles.nth(1).click()
+    assert.equal(await profiles.nth(1).getAttribute('aria-pressed'), 'true')
+    assert(!await field.isVisible())
+    await profiles.first().press('Enter')
+    assert(!await field.isVisible())
     await page.click('#add-id')
+    assert.equal(await field.inputValue(), '')
     assert(await field.evaluate(node => node === document.activeElement))
     assert.equal(await page.innerText('#riot-profile label'), 'Новый Riot ID')
     await field.press('Escape')
@@ -109,12 +116,17 @@ async function checkPagesDemo(browser) {
     assert.equal(await page.locator('#theme-name').count(), 0)
     const orion = page.locator('.riot-card').filter({hasText: 'Orion'})
     await page.locator('.riot-select').first().click()
+    assert(!await field.isVisible())
+    await page.click('#add-id')
     await field.fill('Черновик#RU1')
     await orion.hover()
     await orion.getByRole('button', {name: 'Отвязать Orion#RUS'}).click()
     await orion.waitFor({state: 'detached'})
     const timer = page.locator('.toast:has(.undo) .toast-time')
     await page.locator('.toast:has(.undo)').hover()
+    const position = await page.locator('.toasts').boundingBox()
+    assert(Math.abs(position.x + position.width / 2 - page.viewportSize().width / 2) <= 1)
+    assert.equal(page.viewportSize().height - position.y - position.height, 14)
     const pausedAt = await timer.evaluate(async bar => {
       const animation = bar.getAnimations()[0]
       await animation.ready
@@ -145,7 +157,9 @@ async function checkPagesDemo(browser) {
     assert.equal(await matches(), before)
     await page.reload()
     await page.locator('#avatars [aria-pressed="true"][value="aqua"]').waitFor()
+    await page.click('#add-id')
     await page.locator('.riot-select').first().click()
+    assert.equal(await field.inputValue(), 'Вега#RU1')
     await field.fill('Demo #RU1')
     await field.press('Enter')
     assert.equal(await field.getAttribute('aria-invalid'), 'true')
@@ -157,6 +171,8 @@ async function checkPagesDemo(browser) {
     await sibling.goto(page.url())
     await sibling.click('#reset-demo')
     await page.waitForFunction(() => document.querySelector('#riot-id').value === 'Вега#RU1')
+    await page.click('#add-id')
+    await sibling.click('#add-id')
     await page.locator('.riot-select').first().click()
     await sibling.locator('.riot-select').first().click()
     await field.fill('Черновик#RU1')
@@ -177,6 +193,7 @@ async function checkPagesDemo(browser) {
     })
     await page.reload()
     assert.equal(await field.inputValue(), 'Вега#RU1')
+    await page.click('#add-id')
     await page.locator('.riot-select').first().click()
     await field.fill('Другой#RU1')
     await page.click('#riot-profile [type=submit]')
@@ -273,7 +290,7 @@ try {
       })
       await page.route('**/api/stats', route => {
         assert.deepEqual(route.request().postDataJSON(), {owner: '101', version: 1})
-        const sides = ['Ваша команда', 'Соперники'].map((name, i) => ({
+        const sides = ['Синяя', 'Красная'].map((name, i) => ({
           team: {name}, win: !i,
           players: ['Gnar', 'Vi', 'Ahri', 'Jinx', 'Lulu'].map((id, role) => ({
             champion: {id, name: id}, self: !i && !role, role, level: 14, items: Array(7).fill(0),
@@ -300,6 +317,8 @@ try {
       await page.getByText('Турнирных игр пока нет.', {exact: false}).waitFor()
       await page.getByRole('button', {name: /Одиночные 1/}).click()
       await page.locator('.match-row').click()
+      assert.match(await page.locator('.match-summary h3').innerText(), /Синяя\s+20 : 20\s+Красная/)
+      assert.deepEqual(await page.locator('.team-summary h4').allTextContents(), ['Победа Синяя', 'Поражение Красная'])
       assert.equal(await page.locator('.game-team tbody tr').count(), 10)
       assert.equal(await page.locator('tr[data-self=true] strong').innerText(), account)
       await page.click('#add-id')

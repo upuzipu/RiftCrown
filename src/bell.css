@@ -119,9 +119,10 @@
   font-size: 14px;
 }
 .account .toasts {
-  left: max(14px, env(safe-area-inset-left));
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: max(14px, env(safe-area-inset-bottom));
-  right: auto;
   width: min(390px, calc(100vw - 28px));
 }
 .toast:has(.undo) {

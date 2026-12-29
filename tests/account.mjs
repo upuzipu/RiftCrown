@@ -30,11 +30,11 @@ async function riotRequest(url, options) {
     if (url.includes('western')) return Response.json(['EUW1_12','EUW1_12'])
     return Response.json(Array.from({length:11}, (_,i) => 'RU_' + i))
   }
-  if (/\/RU_[01]$/.test(url)) return Response.json({info:{
-    queueId: url.endsWith('RU_0') ? 420 : 440, gameDuration: 1680, gameStartTimestamp: Date.now(),
+  if (/\/(RU_[01]|EUW1_12)$/.test(url)) return Response.json({info:{
+    queueId: url.endsWith('RU_1') ? 440 : 420, gameDuration: 1680, gameStartTimestamp: Date.now(),
     teams: [{teamId:200, objectives:{tower:{kills:8}, dragon:{kills:3}, baron:{kills:1}}}],
     participants: Array.from({length:10}, (_,i) => ({
-      puuid: i ? 'opponent' + i : 'east', teamId: i < 5 ? 200 : 100, win: i < 5,
+      puuid: i === 0 ? 'east' : i === 5 ? 'western' : 'opponent' + i, teamId: i < 5 ? 200 : 100, win: i < 5,
       teamPosition: ['TOP','JUNGLE','MIDDLE','BOTTOM','UTILITY'][i%5],
       championName: 'Champion' + i, champLevel: 14, kills: 4, deaths: 4, assists: 9,
       totalMinionsKilled: 160, neutralMinionsKilled: 10, totalDamageDealtToChampions: 24000,
@@ -109,9 +109,12 @@ try {
   assert.equal(history.more,false)
   assert.deepEqual(history.series.map(rows=>rows.reduce((n,r)=>n+r.games,0)), [11,1])
   assert.deepEqual(history.series.map(rows=>rows.reduce((n,r)=>n+r.wins,0)), [11,0])
-  assert.equal(history.solo.length, 1)
-  const [game] = history.solo
-  assert.equal(game.id, 'RU_0')
+  assert.equal(history.solo.length, 2)
+  const game = history.solo.find(match => match.id === 'RU_0')
+  const west = history.solo.find(match => match.id === 'EUW1_12')
+  assert.deepEqual(game.sides.map(side => side.team.name), ['Красная', 'Синяя'])
+  assert.deepEqual(west.sides.map(side => side.team.name), ['Синяя', 'Красная'])
+  assert(west.sides[0].players.some(player => player.self))
   assert.equal(game.account, edited.riotId)
   assert.equal(game.seconds, 1680)
   assert.deepEqual(game.sides.map(side => side.players.length), [5, 5])

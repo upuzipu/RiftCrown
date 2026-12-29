@@ -378,6 +378,9 @@ try {
   riotId = 'Другой#EUW'
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await page.waitForFunction(() => document.querySelector('#riot-id').value === 'Другой#EUW')
+  await page.locator('.riot-select').first().press('Enter')
+  assert(!await page.isVisible('#riot-profile'))
+  await click('#add-id')
   await page.locator('.riot-select').first().click()
   await page.fill('#riot-id', 'Начатый#RU1')
   riotId = 'Игрок#RU1'
