@@ -20,10 +20,10 @@ const width = 13
 
 // Times in seconds. The coin meets the floor under the angle `lean` and rocks until it lies flat.
 const windup = 0.35
-const flight = 1.15
-const settle = 1.7
-const lean = 0.55
-const top = 3.1
+const flight = 1.9
+const settle = 2.3
+const lean = 0.6
+const top = 3.5
 
 const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value))
 const smooth = value => value * value * (3 - 2 * value)
@@ -198,8 +198,8 @@ export function createScene(canvas, onLand) {
   let last = 0
   let seen = true
   let narrow = 0
-  // `lift` moves the camera: 0 looks at the coin from the side, 1 from above.
-  const pose = { y: 0.1, lift: 0, turn: turned(across, -0.12) }
+  // `close` brings the camera down to the floor, `lift` then takes it up over the coin.
+  const pose = { y: 0.1, close: 0, lift: 0, turn: turned(across, -0.12) }
   let from = { ...pose }
   const look = { x: 0, y: 0, goalX: 0, goalY: 0 }
 
@@ -218,6 +218,7 @@ export function createScene(canvas, onLand) {
       // Before the throw the coin shows both of its faces in turn.
       const share = smooth(clamp(age / 0.9))
       pose.y = mix(from.y, 0.1 + Math.sin(clock * 1.5) * 0.04, share)
+      pose.close = mix(from.close, 0, share)
       pose.lift = mix(from.lift, 0, share)
       pose.turn = from.turn.clone().slerp(turned(across, -0.12).multiply(turned(upright, age * 0.8)), share)
       return
@@ -232,13 +233,15 @@ export function createScene(canvas, onLand) {
     }
     const air = age - windup
     if (air < flight) {
-      const share = air / flight
+      // Time slows down towards the floor.
+      const part = air / flight
+      const share = 1.9 * part * (1 - part) ** 2 + part * part * (3 - 2 * part) - 0.45 * part * part * (1 - part)
       const rise = Math.sqrt(top - start)
       const fall = Math.sqrt(top - height(lean))
       const peak = rise / (rise + fall)
       pose.y = top - (share < peak ? (rise * (share / peak - 1)) ** 2 : (fall * (share - peak) / (1 - peak)) ** 2)
       pose.turn = turned(across, lean + turns * (1 - share)).multiply(flat(target))
-      pose.lift = ease(clamp((air - flight + 0.12) / 1.35))
+      pose.close = ease(clamp(air / flight * 2))
       return
     }
     // On the floor the coin rocks around its rim, faster and lower, until it lies flat.
@@ -252,7 +255,7 @@ export function createScene(canvas, onLand) {
     }
     pose.y = height(angle) + hop(0, 0.34, 0.42) + hop(0.34, 0.2, 0.12)
     pose.turn = turned(new Vector3(Math.cos(way), 0, Math.sin(way)), angle).multiply(flat(target))
-    pose.lift = ease(clamp((time + 0.12) / 1.35))
+    pose.lift = ease(clamp((time - 0.55) / 1.75))
     if (time >= settle) {
       set('done')
       onLand()
@@ -262,24 +265,34 @@ export function createScene(canvas, onLand) {
   function set(next) {
     mode = next
     age = 0
-    if (next === 'done') Object.assign(pose, { y: height(0), lift: 1, turn: flat(target) })
+    if (next === 'done') Object.assign(pose, { y: height(0), close: 1, lift: 1, turn: flat(target) })
     from = { ...pose }
   }
 
   const eye = new Vector3()
   const aim = new Vector3()
+  const before = new Vector3()
   function draw() {
     look.x += (look.goalX - look.x) * 0.08
     look.y += (look.goalY - look.y) * 0.08
     coin.position.y = mirror.position.y = pose.y
     coin.quaternion.copy(pose.turn)
     mirror.quaternion.copy(pose.turn)
-    // The camera goes up with the coin and ends above it. A narrow stage moves it away.
+    // The camera follows the coin, waits for it at the floor and ends above it. A narrow stage moves it away.
+    const { close, lift } = pose
     const follow = Math.max(0, pose.y - 0.3)
+    // Small hops at the floor hardly move the camera.
+    const high = Math.max(0, pose.y - height(lean))
     const shake = Math.exp(-hit * 8) * 0.045 * Math.sin(hit * 55)
-    aim.set(0, mix(follow * 0.8 - 0.15, ground, pose.lift) + shake, 0)
-    eye.set(look.x * 0.7, mix(1.35 + follow * 0.55, 6.1, pose.lift) + shake - look.y * 0.35, mix(7.6, 2.15, pose.lift)).sub(aim)
-    eye.setLength(mix(7.7, 6.9, pose.lift) * (1 + narrow * 0.8))
+    const side = -0.455 * (1 - lift)
+    const up = mix(0.17, 1.05, lift)
+    const far = mix(5.2, 6.4, lift)
+    aim.set(0, mix(follow * 0.95 - 0.15, ground + 0.35 * (1 - lift) + high * high / (high + 0.3), close) + shake, 0)
+    eye.set(Math.sin(side) * Math.cos(up) * far, ground + 0.25 + Math.sin(up) * far, Math.cos(side) * Math.cos(up) * far)
+    eye.lerpVectors(before.set(0, 1.35 + follow * 0.55, 7.6), eye, close)
+    eye.x += look.x * 0.7
+    eye.y += shake - look.y * 0.35
+    eye.sub(aim).multiplyScalar(1 + narrow)
     camera.position.copy(eye).add(aim)
     camera.lookAt(aim)
 
@@ -361,7 +374,7 @@ export function createScene(canvas, onLand) {
     camera.aspect = wide / tall
     // On a narrow stage the names stand above the coin, so the picture goes down.
     narrow = clamp(1.15 - camera.aspect, 0, 0.6)
-    camera.setViewOffset(wide, tall, 0, narrow * tall * -0.2, wide, tall)
+    camera.setViewOffset(wide, tall, 0, narrow * tall * -0.25, wide, tall)
     for (const points of [dust, sparks]) points.material.uniforms.scale.value = tall * Math.min(devicePixelRatio, 2) * 1.86
     draw()
   }
