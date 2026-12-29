@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import {
   accept, averageRank, bookings, cancel, captain, commonHours, finished, home, initialState, listing, lots, multisearch,
-  notesFor, nowSlot, postLot, readiness, refusal, restore, slot, teamById, teams, toggleHours, viewers,
+  chatRoom, notesFor, nowSlot, postLot, readiness, refusal, restore, sendMessage, slot, teamById, teams, toggleHours, viewers,
 } from '../src/scrims.js'
 import { history, match, rate } from '../src/matches.js'
 
@@ -52,6 +52,22 @@ assert.match(notesFor(state, captain)[0].text, /Ночные лисы — Сев
 assert(toggleHours(state, captain, offer.slots, false, now).hours[captain].includes(offer.slots[0]), 'booked hours stay')
 assert.equal(cancel(state, home.players[1].id, offer.id, now), state)
 assert(free(cancel(state, foxes, offer.id, now)).some(item => item.id === offer.id))
+
+// A chat belongs to one agreement, including when the same lot is accepted again.
+const room = chatRoom(state.bookings[0])
+for (const [source, author, text, when] of [
+  [initialState(), captain, 'Привет', now], [state, 'anvil0', 'Привет', now], [state, foxes, ' ', now],
+  [state, captain, 'x'.repeat(501), now], [state, captain, 'Привет', '2027-01-04T22'],
+]) assert.equal(sendMessage(source, author, room, text, when), source)
+const hello = sendMessage(state, 'north2', room, '  Кто создаёт лобби? ', now, 12)
+const conversation = sendMessage(hello, foxes, room, 'Мы', '2027-01-04T19', 12)
+assert.deepEqual(conversation.chats[room].map(m => [m.author, m.id, m.text]), [['north2', 12, 'Кто создаёт лобби?'], [foxes, 13, 'Мы']])
+assert.deepEqual(restore(JSON.parse(JSON.stringify(conversation))), conversation)
+assert.deepEqual(restore({ chats: { [room]: [null, {}, { author: 'nobody' }] } }).chats[room], [])
+const cancelled = cancel(conversation, foxes, offer.id, now)
+assert.deepEqual(cancelled.chats, {})
+const rebooked = accept(cancelled, captain, offer.id, now, state.bookings[0].acceptedAt + 1).state
+assert.equal(sendMessage(rebooked, foxes, room, 'Ответ в старый чат', now), rebooked)
 
 // The other direction: a rival accepts our own offer.
 const [first, second] = lots(initialState(), now)
@@ -238,6 +254,7 @@ try {
     return result
   }, []))
   const before = await outline()
+  assert.equal(await page.locator('.chat-button').count(), 0)
   assert.deepEqual(before.map(item => item[0]), ['Мои скримы', 'Свободные офферы', 'Занятые'])
   assert(before[1].slice(1).every(label => label === 'Свободно'))
   assert(before[2].slice(1).every(label => ['Идёт', 'Занято'].includes(label)))
@@ -256,6 +273,35 @@ try {
   await page.locator('.toast', { hasText: 'Скрим состоится' }).waitFor()
   await card.getByText('Занято').waitFor()
   await card.getByText('Текущий').waitFor()
+  const chat = card.getByRole('button', { name: /Чат с командой «Ночные лисы»/ })
+  const otherChat = rival.getByRole('button', { name: /Чат с командой «Северный ветер»/ })
+  await chat.press('Enter')
+  const composer = page.getByRole('textbox', { name: 'Сообщение' })
+  await composer.waitFor()
+  assert(await composer.evaluate(node => node === document.activeElement))
+  await composer.fill('   ')
+  assert(await page.getByRole('button', { name: 'Отправить сообщение' }).isDisabled())
+  await composer.fill('Кто создаёт лобби?')
+  await composer.press('Enter')
+  await otherChat.getByText('1').waitFor()
+  await rival.bringToFront()
+  await otherChat.click()
+  await rival.getByRole('log').getByText('Кто создаёт лобби?').waitFor()
+  assert.equal(await otherChat.locator('b').count(), 0)
+  await rival.getByRole('textbox', { name: 'Сообщение' }).fill('Мы. Ждём вас к 19:00!')
+  await rival.getByRole('button', { name: 'Отправить сообщение' }).click()
+  await page.bringToFront()
+  await page.getByRole('log').getByText('Мы. Ждём вас к 19:00!').waitFor()
+  await composer.fill('Тогда мы за синюю.')
+  await rival.getByRole('textbox', { name: 'Сообщение' }).fill('Мы за красную.')
+  await Promise.all([page, rival].map(tab => tab.locator('.scrim-chat:popover-open form').evaluate(form => form.requestSubmit())))
+  for (const tab of [page, rival]) {
+    await tab.getByRole('log').getByText('Тогда мы за синюю.').waitFor()
+    await tab.getByRole('log').getByText('Мы за красную.').waitFor()
+  }
+  await page.keyboard.press('Escape')
+  await composer.waitFor({ state: 'hidden' })
+  assert(await chat.evaluate(node => node === document.activeElement))
   await rival.close()
   assert.equal((await outline())[0][1], 'Занято', 'the accepted scrim moves to own scrims')
   await shot('scrims')
@@ -266,7 +312,7 @@ try {
   assert.equal(await card.evaluate(element => getComputedStyle(element).transform), 'none')
 
   // The pinned card opens team details with the scrim and its cancel button.
-  const opener = card.getByRole('button', { name: 'Ночные лисы' })
+  const opener = card.getByRole('button', { name: 'Ночные лисы', exact: true })
   await opener.click()
   const dialog = page.getByRole('dialog')
   await dialog.getByText('Ваш текущий скрим').waitFor()
@@ -352,7 +398,7 @@ try {
   await page.goto(root + 'team/')
   await page.getByText(/Турнир начался/).waitFor()
   assert.deepEqual(errors, [])
-  console.log('Scrims: calendar, lots, offers, both captains, notifications, pinned card, history and mobile passed')
+  console.log('Scrims: calendar, lots, offers, two-way chat, notifications, pinned card, history and mobile passed')
 } finally {
   await browser.close()
   await server.close()

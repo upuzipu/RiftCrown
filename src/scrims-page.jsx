@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { CalendarX2, Clock3, ExternalLink, Lock, Pin, Radio, UserRound, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
-  accept, addDays, averageRank, canCancel, cancel, captain, home, listing, longDay, multisearch, postLot, refusal, shortDay, teamById,
+  accept, addDays, averageRank, canCancel, cancel, captain, chatRoom, home, listing, longDay, multisearch, postLot, refusal, shortDay, teamById,
   teamOf, timeRange, tournamentStart,
 } from './scrims.js'
 import { update } from './scrims-store.js'
@@ -13,6 +13,7 @@ import { MetalRim, useDepth } from './depth.jsx'
 import { AddLot } from './lots.jsx'
 import { Ink } from './signature.jsx'
 import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
+import { ScrimChat } from './scrim-chat.jsx'
 import './bell.js'
 
 // beUI badge status, label and icon for every state of an offer.
@@ -35,6 +36,7 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
   const own = teamOf(viewer).id
   const team = facing(item, own)
   const other = second(item, own)
+  const room = item.current && chatRoom(item)
   const reason = item.status === 'free' && !item.own ? refusal(state, viewer, item, now) : ''
   const badge = badges[item.status]
   const depth = useDepth()
@@ -67,6 +69,7 @@ function Offer({ item, state, viewer, now, onOpen, onAccept }) {
           : partial && !reason ? <p className="offer-extra">Общее время {timeRange(item.shared)}</p> : null}
         <div className="offer-foot">
           <dl><dt>AVG ранг</dt><dd>{averageRank(team)}</dd></dl>
+          {room && <ScrimChat key={viewer + room} viewer={viewer} room={room} team={team} slots={item.slots} messages={state.chats[room]}/>}
           {item.status === 'free' && (item.own ? viewer === captain && <button type="button" className="text-link" aria-label={'Снять лот: ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots)}
             onClick={() => update(value => postLot(value, viewer, item.slots, false, now))}>Снять</button>
             : reason ? <span className="offer-note">{reason}</span>
@@ -136,9 +139,9 @@ function Scrims() {
   const all = listing(state, viewer, now)
   const items = all.filter(item => item.current || item.team === home.id || item.slots[0] < end)
 
-  function take(item) {
+  async function take(item) {
     let problem
-    update(value => {
+    await update(value => {
       const result = accept(value, viewer, item.id, now)
       problem = result.error
       return result.state

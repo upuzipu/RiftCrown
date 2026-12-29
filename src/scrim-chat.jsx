@@ -1,0 +1,115 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUp, X } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
+import { messageLimit, nowSlot, sendMessage, shortDay, teamOf, timeRange } from './scrims.js'
+import { update } from './scrims-store.js'
+import { Emblem, EmblemIcon } from './scrims-ui.jsx'
+import './scrim-chat.css'
+
+const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' })
+
+// Inspired by https://bencho.dev/blocks/eye-tracker. Only visible faces follow the pointer.
+function Eyes() {
+  const face = useRef(null)
+  const reduce = useReducedMotion()
+  useEffect(() => {
+    if (reduce) return
+    const node = face.current
+    function look(event) {
+      if (event.pointerType !== 'mouse') return
+      const box = node.getBoundingClientRect()
+      const x = event.clientX - box.left - box.width / 2
+      const y = event.clientY - box.top - box.height / 2
+      const scale = 6 / Math.max(46, Math.hypot(x, y))
+      node.style.setProperty('--look', 'translate(' + x * scale + 'px, ' + y * scale + 'px)')
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) window.addEventListener('pointermove', look)
+      else window.removeEventListener('pointermove', look)
+    })
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('pointermove', look)
+      node.style.removeProperty('--look')
+    }
+  }, [reduce])
+  return <span aria-hidden="true" className="chat-eyes" ref={face}/>
+}
+
+function Message({ message, viewer }) {
+  const { author, text, at } = message
+  const team = teamOf(author)
+  const mine = author === viewer
+  const name = team.players.find(player => player.id === author).riotId.split('#')[0]
+  return <div className="chat-message" data-mine={mine || undefined} style={{ '--team': team.color }}>
+    <div><strong title={team.name}><EmblemIcon team={team}/>{mine ? 'Вы' : name}</strong>
+      <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time>
+    </div>
+    <p>{text}</p>
+  </div>
+}
+
+export function ScrimChat({ viewer, team, slots, room, messages = [] }) {
+  const id = useId()
+  const input = useRef(null)
+  const log = useRef(null)
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState('')
+  const readKey = 'rift-crown:read:' + viewer + ':' + room
+  const [seen, setSeen] = useState(() => {
+    try { return Number(localStorage.getItem(readKey)) || 0 } catch { return 0 }
+  })
+  const latest = messages.at(-1)?.id
+  const unread = messages.filter(message => message.author !== viewer && message.id > seen).length
+  const label = 'Чат с командой «' + team.name + '»'
+
+  useLayoutEffect(() => {
+    if (open) input.current.focus({ preventScroll: true })
+  }, [open])
+  useLayoutEffect(() => {
+    if (!open || !latest) return
+    log.current.scrollTop = log.current.scrollHeight
+    setSeen(latest)
+    try { localStorage.setItem(readKey, latest) } catch { /* Keep the read marker in this tab. */ }
+  }, [open, latest, readKey])
+
+  function send(event) {
+    event.preventDefault()
+    if (!draft.trim()) return
+    update(state => sendMessage(state, viewer, room, draft, nowSlot()))
+    setDraft('')
+    input.current.focus({ preventScroll: true })
+  }
+
+  return <>
+    <button className="chat-button" type="button" popoverTarget={id} aria-haspopup="dialog"
+      aria-label={label + (unread ? ', непрочитанных: ' + unread : '')}>
+      <Eyes/>Чат
+      {unread > 0 && <b>{unread}</b>}
+    </button>
+    <div className="scrim-chat" id={id} popover="auto" role="dialog" aria-label={label}
+      onToggle={event => setOpen(event.newState === 'open')}>
+      {open && <>
+        <div className="chat-heading">
+          <Eyes/>
+          <div><strong>{team.name}</strong><p>{shortDay(slots[0])} · {timeRange(slots)} МСК</p></div>
+          <button type="button" aria-label="Закрыть чат" popoverTarget={id} popoverTargetAction="hide"><X/></button>
+        </div>
+        <div className="chat-log" ref={log} role="log" aria-label="Сообщения">
+          {!messages.length && <div className="chat-empty">
+            <div><Emblem team={teamOf(viewer)}/><Emblem team={team}/></div>
+            <strong>Чат двух команд</strong>
+            <p>Договоритесь, кто создаст лобби и за какую сторону сыграете.</p>
+          </div>}
+          {messages.map(message => <Message key={message.id} message={message} viewer={viewer}/>)}
+        </div>
+        <form onSubmit={send}>
+          <input ref={input} value={draft} onChange={event => setDraft(event.target.value)} maxLength={messageLimit}
+            autoComplete="off" placeholder="Написать сообщение…" aria-label="Сообщение" enterKeyHint="send"/>
+          <button type="submit" disabled={!draft.trim()} aria-label="Отправить сообщение"><ArrowUp/></button>
+        </form>
+      </>}
+    </div>
+  </>
+}
