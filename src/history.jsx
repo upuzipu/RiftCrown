@@ -12,12 +12,12 @@ const cdn = 'https://ddragon.leagueoflegends.com/cdn/15.1.1'
 const icon = id => cdn + '/img/champion/' + id + '.png'
 const decimal = new Intl.NumberFormat('ru', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const percent = value => Math.round(value * 100) + '%'
-const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+export const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
 const shown = 5
 
-function Champion({ id, name }) {
+export function Champion({ id, name }) {
   const [failed, fail] = useState(false)
   if (failed) return <span className="face" aria-hidden="true">{name.slice(0, 2)}</span>
   return <img className="face" src={icon(id)} alt="" loading="lazy" onError={() => fail(true)}/>
@@ -55,7 +55,7 @@ function Item({ id, name }) {
     : <img alt={label} title={label} src={cdn + '/img/item/' + id + '.png'} onError={() => fail(true)}/>
 }
 
-function Team({ side, peak, items, account }) {
+export function GameTeam({ side, peak, items, account }) {
   return <div role="group" className="game-team" data-win={side.win} aria-label={side.team.name}>
     <div className="team-summary">
       <h4><span className="team-result">{side.win ? 'Победа' : 'Поражение'}</span> <span data-side={side.team.color}>{side.team.name}</span></h4>
@@ -99,16 +99,22 @@ function Team({ side, peak, items, account }) {
   </div>
 }
 
-function Details({ game }) {
-  const { sides, me, account } = game
-  const peak = Math.max(1, ...sides.flatMap(side => side.players.map(p => p.damage)))
+export function useItems() {
   const [items, setItems] = useState({})
   useEffect(() => {
     itemCatalog ??= fetch(cdn + '/data/ru_RU/item.json').then(r => r.json()).then(data => data.data || {}).catch(() => ({}))
     itemCatalog.then(setItems)
   }, [])
+  return items
+}
+export const topDamage = sides => Math.max(1, ...sides.flatMap(side => side.players.map(p => p.damage)))
+
+function Details({ game }) {
+  const { sides, me, account } = game
+  const peak = topDamage(sides)
+  const items = useItems()
   return <div className="details">
-    {sides.map(side => <Team key={side.team.name} side={side} items={items} peak={peak} account={account}/>)}
+    {sides.map(side => <GameTeam key={side.team.name} side={side} items={items} peak={peak} account={account}/>)}
     <div className="grade-details">
       <h4>Ваша оценка · {me.score} из 100</h4>
       <ul>{me.points.map(({ name, value, max }) => <li key={name}>{name} <strong>{value}/{max}</strong></li>)}</ul>

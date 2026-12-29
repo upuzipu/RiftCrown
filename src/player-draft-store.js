@@ -3,13 +3,14 @@ import { captains, initialState, restore } from './player-draft.js'
 const key = 'rift-crown:player-draft'
 const viewerKey = key + ':viewer'
 export const spectator = -1
+export const organizer = -2
 const listeners = new Set()
 let state = read()
 let viewer = captains[0].id
 // The viewer belongs to one tab, so two tabs can act as two captains.
 try {
   const saved = sessionStorage.getItem(viewerKey)
-  if (saved === String(spectator) || captains.some(item => String(item.id) === saved)) viewer = Number(saved)
+  if ([spectator, organizer].some(id => String(id) === saved) || captains.some(item => String(item.id) === saved)) viewer = Number(saved)
 } catch { /* Storage is disabled. */ }
 let snapshot = { state, viewer }
 

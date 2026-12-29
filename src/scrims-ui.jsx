@@ -1,9 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Flower2, Hammer, PawPrint, RadioTower, Waves, Wind } from 'lucide-react'
+import {
+  AudioLines, Bird, Drama, Fish, Flower2, Hammer, Hourglass, PawPrint, RadioTower, Shield, Snowflake, Star, Trees, Waves, Wind, Zap,
+} from 'lucide-react'
 import { home, nowSlot, teamOf, teams } from './scrims.js'
 import { current, resetDemo, subscribe, viewAs } from './scrims-store.js'
 
-const emblems = { Flower2, Hammer, PawPrint, RadioTower, Waves, Wind }
+const emblems = {
+  AudioLines, Bird, Drama, Fish, Flower2, Hammer, Hourglass, PawPrint, RadioTower, Shield, Snowflake, Star, Trees, Waves, Wind, Zap,
+}
 
 export function useScrims() {
   const snapshot = useSyncExternalStore(subscribe, current)

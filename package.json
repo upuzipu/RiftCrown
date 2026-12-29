@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "applications": "node scripts/applications.mjs",
     "commits": "node scripts/commits.mjs",
-    "test": "node tests/commits.mjs && node tests/account.mjs && node tests/draft.mjs && node tests/draft-ui.mjs && node tests/desktop.mjs && node tests/routes.mjs && node tests/scrims.mjs && node tests/player-draft.mjs",
+    "test": "node tests/commits.mjs && node tests/account.mjs && node tests/draft.mjs && node tests/draft-ui.mjs && node tests/desktop.mjs && node tests/routes.mjs && node tests/scrims.mjs && node tests/player-draft.mjs && node tests/tournament.mjs",
     "lint": "eslint src server tests scripts vite.config.js && stylelint \"src/**/*.css\""
   },
   "dependencies": {

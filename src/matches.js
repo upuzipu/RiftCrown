@@ -67,32 +67,8 @@ function demoItems({ champion, role, gold }) {
   return [...items.map((item, i) => gold >= costs[i] ? item : 0), [3340, 3364, 3363, 3363, 3364][role]]
 }
 
-export function match({ id, opponent, date, time, type }) {
-  const solo = type === 'Одиночная игра'
-  const next = random(id)
-  const win = next() < 0.55
-  const seconds = Math.round(1200 + next() * 1100)
-  const minutes = seconds / 60
-  const offset = solo ? Math.floor(next() * teams.length) : 0
-  const picked = new Set()
-  const sides = [home, teamById(opponent)].map((team, index) => ({
-    team: {
-      id: team.id,
-      name: solo ? (index ? 'Синяя' : 'Красная') : team.name,
-      color: index ? 'blue' : 'red',
-    },
-    win: index ? !win : win,
-    players: team.players.map((member, role) => {
-      const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
-      const available = player.champions.filter(([name]) => !picked.has(name))
-      const [name] = available[Math.floor(next() * available.length)]
-      picked.add(name)
-      return {
-        id: player.id, name: player.riotId.split('#')[0], role, self: player.id === captain,
-        champion: { name, id: champions[name] }, kills: 0, deaths: 0, assists: 0,
-      }
-    }),
-  }))
+// The numbers of ten players for a finished game.
+function fill(sides, minutes, next) {
   // Every kill gives one death to the other side, so the totals always agree.
   for (const [index, side] of sides.entries()) {
     const total = Math.round(minutes * (side.win ? 0.95 : 0.6) + next() * 6)
@@ -119,6 +95,35 @@ export function match({ id, opponent, date, time, type }) {
     side.dragons = side.win ? Math.min(4, Math.floor(minutes / 8)) : Math.floor(next() * 2)
     side.barons = minutes > 26 && side.win ? 1 : 0
   }
+}
+
+export function match({ id, opponent, date, time, type }) {
+  const solo = type === 'Одиночная игра'
+  const next = random(id)
+  const win = next() < 0.55
+  const seconds = Math.round(1200 + next() * 1100)
+  const minutes = seconds / 60
+  const offset = solo ? Math.floor(next() * teams.length) : 0
+  const picked = new Set()
+  const sides = [home, teamById(opponent)].map((team, index) => ({
+    team: {
+      id: team.id,
+      name: solo ? (index ? 'Синяя' : 'Красная') : team.name,
+      color: index ? 'blue' : 'red',
+    },
+    win: index ? !win : win,
+    players: team.players.map((member, role) => {
+      const player = solo && role ? teams[(role + index + offset) % teams.length].players[role] : member
+      const available = player.champions.filter(([name]) => !picked.has(name))
+      const [name] = available[Math.floor(next() * available.length)]
+      picked.add(name)
+      return {
+        id: player.id, name: player.riotId.split('#')[0], role, self: player.id === captain,
+        champion: { name, id: champions[name] }, kills: 0, deaths: 0, assists: 0,
+      }
+    }),
+  }))
+  fill(sides, minutes, next)
   return scoreboard({ id, type, date, time, seconds, sides })
 }
 
@@ -142,6 +147,29 @@ export function scoreboard(game) {
   for (const player of ranking) player.place = ranking.findIndex(item => item.score === player.score) + 1
   const me = sides[0].players.find(player => player.self)
   return { ...game, sides, win: sides[0].win, me }
+}
+
+// One game of a tournament match. The blue team comes first, `winner` is its index.
+export function tournamentGame({ id, teams: lineups, winner }) {
+  const next = random(id)
+  const seconds = Math.round(1380 + next() * 960)
+  const picked = new Set()
+  const choose = list => {
+    const free = list.filter(item => !picked.has(item.id))
+    const champion = free[Math.floor(next() * free.length)]
+    picked.add(champion.id)
+    return champion
+  }
+  const sides = lineups.map((team, index) => ({
+    team: { id: team.id, name: team.name, color: index ? 'red' : 'blue' }, win: index === winner,
+    players: team.players.map((player, role) => ({
+      id: player.id, name: player.name, role, champion: choose(player.champions), kills: 0, deaths: 0, assists: 0,
+    })),
+  }))
+  const all = Object.entries(champions).map(([name, id]) => ({ name, id }))
+  for (const side of sides) side.bans = Array.from({ length: 5 }, () => choose(all))
+  fill(sides, seconds / 60, next)
+  return scoreboard({ id, seconds, sides })
 }
 
 const examples = [
