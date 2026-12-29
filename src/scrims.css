@@ -281,45 +281,22 @@
 }
 
 /* Scrim list */
-.list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
 .scrims .scrim-note {
   color: var(--ink);
   min-height: 1.5em;
   margin-top: 8px;
-}
-.offers {
-  scroll-margin-top: calc(var(--top) + 24px);
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: clamp(20px, 2.6vw, 44px);
-}
-.offers > h2 {
-  grid-column: 1 / -1;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--line);
-}
-.offers > h2:not(:first-child) {
-  margin-top: 38px;
-}
-.offers-empty {
-  grid-column: 1 / -1;
 }
 .offer {
   --state: #6ee7a8;
   --rim: var(--state);
 
   position: relative;
-  display: flex;
-  min-height: 374px;
   padding: 3px;
   background: color-mix(in srgb, var(--rim) 42%, #3a393e);
   border-radius: 20px;
-  transition: background-color 400ms, box-shadow 300ms;
+  transition:
+    background-color 400ms,
+    box-shadow 300ms;
 }
 .offer[data-status='busy'] {
   --state: #ff8a80;
@@ -335,86 +312,8 @@
 .offer:hover {
   box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--rim) 20%, #000);
 }
-
 .offer:is(:hover, :has(h3 button:focus-visible)) .rim {
   opacity: 1;
-}
-.offer-face {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-width: 0;
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--panel);
-  border-radius: 17px;
-}
-.offer-art,
-.offer-rival {
-  display: grid;
-  place-items: start center;
-  padding-top: 52px;
-  color: var(--bg);
-  background: linear-gradient(#0000 24%, color-mix(in srgb, var(--team) 9%, var(--panel)) 56%), var(--team);
-}
-.offer-art {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  overflow: hidden;
-}
-.scrims .offer-art svg {
-  stroke-width: 1.4;
-}
-.scrims :is(.offer-art, .offer-rival) > svg {
-  width: 92px;
-  height: 92px;
-  translate: calc(var(--px) * -9px) calc(var(--py) * -9px);
-  filter: drop-shadow(calc(var(--px) * 7px) calc(var(--py) * 7px + 4px) 5px #0005);
-  transition: transform 400ms ease;
-}
-.offer:not([data-status='free']) .offer-art > svg {
-  transform: translateX(-62px) scale(0.78);
-}
-.offer-rival {
-  position: absolute;
-  inset: 0 0 -1px;
-  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
-}
-.scrims .offer-rival > svg {
-  transform: translateX(62px) scale(0.78);
-}
-
-/* The dent is dark under the pointer and light on the opposite side. */
-.offer-dent {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0;
-  background:
-    radial-gradient(48% 38% at var(--x) var(--y), #05070e8c, #0000),
-    radial-gradient(60% 46% at var(--far-x) var(--far-y), #ffffff24, #0000);
-  box-shadow: inset 0 0 26px 2px #0008;
-  transition: opacity 260ms;
-}
-.offer:hover .offer-dent {
-  opacity: 1;
-}
-.offer-badges {
-  position: absolute;
-  inset: 14px 14px auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.offer-body {
-  padding: 4px 18px 18px;
-}
-.offer h3 {
-  font-size: 23px;
-  line-height: 1.2;
 }
 .offer h3 button {
   font: inherit;
@@ -436,55 +335,616 @@
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-.offer-body > p {
-  margin-top: 4px;
-  color: var(--ink);
-  font-size: 16px;
-}
-.offer-body > p span {
-  white-space: nowrap;
-}
-.offer-body > .offer-extra {
-  color: var(--muted);
-  font-size: 15px;
-}
-.offer-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 73px;
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-.offer-foot .text-link {
-  position: relative;
-}
-.offer-foot dl {
-  margin: 0;
-}
-.offer-foot dt {
-  font-size: 14px;
-  color: var(--muted);
-}
-.offer-foot dd {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 750;
-}
 .offer-note {
   max-width: 9em;
   text-align: right;
   font-size: 15px;
   color: var(--muted);
 }
+
+/* Page */
+.scrims .page-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px clamp(28px, 3vw, 64px);
+}
+.scrims .page-top h1 {
+  font-size: clamp(38px, 3.2vw, 68px);
+}
+.page-top .timezone {
+  margin-left: auto;
+  color: var(--muted);
+}
+.zones {
+  scroll-margin-top: calc(var(--top) + 24px);
+  display: grid;
+  gap: clamp(64px, 5vw, 104px);
+  margin-top: 28px;
+}
+.zone {
+  min-width: 0;
+}
+.zone > h2 {
+  margin-bottom: 28px;
+  font-size: clamp(22px, 1.6vw, 32px);
+}
+.zone sup {
+  margin-left: 0.4em;
+  color: var(--muted);
+  font-size: 0.6em;
+  font-weight: 650;
+  letter-spacing: 0;
+  vertical-align: 0.55em;
+}
+.zones ~ .demo-bar {
+  margin: 96px 0 0;
+}
+
+/* Nobody plays */
 .empty {
   display: grid;
   justify-items: center;
   gap: 10px;
   padding: 64px 0;
   text-align: center;
+}
+
+/* Every card */
+.offer.sc {
+  display: block;
+  min-height: 0;
+  padding: 3px;
+}
+.sc-face {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--panel);
+  border-radius: 17px;
+}
+.offer.sc h3 {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.offer.sc p {
+  margin: 0;
+  color: inherit;
+  font-size: 17px;
+}
+.offer.sc .sc-note {
+  margin-top: 2px;
+  opacity: 0.75;
+  font-size: 15px;
+}
+.sc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sc-avg {
+  margin: 0;
+}
+.sc-avg dt {
+  color: var(--soft, var(--muted));
+  font-size: 14px;
+}
+.sc-avg dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.sc-action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  pointer-events: none;
+}
+.sc-action > * {
+  pointer-events: auto;
+}
+.sc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The dent is dark under the pointer and light on the opposite side. */
+.offer-dent {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background:
+    radial-gradient(48% 38% at var(--x) var(--y), #05070e8c, #0000),
+    radial-gradient(60% 46% at var(--far-x) var(--far-y), #ffffff24, #0000);
+  box-shadow: inset 0 0 26px 2px #0008;
+  transition: opacity 260ms;
+}
+.offer:hover .offer-dent {
+  opacity: 1;
+}
+
+/* Our scrim */
+.versus-card + .taken-list {
+  margin-top: 28px;
+}
+.versus-card > .sc-face {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: 236px;
+  color: var(--ink);
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--own) 78%, var(--bg)),
+      color-mix(in srgb, var(--own) 14%, var(--panel)) 40%,
+      #0000 40.1%
+    ),
+    linear-gradient(
+      100deg,
+      var(--panel) 60%,
+      color-mix(in srgb, var(--team) 14%, var(--panel)) 60.1%,
+      color-mix(in srgb, var(--team) 78%, var(--bg))
+    );
+}
+.vs-side {
+  --crest: 132px;
+  --soft: #faf8f4c9;
+
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 2px 28px;
+  padding: 28px 40px;
+}
+.vs-side > svg {
+  grid-row: 1 / 3;
+}
+.scrims .vs-side > svg {
+  width: 84px;
+  height: 84px;
+  stroke-width: 1.4;
+  color: var(--ink);
+}
+.vs-side > :is(strong, h3) {
+  align-self: end;
+  font-size: clamp(24px, 1.75vw, 36px) !important;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.vs-side .sc-avg {
+  grid-column: 2;
+  align-self: start;
+}
+.vs-side .crest {
+  grid-area: 1 / 3 / 3;
+}
+.vs-rival {
+  direction: rtl;
+  text-align: right;
+}
+.vs-rival > * {
+  direction: ltr;
+}
+.vs-time {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+}
+.vs-time > span {
+  color: var(--muted);
+  font-size: 17px;
+}
+.vs-time > b {
+  font-size: clamp(30px, 2.3vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.vs-time .sc-action {
+  margin-top: 12px;
+}
+
+.vs-rival h3 {
+  justify-self: start;
+}
+
+/* Free offers: slanted blades in a strip that scrolls sideways when they do not fit. */
+.strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+.strip-days {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.strip-days button {
+  flex: none;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px 0 22px;
+  color: var(--muted);
+  background: var(--panel);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.strip-days b {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.strip-days span {
+  font-size: 15px;
+}
+.strip-days i {
+  min-width: 24px;
+  padding-inline: 6px;
+  text-align: center;
+  font-size: 14px;
+  font-style: normal;
+  background: #ffffff1f;
+  border-radius: 12px;
+}
+.hub .strip-days button:hover {
+  color: var(--ink);
+  background: #2c2c31;
+}
+.hub .strip-days button[data-seen] {
+  color: var(--bg);
+  background: var(--ink);
+}
+.strip-days [data-seen] i {
+  background: #0b0b0d1f;
+}
+.strip-days button:focus-visible {
+  outline: none;
+  color: var(--bg);
+  background: var(--accent);
+}
+.strip-turn {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.strip-turn button {
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.strip-turn button:not(:disabled):hover {
+  color: var(--bg);
+  background: var(--swatch);
+  border-color: var(--swatch);
+}
+.strip-turn button:disabled {
+  opacity: 0.35;
+}
+.blades {
+  --slant: 76px;
+  --cut: polygon(
+    var(--slant) 0,
+    100% 0,
+    calc(100% - var(--slant)) 100%,
+    0 100%
+  );
+  --left: #000;
+  --right: #000;
+
+  display: flex;
+  height: 560px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(
+    90deg,
+    var(--left),
+    #000 90px calc(100% - 90px),
+    var(--right)
+  );
+}
+.strip:not([data-start]) .blades {
+  --left: #0000;
+}
+.strip:not([data-end]) .blades {
+  --right: #0000;
+}
+.offer.blade {
+  flex: 1 0 280px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: var(--cut);
+  transition: flex 520ms cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+.blade + .blade {
+  margin-left: calc(14px - var(--slant));
+}
+.offer.blade[data-active] {
+  flex: 1.75 0 440px;
+}
+.blade .rim {
+  clip-path: var(--cut);
+}
+.blade > .sc-face {
+  --crest: 104px;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+  color: var(--ink);
+  clip-path: polygon(
+    calc(var(--slant) + 2px) 4px,
+    calc(100% - 5px) 4px,
+    calc(100% - var(--slant) - 2px) calc(100% - 4px),
+    5px calc(100% - 4px)
+  );
+  background: linear-gradient(
+    color-mix(in srgb, var(--team) 46%, var(--panel)),
+    color-mix(in srgb, var(--team) 9%, var(--panel)) 62%
+  );
+  transition: background-color 400ms;
+}
+.blade > .sc-face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0;
+  background: var(--team);
+  transition: opacity 420ms;
+}
+.blade[data-active] > .sc-face {
+  --soft: #0b0b0dc4;
+
+  color: var(--bg);
+}
+.blade[data-active] > .sc-face::before {
+  opacity: 1;
+}
+.scrims .blade > .sc-face > svg {
+  position: absolute;
+  z-index: -1;
+  right: 4px;
+  top: 120px;
+  width: 300px;
+  height: 300px;
+  stroke-width: 1;
+  opacity: 0.13;
+}
+.blade-date {
+  position: absolute;
+  top: 34px;
+  right: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.blade-date b {
+  font-size: 60px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.blade-date span {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.blade .crest {
+  position: absolute;
+  top: 168px;
+  left: 50%;
+  translate: -50%;
+  transition: scale 520ms cubic-bezier(0.2, 0.75, 0.3, 1);
+}
+.blade[data-active] .crest {
+  scale: 1.45;
+}
+.blade-text {
+  margin: auto 58px 32px 54px;
+}
+.blade-text h3 {
+  min-height: 2.3em;
+  display: grid;
+  align-items: end;
+}
+.blade[data-active] h3 {
+  min-height: 0;
+}
+.offer.blade[data-active] h3 {
+  font-size: 36px;
+}
+.offer.blade h3 button:hover {
+  color: inherit;
+}
+.blade-text .badge {
+  margin-bottom: 10px;
+}
+.blade-text > p:first-of-type {
+  margin-top: 6px;
+  white-space: nowrap;
+}
+.blade-text .sc-foot {
+  min-height: 60px;
+  margin-top: 14px;
+}
+@media (hover: hover) and (min-width: 1101px) {
+  .blade:not([data-active]) :is(.sc-action, .sc-note) {
+    display: none;
+  }
+}
+.blade[data-active] .sc-action {
+  padding: 5px;
+  margin-right: 34px;
+  background: var(--bg);
+  border-radius: 40px;
+}
+.blade[data-active] .sc-action:has(.text-link, .offer-note) {
+  padding: 6px 18px;
+  color: var(--ink);
+}
+
+/* Taken */
+.taken-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  gap: 28px;
+}
+.taken > .sc-face {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 124px;
+  padding: 18px 22px;
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--team) 24%, var(--panel)),
+    var(--panel) 50%,
+    color-mix(in srgb, var(--other) 20%, var(--panel))
+  );
+}
+.scrims .taken > .sc-face > svg {
+  width: 40px;
+  height: 40px;
+  color: var(--team);
+}
+.taken-text {
+  flex: 1;
+  min-width: 0;
+}
+.taken-teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+.offer.taken h3 {
+  font-size: 19px;
+}
+.taken-teams span,
+.offer.taken p {
+  color: var(--muted);
+  font-size: 16px;
+}
+.taken-rank {
+  --crest: 58px;
+
+  display: grid;
+  justify-items: center;
+}
+.taken-rank .sc-avg {
+  display: none;
+}
+
+.taken-list + .outline-action {
+  margin-top: 24px;
+}
+
+@media (max-width: 1400px) {
+  .vs-side {
+    --crest: 90px;
+
+    padding: 24px;
+    gap: 2px 18px;
+  }
+  .scrims .vs-side > svg {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (max-width: 1100px) {
+  .versus-card > .sc-face {
+    grid-template-columns: minmax(0, 1fr);
+    background: linear-gradient(
+      color-mix(in srgb, var(--own) 40%, var(--panel)),
+      var(--panel) 45% 55%,
+      color-mix(in srgb, var(--team) 40%, var(--panel))
+    );
+  }
+  .vs-rival {
+    direction: ltr;
+    text-align: left;
+  }
+}
+@media (max-width: 1100px), (hover: none) {
+  .offer.blade,
+  .offer.blade[data-active] {
+    flex: 1 0 316px;
+  }
+  .offer.blade[data-active] h3 {
+    font-size: 26px;
+  }
+  .blade[data-active] .crest {
+    scale: 1.2;
+  }
+  .blade .sc-action {
+    margin-right: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .blades {
+    --slant: 52px;
+
+    height: 480px;
+    mask-image: none;
+    margin-right: calc(var(--frame) * -1);
+  }
+  .offer.blade,
+  .offer.blade[data-active] {
+    flex: 1 0 286px;
+  }
+  .blade-text {
+    margin: auto 40px 26px;
+  }
+  .blade .crest {
+    top: 130px;
+  }
+  .strip-turn {
+    display: none;
+  }
+  .vs-side {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    --crest: 72px;
+
+    padding: 20px;
+  }
+  .scrims .vs-side > svg {
+    width: 40px;
+    height: 40px;
+  }
+  .taken > .sc-face {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .taken-text {
+    flex-basis: 60%;
+  }
+  .taken-rank {
+    margin-left: auto;
+  }
 }
 .team-card {
   width: min(860px, calc(100vw - 24px));
@@ -597,8 +1057,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .offer,
+  .offer.blade,
   .offer-dent,
-  .scrims :is(.offer-art, .offer-rival) > svg {
+  .blade .crest,
+  .blade > .sc-face::before {
     transition: none;
   }
 }

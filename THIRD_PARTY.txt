@@ -59,6 +59,10 @@ MIT + Commons Clause License Condition v1.0: the components may be used in an ap
 and may not be sold, sublicensed, or redistributed themselves, alone, in a bundle, or as a ported version.
 Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 
+Riot Games (ranked emblems in src/ranks, resized from the official archive)
+https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip
+Copyright Riot Games, Inc. Used under the Riot developer policies, https://developer.riotgames.com/policies/general
+
 The MIT License below covers Arc UI, Evil Charts, the Bencho blocks, beUI, Tremor Blocks, and earshot. Its text also applies to React Bits
 together with the Commons Clause above.
 
