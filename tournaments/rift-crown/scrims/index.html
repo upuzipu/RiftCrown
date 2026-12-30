@@ -15,11 +15,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Команды Rift Crown, которые ищут соперника для тренировочных матчей.">
-  <link rel="icon" href="/RiftCrown/assets/citadel-icon-ClQyKfFQ.svg">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
   <title>Скримы · Rift Crown</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-Dl0dSfoS.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/index-DbVXat0q.js"></script>
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rolldown-runtime-BLXQ4ufn.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-CY3tB-JM.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/topbar-BCqWjUhm.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/createLucideIcon-CfB3MYkw.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/arrow-left-z0mFw7vS.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/radio-CRSEwjbN.js">
@@ -28,24 +28,24 @@
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/user-round-DNSoiOgS.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/x-DzVb9M4-.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/reduced-motion-2fDGfAC9.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-BKM7Djbs.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/AnimatePresence-CJo7kyPw.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/MotionConfig-wOv4OSp4.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/proxy-BWjarMFt.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/AnimatePresence-DPHnH3gn.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/MotionConfig-BvgznHwQ.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-BjzpGp_C.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/info-CPgNJF7y.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/loader-circle-D5hAIcUC.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/use-reduced-motion-CW1cv7c1.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/as-number-DI4jcWXH.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/use-transform-DOaDGhof.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/use-transform-BKYAFvxR.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/dist-DwoIWR74.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/dist-BySdEEUY.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/dist-C6oG1Tzy.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/plus-D0K9Dybd.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scroll-timeline-Bo7FzvH4.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/animate-BJ1fnFrO.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrims-ui-Br5Whufh.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrim-chat-Dcax732X.js">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-CLj-P6KC.css">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scroll-timeline-RD0s8xuC.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/animate-B1aLk6jj.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrims-ui-C6416Iwp.js">
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrim-chat-B12nX4D-.js">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/topbar-TttZv3YP.css">
   <link rel="stylesheet" crossorigin href="/RiftCrown/assets/scrim-chat-DtRTrPmZ.css">
   <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-DVL3hWIE.css">
   <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub--yZKOb8a.css">
@@ -53,12 +53,24 @@
 </head>
 <body class="hub scrims">
   <header class="topbar">
-  <a class="brand" href="/RiftCrown/tournaments/" aria-label="CTL — Турниры"><span aria-hidden="true"></span></a>
+  <a class="brand" href="/RiftCrown/" aria-label="CTL — Главная"><span aria-hidden="true"></span></a>
   <div class="tools">
-    <a class="my-teams" href="/RiftCrown/teams/" aria-label="Мои турниры">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
-      <span>Мои турниры</span>
-    </a>
+    <nav class="tournament-nav" aria-label="Разделы турниров">
+      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tournament-links">
+        Турниры
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div id="tournament-links" hidden>
+        <a class="catalog-link" aria-current="location" href="/RiftCrown/tournaments/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v8a5 5 0 0 1-10 0ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 16v5m-4 0h8"/></svg>
+          Турниры
+        </a>
+        <a class="my-teams" href="/RiftCrown/teams/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
+          Мои турниры
+        </a>
+      </div>
+    </nav>
     <div class="bell"></div>
     <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>

@@ -21,22 +21,34 @@
     if (/^#(home|about|schedule|prizes|faq|join)$/.test(location.hash))
       location.replace('/RiftCrown/tournaments/rift-crown/' + location.search + location.hash)
   </script>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-DoAtjaxZ.js"></script>
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/bell-CY3tB-JM.js">
+  <script type="module" crossorigin src="/RiftCrown/assets/index-DCoZpNvQ.js"></script>
+  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/topbar-BCqWjUhm.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/schedule-BP6ACxSq.js">
   <link rel="modulepreload" crossorigin href="/RiftCrown/assets/theme-B6j4xNsE.js">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/bell-CLj-P6KC.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/topbar-TttZv3YP.css">
   <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-SfK4VJM1.css">
   <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub--yZKOb8a.css">
 </head>
 <body class="hub platform" id="top">
   <header class="topbar">
-  <a class="brand" href="/RiftCrown/tournaments/" aria-label="CTL — Турниры"><span aria-hidden="true"></span></a>
+  <a class="brand" href="/RiftCrown/" aria-label="CTL — Главная"><span aria-hidden="true"></span></a>
   <div class="tools">
-    <a class="my-teams" href="/RiftCrown/teams/" aria-label="Мои турниры">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
-      <span>Мои турниры</span>
-    </a>
+    <nav class="tournament-nav" aria-label="Разделы турниров">
+      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tournament-links">
+        Турниры
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div id="tournament-links" hidden>
+        <a class="catalog-link" href="/RiftCrown/tournaments/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v8a5 5 0 0 1-10 0ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 16v5m-4 0h8"/></svg>
+          Турниры
+        </a>
+        <a class="my-teams" href="/RiftCrown/teams/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
+          Мои турниры
+        </a>
+      </div>
+    </nav>
     <div class="bell"></div>
     <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
@@ -134,7 +146,7 @@
     </section>
   </main>
   <footer>
-    <a class="brand" href="/RiftCrown/tournaments/" aria-label="CTL — Турниры"><span aria-hidden="true"></span></a>
+    <a class="brand" href="/RiftCrown/" aria-label="CTL — Главная"><span aria-hidden="true"></span></a>
     <div data-motion></div>
     <a class="text-link" href="#top">Наверх</a>
   </footer>
