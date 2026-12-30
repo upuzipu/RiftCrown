@@ -133,32 +133,29 @@ function deckPose(node) {
 }
 
 // The Card hover tilt of Transitions.dev, https://transitions.dev/detail.html?t=3d-tilt: the button stays flat, the card inside it leans to the pointer.
+// Only transforms change, so the browser moves the ready picture of the card and does not draw it again.
 const lean = 30
+let tilting = 0
 function tilt(event) {
   if (event.pointerType === 'touch') return
-  const { style, classList } = event.currentTarget
-  const { offsetX, offsetY } = flatPoint(event)
-  classList.add('is-tilting')
-  style.setProperty('--tilt-ry', (offsetX - 0.5) * lean + 'deg')
-  style.setProperty('--tilt-rx', (0.5 - offsetY) * lean + 'deg')
-  style.setProperty('--shift-x', (offsetX * 2 - 1).toFixed(3))
-  style.setProperty('--shift-y', (offsetY * 2 - 1).toFixed(3))
-  style.setProperty('--tilt-gx', offsetX * 100 + '%')
-  style.setProperty('--tilt-gy', offsetY * 100 + '%')
+  const { currentTarget: button, clientX, clientY } = event
+  cancelAnimationFrame(tilting)
+  tilting = requestAnimationFrame(() => {
+    const box = button.getBoundingClientRect()
+    const share = (at, from, size) => Math.min(1, Math.max(0, (at - from) / size))
+    const x = share(clientX, box.left, box.width)
+    const y = share(clientY, box.top, box.height)
+    const { offsetWidth, offsetHeight } = button
+    const [card, light] = button.querySelectorAll('.tilt-card, .tilt-glare i')
+    button.classList.add('is-tilting')
+    card.style.transform = `rotateX(${(0.5 - y) * lean}deg) rotateY(${(x - 0.5) * lean}deg)`
+    light.style.transform = `translate(${x * offsetWidth}px,${y * offsetHeight}px)`
+  })
 }
-// The place of the pointer on the card, from 0 to 1.
-function flatPoint(event) {
-  const box = event.currentTarget.getBoundingClientRect()
-  const share = (at, from, size) => Math.min(1, Math.max(0, (at - from) / size))
-  return { offsetX: share(event.clientX, box.left, box.width), offsetY: share(event.clientY, box.top, box.height) }
-}
-function level(event) {
-  const { style, classList } = event.currentTarget
-  classList.remove('is-tilting')
-  style.setProperty('--tilt-rx', '0deg')
-  style.setProperty('--tilt-ry', '0deg')
-  style.setProperty('--shift-x', 0)
-  style.setProperty('--shift-y', 0)
+function level({ currentTarget: button }) {
+  cancelAnimationFrame(tilting)
+  button.classList.remove('is-tilting')
+  button.querySelector('.tilt-card').style.transform = ''
 }
 
 // A chosen card comes forward and glows, the others turn face down until the captain changes their mind.
@@ -186,11 +183,15 @@ function Card({ player, index, chosen, away, disabled, onChoose, onInfo, onFocus
       }
     },
   }
-  return <motion.button ref={node} type="button" className="player-card" style={{ '--deal': index }} variants={variants} aria-disabled={disabled || undefined} data-chosen={chosen || undefined} data-down={away || undefined} data-player={player.id}
+  // The shadow lies on the table, outside the 3D scene of the card.
+  // It goes out while the card turns over.
+  const back = { opacity: [0, 0, 1], transition: { duration: 0.6, times: [0, 0.6, 1], delay: index * 0.05 } }
+  const shade = { dealt: { opacity: 0 }, open: { scale: 1, ...back }, picked: chosen ? { scale: 1.05, opacity: 1 } : { scale: 0.96, ...back }, gone: { opacity: 0, transition: { duration: 0.1 } } }
+  return <><motion.span className="card-glow card-shade" variants={shade}><b/></motion.span><motion.button ref={node} type="button" className="player-card" style={{ '--deal': index }} variants={variants} aria-disabled={disabled || undefined} data-chosen={chosen || undefined} data-down={away || undefined} data-player={player.id}
     aria-pressed={chosen} aria-label={away ? 'Вернуть карту: ' + player.name : `${player.name}, ${roles[player.role]}, ${player.rank}`}
     onPointerMove={tilt} onPointerLeave={level} onClick={() => onChoose(disabled)} onContextMenu={event => onInfo(event, player)} onFocus={event => event.currentTarget.matches(':focus-visible') && onFocus()}>
-    <span className="tilt-card"><span className="card-glow"/><PlayerCard player={player}/><span className="card-back"><CardBack/></span><span className="tilt-glare"/></span>
-  </motion.button>
+    <span className="tilt-card"><span className="card-glow"><b/></span><PlayerCard player={player}/><span className="card-back"><CardBack/></span><span className="tilt-glare"><i/></span></span>
+  </motion.button></>
 }
 
 // Five cards side by side like Bounce Cards of React Bits (https://reactbits.dev/components/bounce-cards). They lie still:
@@ -428,7 +429,7 @@ function Draft() {
       <div className="turn-line"><p>Круг {round} из {rounds}</p><Clock state={state}/><p>Выбор {turn + 1} из {total}</p></div>
       <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p></>}
       <div className="deal-area">
-        <DotGrid className="floor" dotSize={3} gap={17} baseColor={colors.dots} activeColor={colors.lit} proximity={170} strength={0.7} glow={0.35} fade={0.5} intro={false}/>
+        <DotGrid className="floor" dotSize={3} gap={17} baseColor={colors.dots} activeColor={colors.lit} proximity={170} strength={0.7} glow={0.35} fade={0.5} intro={false} dpr={Math.min(devicePixelRatio, 1.5)}/>
         <Deck living={living} picks={state.picks} round={round} waiting={waiting} mixing={mixing}/>
         <div className="hand" data-waiting={waiting || undefined}>
           <AnimatePresence mode="wait" custom={last}>

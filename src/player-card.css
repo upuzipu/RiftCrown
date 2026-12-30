@@ -51,7 +51,6 @@
   font: 900 71cqw/0.8 'Unbounded Variable', sans-serif;
   letter-spacing: -0.07em;
   color: var(--letters);
-  transform: translate(calc(var(--shift-x, 0) * -1.6cqw), calc(var(--shift-y, 0) * -1.6cqw));
 }
 .poster-rank[data-long] {
   font-size: 54cqw;
@@ -70,7 +69,6 @@
   --head: 35cqw;
 
   filter: var(--grade);
-  transform: translate(calc(var(--shift-x, 0) * 1.6cqw), calc(var(--shift-y, 0) * 1.6cqw));
 }
 
 /* The champion goes down into the colour of the sheet. */
@@ -149,7 +147,7 @@
 }
 .poster-rows i {
   font-style: normal;
-  transform: translateX(calc(var(--i) * -17cqw - 6cqw + var(--shift-x, 0) * -1.6cqw));
+  transform: translateX(calc(var(--i) * -17cqw - 6cqw));
 }
 .poster-rows i:nth-child(even) {
   color: var(--sheet);
@@ -331,6 +329,7 @@
 
 /* The back: the name of the tournament in rows, like on a grandmaster, and the mark of the league over it. */
 .poster.back {
+  backface-visibility: visible;
   --sheet: var(--back);
   --line: color-mix(in srgb, var(--back) 60%, #101013);
 
