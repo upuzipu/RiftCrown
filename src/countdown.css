@@ -1,0 +1,145 @@
+.countdown {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  grid-template-rows: clamp(64px, 11dvh, 120px) minmax(0, 1fr) clamp(64px, 11dvh, 120px);
+  overflow: hidden;
+  outline: none;
+  background:
+    radial-gradient(46% 60% at 0% 50%, color-mix(in srgb, var(--blue) 26%, transparent), transparent),
+    radial-gradient(46% 60% at 100% 50%, color-mix(in srgb, var(--red) 26%, transparent), transparent),
+    #060608;
+}
+.countdown > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The bars of a wide film. */
+.countdown-title,
+.countdown-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #000;
+}
+.countdown-title {
+  font-size: 18px;
+}
+.countdown-title span,
+.countdown-bottom {
+  color: var(--muted);
+}
+.drafter .countdown-bottom button {
+  min-height: 44px;
+  padding: 0 18px;
+  color: var(--ink);
+}
+.countdown-bottom button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.countdown-teams {
+  position: relative;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: min(44vh, 34vw);
+  align-items: center;
+  padding-inline: clamp(16px, 4vw, 72px);
+}
+.countdown-teams > div {
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+  min-width: 0;
+  text-align: right;
+}
+.countdown-teams > [data-side='red'] {
+  justify-items: start;
+  text-align: left;
+}
+.countdown-teams h2 {
+  font-size: clamp(20px, 3.4vw, 60px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.countdown-teams p {
+  font-size: 17px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--side) 78%, #fff);
+}
+.countdown-teams .crest {
+  scale: 1.5;
+}
+.countdown-number {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.countdown-number > * {
+  grid-area: 1 / 1;
+}
+.countdown-number b {
+  font-size: min(27vh, 22vw);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.countdown-number b[data-word] {
+  font-size: min(9vh, 7.4vw);
+}
+.countdown-number svg {
+  width: min(40vh, 32vw);
+  height: min(40vh, 32vw);
+  rotate: -90deg;
+}
+.countdown circle {
+  fill: none;
+  stroke: #ffffff24;
+  stroke-width: 0.7;
+}
+.countdown circle + circle {
+  stroke: var(--swatch);
+  stroke-width: 1.4;
+  stroke-dasharray: 1;
+}
+@media (width <= 600px) {
+  .countdown-teams {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 46vw;
+  }
+  .countdown-teams > div,
+  .countdown-teams > [data-side='red'] {
+    justify-items: center;
+    align-self: end;
+    text-align: center;
+  }
+  .countdown-teams > [data-side='red'] {
+    align-self: start;
+  }
+  .countdown-teams h2 {
+    font-size: 30px;
+  }
+  .countdown-number b {
+    font-size: 27vw;
+  }
+  .countdown-number b[data-word] {
+    font-size: 10vw;
+  }
+  .countdown-number svg {
+    width: 40vw;
+    height: 40vw;
+  }
+}

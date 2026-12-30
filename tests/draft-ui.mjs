@@ -64,6 +64,14 @@ async function room() {
   assert(await fits(viewer))
   assert.equal(await button(judge, 'Подбросить монету').count(), 0)
   await button(blue, 'Готов').click()
+  assert.equal(await button(judge, 'Начать драфт').count(), 0)
+  await button(red, 'Готов').click()
+  // Everybody sees the countdown, and a captain can still stop it.
+  const curtain = (page) => page.getByRole('dialog', { name: 'Драфт начинается' })
+  await Promise.all([judge, blue, red, viewer].map((page) => curtain(page).waitFor()))
+  assert.equal(await button(viewer, 'Отменить готовность').count(), 0)
+  await curtain(red).getByRole('button', { name: 'Отменить готовность' }).click()
+  await Promise.all([judge, blue].map((page) => curtain(page).waitFor({ state: 'detached' })))
   await button(red, 'Готов').click()
   await phase(blue, 'Ваш бан')
   // Everybody sees the choice before it is confirmed.
@@ -82,6 +90,8 @@ async function room() {
   await viewer.getByText('Ждём ответа соперника').waitFor()
   await button(red, 'Принять').click()
   await viewer.locator('.bans[data-side=blue]').getByTitle('Зед').waitFor()
+  // The pause needs the latest state of the room.
+  await judge.locator('.bans[data-side=blue]').getByTitle('Зед').waitFor()
   await button(judge, 'Пауза').click()
   await phase(red, 'Пауза: Ваш бан')
   await button(judge, 'Отменить ход').click()
@@ -100,22 +110,26 @@ async function room() {
 async function local() {
   const session = await context()
   const [blue, red] = [await session.newPage(), await session.newPage()]
+  // The mode, the time and the banned champions come from the organizer.
+  await blue.goto(base + 'tournaments/rift-crown/bracket/')
+  await button(blue, 'Настройки турнира').click()
+  await blue.getByRole('group', { name: 'Время на ход, с' }).getByRole('radio', { name: '90' }).check()
+  await blue.getByText('Запрещённые чемпионы').click()
+  await blue.locator('.ban-list').getByRole('button', { name: 'Тимо', exact: true }).click()
   await blue.goto(base + 'draft.html')
+  await blue.getByText('BO3 · Fearless · 90 с на ход').waitFor()
+  assert.equal(await blue.locator('.lobby select, .lobby .hint').count(), 0)
   await button(blue, 'Бот за свободные команды').click()
   await button(blue, '3D-модели').click()
-  await blue.getByLabel('Время на ход').selectOption('90')
-  await button(blue, 'Запретить чемпионов').click()
-  await blue.locator('.banlist').getByRole('button', { name: 'Тимо', exact: true }).click()
-  await button(blue, 'Запретить чемпионов: 1').click()
   await red.goto(base + 'draft.html')
   await red.getByLabel('Вы играете за').selectOption('team1')
   await button(blue, 'Подбросить монету').click()
-  // A new time keeps the sides, new teams need a new toss.
+  // A reload keeps the sides, a new series needs a new toss.
   await button(blue, 'Готов').waitFor()
-  await blue.getByLabel('Время на ход').selectOption('60')
-  await blue.getByLabel('Команда 2').selectOption('4')
+  await blue.reload()
+  await button(blue, 'Готов').waitFor()
+  await button(blue, 'Начать серию заново').click()
   await button(blue, 'Подбросить монету').click()
-  await blue.getByLabel('Время на ход').selectOption('90')
   await button(blue, 'Готов').click()
   await button(red, 'Готов').click()
   await button(blue, 'Тимо, запрещён').waitFor()
@@ -221,8 +235,20 @@ async function bot() {
   await page.locator('.slot[data-locked]').first().waitFor()
   await page.waitForTimeout(600)
   assert.equal(await page.locator('iframe').count(), 0)
+  // Nobody was here while the time ran out: the draft waits for the captain.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('rift-crown:champion-draft'))
+    window.stop()
+    addEventListener('pagehide', () => localStorage.setItem('rift-crown:champion-draft', JSON.stringify({ ...saved, phase: 'draft', deadline: Date.now() - 60000 })))
+  })
+  await page.reload()
+  await button(page, 'Продолжить').waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   assert(await fits(page))
+  // A scrim opens the draft of its own teams.
+  await page.goto(base + 'draft.html?match=Скрим&team0=Наковальня&team1=Шипы&bestOf=1')
+  await page.getByRole('heading', { name: 'Скрим', exact: true }).waitFor()
+  await page.getByText(/за ту и играет Наковальня/).waitFor()
   await session.close()
 }
 

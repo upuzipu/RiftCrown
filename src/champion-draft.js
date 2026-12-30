@@ -8,6 +8,8 @@ export const order = ['ban:010101', 'pick:011001', 'ban:1010', 'pick:1001']
     return [...turns].map((turn) => ({ kind, side: Number(turn) }))
   })
 const lineup = () => [0, 1, 2, 3, 4]
+// Both teams are ready: everybody sees the same countdown, then the first turn begins.
+export const countdown = 5000
 
 export function check(condition, message, status = 400) {
   if (!condition) throw Object.assign(new Error(message), { status })
@@ -76,6 +78,9 @@ function begin(state, now) {
   event(state, 'start', { blue: state.blue, first: state.first }, now)
 }
 
+// The phase between maps, or before the first one.
+export const idlePhase = (state) => state.games.length ? 'break' : 'waiting'
+
 function lock(state, champion, now, automatic = false) {
   const move = { ...turn(state), champion }
   state.moves.push(move)
@@ -90,7 +95,12 @@ function lock(state, champion, now, automatic = false) {
 }
 
 export function expire(state, now) {
-  if (state.phase !== 'draft' || now < state.deadline) return false
+  if (!['countdown', 'draft'].includes(state.phase) || now < state.deadline) return false
+  if (state.phase === 'countdown') {
+    begin(state, state.deadline)
+    if (!expire(state, now)) state.revision++
+    return true
+  }
   if (state.timeout === 'auto') {
     while (state.phase === 'draft' && now >= state.deadline) {
       const free = available(state)
@@ -171,10 +181,11 @@ export function act(state, role, input, now) {
     answer(state, input.accept === true, now)
   } else if (['ready', 'request', 'withdraw', 'lanes', 'confirm'].includes(action) && team !== undefined) {
     if (action === 'ready') {
-      check(['waiting', 'break'].includes(state.phase), 'Драфт уже идёт.', 409)
+      check(['waiting', 'break', 'countdown'].includes(state.phase), 'Драфт уже идёт.', 409)
       check(state.toss !== null, 'Сначала подбросьте монету.', 409)
       state.ready[team] = !state.ready[team]
-      if (state.ready.every(Boolean)) begin(state, now)
+      const all = state.ready.every(Boolean)
+      Object.assign(state, { phase: all ? 'countdown' : idlePhase(state), deadline: all ? now + countdown : null })
     } else if (action === 'request') ask(state, team, input, now)
     else if (action === 'withdraw') {
       check(state.request?.team === team, 'Предложения уже нет.', 409)
@@ -208,14 +219,13 @@ function judge(state, { action, winner, blue, first, ...input }, now) {
     state.toss = crypto.getRandomValues(new Uint8Array(1))[0] & 1
     Object.assign(state, { blue: state.toss, first: state.toss })
     event(state, 'toss', { blue: state.toss }, now)
-  } else if (['start', 'sides'].includes(action) && idle) {
+  } else if (action === 'sides' && idle) {
     check(state.toss !== null, 'Сначала подбросьте монету.', 409)
     check(isTeam(blue) && isTeam(first), 'Выберите синюю сторону и первый пик.')
     check(state.phase === 'break' || blue === state.toss, 'Стороны первой карты определила монета.', 409)
     Object.assign(state, { blue, first })
-    if (action === 'start') begin(state, now)
     // Both captains have to see the new sides before they are ready.
-    else state.ready = [false, false]
+    state.ready = [false, false]
   } else if (action === 'pause' && state.phase === 'draft') {
     state.remaining = state.deadline - now
     state.deadline = null

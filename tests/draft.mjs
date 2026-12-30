@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApi } from '../server/api.js'
-import { act, createRoom, upgrade } from '../src/champion-draft.js'
+import { act, countdown, createRoom, upgrade } from '../src/champion-draft.js'
 
 const folder = await mkdtemp(join(tmpdir(), 'rift-draft-'))
 const options = { file: join(folder, 'draft.sqlite'), draftKey: 'test-organizer-key', clock: () => now }
@@ -49,8 +49,19 @@ try {
       const result = await call(privatePath, links[role], { revision: state.revision, ...data }, status)
       if (status === 200) state = result.json
     }
-    await act('viewer', { action: 'start', blue: 0 }, 403)
-    await act('judge', { action: 'start', blue: 0 })
+    // Both captains are ready: the countdown is the same for everybody, then the first turn has its whole time.
+    const begin = async () => {
+      await act('team0', { action: 'ready' })
+      await act('team1', { action: 'ready' })
+      assert.deepEqual([state.phase, state.deadline, state.turn], ['countdown', now + countdown, null])
+      now += countdown
+      state = (await call(privatePath, links.judge)).json
+      assert.deepEqual([state.phase, state.deadline], ['draft', now + 30000])
+    }
+    await act('viewer', { action: 'ready' }, 403)
+    await act('judge', { action: 'ready' }, 409)
+    await act('judge', { action: 'start', blue: 0 }, 409)
+    await begin()
     assert.deepEqual(state.order.map((step) => step.team), [0,1,0,1,0,1,0,1,1,0,0,1,1,0,1,0,1,0,0,1])
     await act('team1', { action: 'lock', champion: pool[0] }, 403)
     await act('team0', { action: 'lock', champion: pool[0] })
@@ -87,7 +98,8 @@ try {
     await act('judge', { action: 'result', winner: 0 })
     assert.deepEqual(state.score, [1, 0])
     assert.equal(state.blue, state.teams[1])
-    await act('judge', { action: 'start', blue: 1 })
+    await act('judge', { action: 'sides', blue: 1 })
+    await begin()
     assert.equal(state.turn.team, 1)
     assert.equal(state.available.includes(pool[6]), mode === 'classic')
     if (mode === 'fearless') await act('team1', { action: 'lock', champion: pool[6] }, 409)
@@ -147,6 +159,15 @@ try {
     await act('team0', { action: 'ready' })
     assert.equal(state.phase, 'waiting')
     await act('team1', { action: 'ready' })
+    await act('team0', { action: 'lock', champion: pool[0] }, 409)
+    // A captain who changes their mind stops the countdown.
+    await act('team1', { action: 'ready' })
+    assert.deepEqual([state.phase, state.deadline, state.ready], ['waiting', null, [true, false]])
+    now += countdown * 2
+    assert.equal((await call(path)).json.phase, 'waiting')
+    await act('team1', { action: 'ready' })
+    now += countdown
+    state = (await call(path, links.judge)).json
     assert.equal(state.phase, 'draft')
     assert.deepEqual([state.blueSide, state.turn.team], [0, 1])
     await act('team0', { action: 'hover', champion: pool[0] }, 409)
@@ -186,8 +207,8 @@ try {
     assert.deepEqual([state.blueSide, state.first], [0, 1])
   }
   const { room, links } = await open({ ...setup, timeout: 'auto' })
-  await call(rooms + '/' + room, links.judge, { revision: 1, action: 'start', blue: 0 })
-  now += 61000
+  for (const team of ['team0', 'team1']) await call(rooms + '/' + room, links[team], { action: 'ready' })
+  now += countdown + 61000
   const { json: automatic } = await call('/api/public/matches/' + room)
   assert.deepEqual(automatic.moves.map((move) => move.champion), pool.slice(0, 2))
   assert.equal(automatic.deadline - now, 29000)
