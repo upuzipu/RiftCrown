@@ -2,14 +2,41 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'
 import { mkdir } from 'node:fs/promises'
+import { catalogEvents } from '../src/catalog-events.js'
+
+const beforeCup = new Date('2027-03-01T10:00:00Z')
+const lastMinute = catalogEvents(new Date('2027-03-14T20:59:59Z'))
+assert.equal(lastMinute[0].id, 'rift-crown')
+assert(lastMinute[0].ongoing)
+assert.equal(catalogEvents(new Date('2027-03-14T21:00:00Z'))[0].id, 'hextech')
+assert.deepEqual(catalogEvents(new Date('2027-06-13T21:00:00Z')), [])
 
 async function checkTopbar(page) {
   const links = page.locator('header a:visible')
   assert.deepEqual(await links.evaluateAll(items => items.map(a => a.getAttribute('href'))), [
-    '/RiftCrown/tournaments/', '/RiftCrown/teams/', '/RiftCrown/account/',
+    '/RiftCrown/', '/RiftCrown/account/',
   ])
+  const toggle = page.locator('header .nav-toggle')
+  const menu = page.locator('#tournament-links')
+  await toggle.press('Enter')
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+  assert.deepEqual(await menu.locator('a:visible').evaluateAll(nodes => nodes.map(a => [a.textContent.trim(), a.getAttribute('href')])), [
+    ['Турниры', '/RiftCrown/tournaments/'], ['Мои турниры', '/RiftCrown/teams/'],
+  ])
+  await toggle.press('ArrowDown')
+  assert(await menu.locator('.catalog-link:focus').count())
+  await page.keyboard.press('ArrowUp')
+  assert(await menu.locator('.my-teams:focus').count())
+  await page.keyboard.press('Escape')
+  assert(await menu.isHidden())
+  assert(await toggle.evaluate(node => node === document.activeElement))
+  await toggle.click()
+  await page.mouse.click(4, 4)
+  assert(await menu.isHidden())
   const bell = page.getByRole('button', {name: /Уведомления/})
+  await toggle.click()
   await bell.press('Enter')
+  assert(await menu.isHidden())
   assert(await page.locator('#bell-panel').isVisible())
   await bell.press('Escape')
   assert(await page.locator('#bell-panel').isHidden())
@@ -17,10 +44,25 @@ async function checkTopbar(page) {
 
 async function checkCatalogNavigation(page) {
   const event = '/RiftCrown/tournaments/rift-crown/'
-  const teams = page.getByRole('link', {name:'Мои турниры'})
+  const teams = page.locator('header .my-teams')
+  const toggle = page.locator('header .nav-toggle')
   const logo = page.locator('header .brand')
   const card = page.locator('.membership')
   await checkTopbar(page)
+  assert.equal(await page.locator('.catalog-link').getAttribute('aria-current'), 'page')
+  assert.equal(await page.locator('.featured h1').innerText(), 'Rift Crown')
+  const announcements = page.locator('.announcement')
+  assert.deepEqual(await announcements.locator('strong').allTextContents(), ['Hextech Cup', 'Nexus Open', 'Void Series'])
+  assert.equal(await announcements.locator('a').count(), 0)
+  const details = announcements.first().locator('button')
+  await details.press('Enter')
+  assert(await announcements.first().locator('p').isVisible())
+  await details.click()
+  assert(await announcements.first().locator('p').isHidden())
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.setViewportSize({ width: 1512, height: 945 })
+  await toggle.click()
   await teams.click()
   await page.waitForSelector('.membership')
   await checkTopbar(page)
@@ -51,21 +93,27 @@ async function checkCatalogNavigation(page) {
   const scrims = card.getByRole('link', {name:'Скримы'})
   assert.equal(await scrims.getAttribute('href'), event + 'scrims/')
   await page.setViewportSize({ width: 390, height: 844 })
-  const mobile = await page.locator('header a, header button').evaluateAll(nodes =>
+  const mobile = await page.locator('header a:visible, header button:visible').evaluateAll(nodes =>
     nodes.map(node => node.getBoundingClientRect().toJSON()))
   assert.equal(mobile.length, 4)
   assert(mobile.every(rect => rect.left >= 0 && rect.right <= 390 && rect.height >= 44))
+  await toggle.click()
+  assert.equal(await page.locator('#tournament-links a:visible').count(), 2)
+  assert(await page.locator('#tournament-links').evaluate(node => node.getBoundingClientRect().left >= 0 && node.getBoundingClientRect().right <= innerWidth))
+  await toggle.press('Escape')
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.setViewportSize({ width: 1512, height: 945 })
   await card.getByRole('link', {name:'Календарь команды'}).click()
   assert.equal(new URL(page.url()).pathname, event + 'team/')
   await page.selectOption('.demo-bar select', 'north1')
+  await toggle.click()
   await teams.click()
   await team.hover()
   assert.equal(await lineup.locator('li:has(small) strong').textContent(), 'Тихий Лес')
   await scrims.click()
   assert.equal(await page.inputValue('.demo-bar select'), 'north1')
   await page.selectOption('.demo-bar select', 'foxes0')
+  await toggle.click()
   await teams.click()
   assert.equal(await team.textContent(), 'Ночные лисы')
   assert.equal(await card.locator('a[href$="/team/"]').count(), 0)
@@ -73,6 +121,7 @@ async function checkCatalogNavigation(page) {
   assert.equal(await page.inputValue('.demo-bar select'), 'foxes0')
   await page.selectOption('.demo-bar select', 'north0')
   await logo.click()
+  await page.waitForSelector('.opening')
   await page.getByRole('link', {name: 'О турнире', exact:true}).click()
   await checkTopbar(page)
   assert.equal(await page.locator('.champion-draft').count(), 1)
@@ -80,6 +129,11 @@ async function checkCatalogNavigation(page) {
   assert.equal(new URL(page.url()).pathname, event + 'draft/')
   await checkTopbar(page)
   await logo.click()
+  assert.equal(new URL(page.url()).pathname, '/RiftCrown/')
+  await page.waitForSelector('.opening')
+  await toggle.click()
+  await page.locator('header .catalog-link').click()
+  await page.waitForSelector('.featured')
   assert.equal(new URL(page.url()).pathname, '/RiftCrown/tournaments/')
 }
 
@@ -180,6 +234,7 @@ async function checkPlatform(page, base) {
   await page.goto(base)
   await page.evaluate(async () => { await document.fonts.ready })
   await checkTopbar(page)
+  assert.equal(await page.locator('footer .brand').getAttribute('href'), '/RiftCrown/')
   assert.equal(await page.locator('main section').count(), 6)
   assert.equal(await page.locator('.matchday time').count(), 4)
   const emblem = page.locator('.monolith')
@@ -227,6 +282,7 @@ async function checkPagesDemo(browser) {
   const context = await browser.newContext({ viewport: { width: 1512, height: 945 } })
   const page = await context.newPage()
   const apiCalls = []
+  await page.clock.setFixedTime(beforeCup)
   context.on('request', (request) => {
     if (request.url().includes('/api/')) apiCalls.push(request.url())
   })
@@ -390,6 +446,16 @@ async function checkPagesDemo(browser) {
     await page.click('#riot-profile [type=submit]')
     assert.match(await page.innerText('#save-note'), /заблокировал/)
     assert.equal(await field.inputValue(), 'Другой#RU1')
+    await page.clock.setFixedTime(new Date('2027-03-14T21:00:00Z'))
+    await page.goto(server.resolvedUrls.local[0] + 'tournaments/')
+    await page.locator('.preview-event').waitFor()
+    assert.equal(await page.locator('.featured h1').innerText(), 'Hextech Cup')
+    assert.equal(await page.locator('.announcement').count(), 2)
+    assert.equal(await page.locator('main [href*="rift-crown"], .program, .help').count(), 0)
+    await page.clock.setFixedTime(new Date('2027-06-14T12:00:00Z'))
+    await page.reload()
+    await page.locator('.empty-catalog').waitFor()
+    assert.equal(await page.locator('.featured, .announcement').count(), 0)
     assert.deepEqual(apiCalls, [])
     console.log('Pages demo: validation, local save, isolation, reset and blocked storage passed')
   } finally {
@@ -409,6 +475,7 @@ try {
     if (mode === 'dev') await server.listen()
     const context = await browser.newContext({ viewport: { width: 1512, height: 945 } })
     const page = await context.newPage()
+    await page.clock.setFixedTime(beforeCup)
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     // Routing disables HTTP cache. Sample every frame from the new document,
@@ -458,6 +525,7 @@ try {
       }
       await page.goto(base, { waitUntil: 'networkidle' })
       await check(() => page.locator('header a[href="/account/"]').click(), 'Личный кабинет')
+      await page.locator('header .nav-toggle').click()
       await check(() => page.locator('header a[href="/tournaments/"]').click(), 'Rift Crown')
       await check(() => page.goBack(), 'Личный кабинет')
       await check(() => page.goForward(), 'Rift Crown')

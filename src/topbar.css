@@ -21,7 +21,7 @@
   border-bottom: 1px solid #ffffff2e;
   transform: translateZ(0);
 }
-.topbar .tools, .topbar .tools a, .topbar .bell-button {
+.topbar .tools, .topbar .tools a, .topbar .bell-button, .topbar .nav-toggle {
   display: flex;
   align-items: center;
   gap: 0.6em;
@@ -30,7 +30,7 @@
   gap: clamp(12px, 1.45vw, 32px);
   font-size: clamp(15px, 1.06vw, 19px);
 }
-.topbar .tools a, .topbar .bell-button {
+.topbar .tools a, .topbar .bell-button, .topbar .nav-toggle {
   justify-content: center;
   font: 650 1em / 1.35 'Manrope Variable', sans-serif;
   text-decoration: none;
@@ -43,7 +43,7 @@
   width: 44px;
   height: 44px;
 }
-.topbar .tools .bell-button {
+.topbar .tools .bell-button, .topbar .tools .nav-toggle {
   border: none;
   background: transparent;
   margin: 0;
@@ -54,7 +54,7 @@
   background: #fff;
   color: var(--bg);
 }
-.topbar .tools a svg, .topbar .bell-button svg {
+.topbar .tools a svg, .topbar .bell-button svg, .topbar .nav-toggle svg {
   width: 21px;
   height: 21px;
   stroke: currentcolor;
@@ -63,7 +63,39 @@
   stroke-linecap: round;
   fill: none;
 }
-.topbar .tools .my-teams:is(:hover, :focus-visible, [aria-current]),
+.topbar .tournament-nav {
+  position: relative;
+}
+.topbar .nav-toggle {
+  gap: .35em;
+  cursor: pointer;
+}
+.topbar .nav-toggle svg {
+  width: 1.15em;
+  transition: rotate 160ms ease;
+}
+.topbar .nav-toggle[aria-expanded="true"] svg { rotate: 180deg; }
+#tournament-links {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: max-content;
+  min-width: 13em;
+  background: #18181b;
+  border: 1px solid #ffffff36;
+  padding: 6px;
+  border-radius: 6px;
+  box-shadow: 0 12px 32px #0006;
+}
+#tournament-links a {
+  width: 100%;
+  justify-content: flex-start;
+  padding: .8em;
+}
+#tournament-links a:is(:hover, :focus-visible) { background: #ffffff10; }
+#tournament-links a[aria-current],
+.topbar .nav-toggle:is(:hover, :focus-visible, [aria-expanded="true"]),
+.tournament-nav:has([aria-current]) .nav-toggle,
 .topbar .tools .bell-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--swatch);
 }
@@ -85,8 +117,5 @@
     padding: 0;
   }
   .topbar .outline span { display: none; }
-}
-@media (max-width: 370px) {
-  .topbar .my-teams span { display: none; }
-  .topbar .my-teams { width: 44px; }
+  #tournament-links { right: -48px; }
 }

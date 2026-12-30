@@ -119,9 +119,11 @@ function open(value) {
   render()
 }
 button.onclick = () => open(panel.hidden)
-document.addEventListener('pointerdown', event => {
+function dismiss(event) {
   if (!panel.hidden && !root.contains(event.target)) open(false)
-})
+}
+document.addEventListener('pointerdown', dismiss)
+document.addEventListener('focusin', dismiss)
 root.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || panel.hidden) return
   open(false)

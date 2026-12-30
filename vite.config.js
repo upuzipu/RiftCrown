@@ -48,6 +48,10 @@ export default defineConfig(({ mode }) => {
           let header = readFileSync('src/topbar.html', 'utf8')
           if (path.startsWith('/account/')) header = header.replace('class="outline"', 'class="outline" aria-current="page"')
           if (path.startsWith('/teams/')) header = header.replace('class="my-teams"', 'class="my-teams" aria-current="page"')
+          if (path.startsWith('/tournaments/')) {
+            const current = /^\/tournaments\/(index\.html)?$/.test(path) ? 'page' : 'location'
+            header = header.replace('class="catalog-link"', `class="catalog-link" aria-current="${current}"`)
+          }
           return html.replace('<!-- CTL topbar -->', header)
             .replace('<!-- Champion draft -->', '<a class="champion-draft" href="%BASE_URL%draft.html">Драфт чемпионов</a>')
         },

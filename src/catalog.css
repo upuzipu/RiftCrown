@@ -38,10 +38,105 @@
 .tournaments .featured .cta {
   padding-inline: 1.5em;
 }
+.upcoming, .tournaments .program {
+  margin-top: clamp(32px, 3.2vw, 64px);
+}
+.upcoming .row-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-bottom: clamp(16px, 1.4vw, 28px);
+}
+.upcoming p, .announcement button span {
+  font-size: var(--small);
+  color: var(--muted);
+}
+.announcements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: clamp(14px, 1.25vw, 28px);
+}
+.announcement {
+  --inset: clamp(20px, 1.85vw, 40px);
+  --edge: clamp(12px, 1vw, 20px);
+
+  background: var(--panel);
+  clip-path: var(--trim);
+}
+.announcement button {
+  position: relative;
+  width: 100%;
+  display: grid;
+  text-align: left;
+  padding: var(--inset);
+  gap: 0.3em;
+  outline-offset: -6px;
+}
+.announcement button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: #ffffff09;
+  color: var(--ink);
+}
+.announcement time {
+  color: color-mix(in srgb, var(--swatch) 74%, white);
+  margin-bottom: 0.75em;
+}
+.announcement strong {
+  font-size: clamp(24px, 2vw, 40px);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.announcement button span { font-weight: 540; }
+.tournaments .event-emblem {
+  stroke: #ffffffbe;
+  stroke-width: 0.7;
+  width: 30%;
+  height: auto;
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  translate: 0 -50%;
+}
+.announcement .lucide-plus {
+  margin-top: 1.1em;
+  color: var(--swatch);
+}
+.announcement .event-emblem { max-height: 84%; }
+.announcement [aria-expanded="true"] .lucide-plus { rotate: 45deg; }
+.announcement p {
+  margin-inline: var(--inset);
+  padding: 1em 0 var(--inset);
+  border-top: 1px solid var(--line);
+}
+.preview-event .event-emblem {
+  width: 52%;
+  right: 24%;
+  height: 85%;
+  stroke: var(--bg);
+  z-index: 1;
+}
+.preview-event .format {
+  flex-wrap: wrap;
+  margin-bottom: 1.2em;
+}
+.empty-catalog { font-size: var(--body); color: var(--muted); }
+:root:not([data-static]) .announcement :is(.lucide-plus, .event-emblem) {
+  transition: rotate 220ms ease, translate 220ms ease;
+}
+:root:not([data-static]) .announcement button:hover .event-emblem {
+  translate: 0 -55%;
+  rotate: 4deg;
+}
 @media (max-width: 1150px) {
   .tournaments .featured .cta { padding-inline: 1em; }
+}
+@media (max-width: 1020px) {
+  .announcements { grid-template-columns: 1fr; }
+  .announcement .event-emblem { width: min(30%, 142px); }
 }
 @media (max-width: 740px) {
   .tournaments .featured .cta { width: 100%; }
   .catalog-head a { padding-inline: 0.6em; }
+  .preview-event .format { display: block; }
+  .preview-event .format i { display: block; height: 0; }
 }
