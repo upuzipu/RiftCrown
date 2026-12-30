@@ -178,12 +178,11 @@ async function checkApplications(context, base, pages) {
       await page.route('**/api/tournaments/rift-crown/registration', async route => {
         const req = route.request()
         if (req.method() === 'GET') return route.fulfill({json:{
-          user:{id:owner, name:'Игрок ' + owner}, version:3, riotIds:owner === '101' ? ['Вега#RU1', 'Лира#RU2'] : [], registration,
+          user:{id:owner, name:'Игрок ' + owner}, version:3, riotIds:owner === '101' ? ['Лира#RU2', 'Вега#RU1'] : [], role:owner === '101' ? 'Центр' : null, registration,
         }})
         const data = req.postDataJSON()
         assert.equal(data.owner, owner)
-        assert.equal(data.version, 3)
-        if (req.method() === 'PUT') registration = {id:'123', riotId:data.riotId, role:data.role}
+        if (req.method() === 'PUT') registration = {id:'123'}
         else {
           assert.equal(req.method(), 'DELETE')
           assert.equal(data.id, registration.id)
@@ -194,19 +193,37 @@ async function checkApplications(context, base, pages) {
     }
     await page.goto(base + 'tournaments/')
     await page.click('.featured .cta')
-    await page.selectOption('select', 'Лира#RU2')
-    await page.getByRole('radio', {name:'Центр'}).check()
-    await page.click('form .cta')
-    await page.getByText('Лира#RU2 · Центр').waitFor()
+    const enter = page.getByRole('button', {name:'Зарегистрироваться'})
+    await enter.waitFor()
+    assert.equal(await page.locator('main :is(input, select)').count(), 0)
+    await enter.click()
+    const entry = pages ? 'Вега#RU1 · Центр' : 'Лира#RU2 · Центр'
+    await page.getByText(entry).waitFor()
     await page.reload()
-    await page.getByText('Лира#RU2 · Центр').waitFor()
-    await page.getByRole('button', {name:'Отозвать заявку'}).click()
-    await page.waitForSelector('select')
+    await page.getByText(entry).waitFor()
+    if (pages) {
+      await page.getByRole('link', {name:'Изменить в профиле'}).click()
+      await page.getByRole('button', {name:'Лес'}).click()
+      await page.locator('.riot-card').nth(2).hover()
+      await page.getByRole('button', {name:'Сделать основным Лира#RU2'}).click()
+      await page.locator('.riot-card').first().getByText('Лира').waitFor()
+      assert.equal(await page.getByRole('button', {name:'Лес'}).getAttribute('aria-pressed'), 'true')
+      await page.goto(base + 'tournaments/rift-crown/register/')
+      await page.getByText('Лира#RU2 · Лес').waitFor()
+      await page.goto(base + 'account/')
+      await page.click('#reset-demo')
+      await page.goto(base + 'tournaments/rift-crown/register/')
+      await page.getByText(entry).waitFor()
+    }
+    await page.getByRole('button', {name:'Отменить регистрацию'}).click()
+    await enter.waitFor()
     if (!pages) {
       owner = '102'
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-      await page.getByText('Добавить Riot ID').waitFor()
-      assert(!await page.locator('select').count())
+      await page.getByText('Регистрация отменена.').waitFor({state:'detached'})
+      await enter.click()
+      await page.getByText(/Укажите в профиле роль и аккаунт Riot/).waitFor()
+      registration = null
     }
     await page.goto(base + 'tournaments/')
     const outgoing = []

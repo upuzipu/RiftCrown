@@ -5,7 +5,6 @@ import { CheckCircle2, UserRound } from 'lucide-react'
 import { setupMotion } from './motion.js'
 import { playArt } from './play-art.js'
 import { read } from './demo-profile.js'
-import { tournaments } from './applications.js'
 
 const pages = import.meta.env.MODE === 'pages'
 const base = import.meta.env.BASE_URL
@@ -13,6 +12,7 @@ const root = document.querySelector('#application')
 const slug = root.dataset.tournament
 const demo = pages || new URLSearchParams(location.search).has('demo')
 const account = base + 'account/' + (demo && !pages ? '?demo' : '')
+const shared = 'Организаторы получат ваш Discord ID, роль и основной Riot ID из профиля. Регистрацию можно отменить.'
 const storageKey = 'ctl:demo:registration:' + slug
 
 async function request(path, method = 'GET', data) {
@@ -26,26 +26,23 @@ async function request(path, method = 'GET', data) {
   } catch {
     throw Error('Нет ответа от сервера. Проверьте соединение и повторите попытку.')
   }
-  if (!response.ok) throw Error(body.error || 'Не удалось сохранить заявку. Повторите попытку.')
+  if (!response.ok) throw Error(body.error || 'Не удалось сохранить регистрацию. Повторите попытку.')
   return body
 }
 
 function demoPlayer() {
-  const {riotIds, version = 0} = read()
+  const {riotIds, role} = read()
   let registration
   try {
     registration = JSON.parse(localStorage.getItem(storageKey))
   } catch { /* Storage may be unavailable in private mode. */ }
-  if (!tournaments[slug].roles.includes(registration?.role) || typeof registration?.riotId !== 'string')
-    registration = null
-  return {user:{id:'demo', name:'Вега'}, riotIds, version, registration}
+  return {user:{id:'demo', name:'Вега'}, riotIds, role, registration: typeof registration?.id === 'string' ? {id:registration.id} : null}
 }
 
-function saveDemo({id, riotId, role, version}) {
-  const profile = demoPlayer()
-  if (version !== profile.version || (id ? profile.registration?.id !== id : profile.registration || !profile.riotIds.includes(riotId)))
-    throw Error('Профиль или заявка изменились. Обновите страницу.')
-  const registration = id ? null : {id:crypto.randomUUID(), riotId, role}
+function saveDemo({id}) {
+  const current = demoPlayer().registration
+  if (id && current?.id !== id) throw Error('Регистрация изменилась. Обновите страницу.')
+  const registration = id ? null : current ?? {id:crypto.randomUUID()}
   try {
     if (registration) localStorage.setItem(storageKey, JSON.stringify(registration))
     else localStorage.removeItem(storageKey)
@@ -95,8 +92,8 @@ function Registration() {
   async function submit(event) {
     event.preventDefault()
     if (busy) return
-    const {user, version, registration} = player
-    const data = {owner:user.id, version, ...(registration ? {id:registration.id} : Object.fromEntries(new FormData(event.currentTarget)))}
+    const {user, registration} = player
+    const data = {owner:user.id, id:registration?.id}
     revision.current++
     setBusy(true)
     setError('')
@@ -104,7 +101,7 @@ function Registration() {
     try {
       const saved = demo ? saveDemo(data) : await request(endpoint, registration ? 'DELETE' : 'PUT', data)
       setPlayer({...player, ...saved})
-      if (registration) setNotice(demo ? 'Демозаявка удалена.' : 'Заявка отозвана.')
+      if (registration) setNotice('Регистрация отменена.')
     } catch (e) {
       setError(e.message)
       await refresh()
@@ -115,47 +112,36 @@ function Registration() {
   function content() {
     if (!player) return error ? <button className="text-link" onClick={() => {setError(''); refresh()}}>Повторить</button>
       : <p role="status">Загружаем профиль…</p>
-    const {user, riotIds, registration} = player
+    const {user, riotIds, role, registration} = player
     if (!user) return <>
-      <p>Войдите через Discord, затем выберите Riot ID и роль для драфта. Своя команда не нужна.</p>
+      <p>Своя команда не нужна, капитаны выберут игроков на драфте. Участие бесплатное.</p>
       {player.configured && !pages
-        ? <a className="cta" href={'/api/discord/login?register=' + slug}>Войти через Discord</a>
+        ? <>
+          <a className="cta" href={'/api/discord/login?register=' + slug}>Зарегистрироваться через Discord</a>
+          <p className="note">{shared}</p>
+        </>
         : <p>Вход через Discord пока недоступен.</p>}
       <a className="text-link" href="?demo">Попробовать с демопрофилем</a>
     </>
-    if (registration) return <form onSubmit={submit}>
-      <p className="receipt" role="status"><CheckCircle2/>{demo ? 'Демозаявка сохранена' : 'Заявка принята'}</p>
-      <p>{registration.riotId} · {registration.role}</p>
-      <p>Место в команде зависит от выбора капитана на драфте. Чтобы изменить роль или аккаунт, отзовите заявку и подайте новую.</p>
-      <button className="text-link" disabled={busy}>{busy ? 'Отзываем…' : 'Отозвать заявку'}</button>
-    </form>
-    if (!riotIds.length) return <>
-      <p>Добавьте аккаунт на сервере RU в личном кабинете. Затем вернитесь к заявке и выберите роль.</p>
-      <a className="cta" href={account}>Добавить Riot ID</a>
-    </>
-    return <form onSubmit={submit} key={user.id + ':' + player.version}>
-      <p>Капитаны выберут игроков на драфте. Участие бесплатное, своя команда не нужна.</p>
-      <a href={account} className="profile-link"><UserRound/>{user.name}</a>
-      <label>Riot ID на сервере RU
-        <select name="riotId" required disabled={busy}>
-          {riotIds.map(id => <option key={id}>{id}</option>)}
-        </select>
-      </label>
-      <fieldset disabled={busy}>
-        <legend>Ваша роль</legend>
-        <div className="roles">
-          {tournaments[slug].roles.map(role => <label key={role}>
-            <input type="radio" name="role" value={role} required/>{role}
-          </label>)}
-        </div>
-      </fieldset>
-      {!demo && <p className="note">Организаторы получат ваш Discord ID, выбранный Riot ID и роль. Заявку можно отозвать здесь.</p>}
-      <button className="cta" disabled={busy}>{busy ? 'Сохраняем…' : demo ? 'Сохранить демозаявку' : 'Подать заявку'}</button>
-      <a className="text-link" href={account}>Изменить аккаунты Riot</a>
+    if (registration) {
+      const missing = [!role && 'роль', !riotIds.length && 'аккаунт Riot на сервере RU'].filter(Boolean).join(' и ')
+      return <form onSubmit={submit}>
+        <p className="receipt" role="status"><CheckCircle2/>{demo ? 'Демо: вы зарегистрированы' : 'Вы зарегистрированы'}</p>
+        {riotIds.length || role ? <p className="player-entry">{[riotIds[0], role].filter(Boolean).join(' · ')}</p> : null}
+        <p>{missing ? 'Укажите в профиле ' + missing + ', чтобы капитаны могли выбрать вас на драфте.'
+          : 'Роль и основной аккаунт взяты из профиля. Если изменить их там, здесь они тоже обновятся.'}</p>
+        <a className={missing ? 'cta' : 'profile-link'} href={account}><UserRound/>{missing ? 'Заполнить профиль' : 'Изменить в профиле'}</a>
+        <button className="text-link" disabled={busy}>{busy ? 'Отменяем…' : 'Отменить регистрацию'}</button>
+      </form>
+    }
+    return <form onSubmit={submit}>
+      <p>Своя команда не нужна, капитаны выберут игроков на драфте. Участие бесплатное.</p>
+      <button className="cta" disabled={busy}>{busy ? 'Регистрируем…' : 'Зарегистрироваться'}</button>
+      {!demo && <p className="note">{shared}</p>}
     </form>
   }
   return <>
-    {demo && <p className="demo-note">Демо · Заявка останется в этом браузере. Организаторы её не получат.</p>}
+    {demo && <p className="demo-note">Демо · Регистрация останется в этом браузере. Организаторы её не получат.</p>}
     {notice && <p role="status">{notice}</p>}
     {content()}
     {error && <p role="alert">{error}</p>}

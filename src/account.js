@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Check, Plus, LoaderCircle, RotateCcw } from 'lucide-react'
-import { setupHub, PlayerInfo, RiotCards } from './hub.jsx'
+import { setupHub, PlayerInfo, RiotCards, RolePicker } from './hub.jsx'
 import { themes } from './themes.js'
 import { chooseTheme } from './theme.js'
 import { drawHelmet, preview } from './helmet.js'
@@ -51,6 +51,7 @@ const messages = {
 }
 
 const cards = createRoot(el('#accounts'))
+const rolePicker = createRoot(el('#roles'))
 const add = el('#add-id')
 const avatars = el('#avatars')
 const switchModel = drawHelmet(el('#helmet'))
@@ -62,6 +63,7 @@ function guest(message, configured) {
   state = null
   drawNumber++
   cards.render(null)
+  rolePicker.render(null)
   matches.render(null)
   document.querySelectorAll('.toast:has(.undo)').forEach(item => item.remove())
   logout.hidden = member.hidden = form.hidden = el('#sync').hidden = true
@@ -113,7 +115,11 @@ function edit(index, keepInput = false) {
 
 function drawCards() {
   add.setAttribute('aria-expanded', String(!form.hidden))
-  cards.render(createElement(RiotCards, { ids: state.riotIds, editing, select, unlink }))
+  cards.render(createElement(RiotCards, { ids: state.riotIds, editing, select, promote, unlink }))
+}
+
+function chooseRole(role) {
+  if (state && state.role !== role) commit({...state, role}, editing, '', true)
 }
 
 function closeEditor() {
@@ -125,7 +131,8 @@ function closeEditor() {
 function update(next, index = 0, preserve = false) {
   const ids = idsOf(next)
   const changed = !state || JSON.stringify(ids) !== JSON.stringify(state.riotIds)
-  state = {riotIds: ids, avatar: next.avatar || 'crown', version: next.version || 0}
+  state = {riotIds: ids, avatar: next.avatar || 'crown', role: next.role ?? null, version: next.version || 0}
+  rolePicker.render(createElement(RolePicker, {role: state.role, choose: chooseRole}))
   wear(state.avatar)
   if (changed) {
     el('#sync').hidden = demo || !ids.length
@@ -194,6 +201,13 @@ function changeCards(riotIds, preferred) {
   const slot = riotIds.indexOf(savedId)
   const index = dirty ? (slot < 0 ? riotIds.length : slot) : preferred
   return commit({...state, riotIds}, index, '', false, dirty)
+}
+
+// The first account is the main one.
+function promote(id) {
+  if (!state || pending) return
+  const ids = [id, ...state.riotIds.filter(tag => tag !== id)]
+  return changeCards(ids, savedId ? ids.indexOf(savedId) : ids.length)
 }
 
 async function unlink(id) {
@@ -277,7 +291,7 @@ function demoProfile() {
   el('#register').textContent = 'Rift Crown · Демо регистрации'
   status.textContent = ''
   el('.identity .label').textContent = 'Демопрофиль'
-  el('#id-hint').textContent = 'В личном кабинете аккаунты и статистика видны только вам. В демо теги доступны всем, кто пользуется этим браузером. Матчи вымышлены.'
+  el('#id-hint').textContent = 'Звёздочкой отмечен основной аккаунт. В демо роль и теги доступны всем, кто пользуется этим браузером. Матчи вымышлены.'
   const reset = document.createElement('span')
   el('#reset-demo').prepend(reset)
   createRoot(reset).render(createElement(RotateCcw))

@@ -404,7 +404,7 @@
   background: color-mix(in srgb, var(--swatch) 10%, transparent);
 }
 .riot-select[aria-pressed="true"] span { color: var(--bright); }
-.riot-unlink {
+.riot-unlink, .riot-main {
   position: absolute;
   top: 50%;
   right: 1px;
@@ -415,9 +415,50 @@
   color: var(--muted);
   transition: opacity .16s, color .16s;
 }
+.riot-main {
+  right: 39px;
+  display: flex;
+  align-items: center;
+}
+.riot-main svg {
+  width: 18px;
+  height: 18px;
+}
+span.riot-main, .riot-main:is(:hover, :focus-visible) { color: var(--bright); }
+span.riot-main svg { fill: currentcolor; }
+.riot-card:has(.riot-main) .riot-select { padding-right: 82px; }
+#roles {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 6px;
+  margin-top: .7em;
+}
+#roles button {
+  flex-direction: column;
+  justify-content: center;
+  gap: .4em;
+  width: 100%;
+  padding: 10px 2px;
+  min-height: 72px;
+  color: var(--muted);
+  font-size: clamp(11px, .8vw, 15px);
+  font-weight: 680;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#roles .role-icon {
+  width: 26px;
+  height: 26px;
+}
+#roles button:hover { color: var(--ink); border-color: var(--muted); }
+#roles [aria-pressed="true"] {
+  color: var(--bright);
+  border-color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 10%, transparent);
+}
 .riot-unlink:is(:hover, :focus-visible) { color: #ff5261; }
 @media (hover: hover) and (pointer: fine) {
-  .riot-card:not(:hover, :focus-within) .riot-unlink {
+  .riot-card:not(:hover, :focus-within) :is(.riot-unlink, button.riot-main) {
     opacity: 0;
     pointer-events: none;
   }

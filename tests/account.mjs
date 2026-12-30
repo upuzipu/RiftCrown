@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { createApi } from '../server/api.js'
 
 // Exercise the real redirects, cookie handling and SQLite without external calls.
@@ -105,7 +106,7 @@ try {
   assert.equal((await save(first, change)).status, 409)
   assert.deepEqual((await profile(first)).riotIds, riotIds)
   assert.equal((await profile(first)).avatar,'peri')
-  const sync = cookie => call('stats', cookie, 'POST', {owner:'101',version:version+1})
+  const sync = (cookie, current = version + 1) => call('stats', cookie, 'POST', {owner:'101',version:current})
   assert.equal((await sync('')).status, 401)
   const batch = await sync(first)
   assert.equal(batch.headers.get('cache-control'),'no-store')
@@ -135,18 +136,22 @@ try {
   assert.deepEqual((await (await sync(first)).json()).solo, history.solo)
   assert.equal(calls,count)
   const path = 'tournaments/rift-crown/registration'
-  const application = {owner, version:version+1, riotId:edited.riotId, role:'Лес'}
+  const application = {owner}
   assert.equal((await call(path, '', 'PUT', application)).status,401)
-  assert.equal((await call(path, first, 'PUT', {...application, version})).status,409)
-  assert.equal((await call(path, first, 'PUT', {...application, riotId:'Other#RU1'})).status,422)
-  assert.equal((await call(path, first, 'PUT', {...application, role:'guest'})).status,422)
+  assert.equal((await call(path, first, 'PUT', {owner:'102'})).status,409)
   assert.equal((await call('tournaments/constructor/registration', first, 'PUT', application)).status,404)
   const registration = await call(path, first, 'PUT', application)
-  assert.equal(registration.status,201)
+  assert.equal(registration.status,200)
   const { registration: saved } = await registration.json()
-  assert.equal(saved.riotId, edited.riotId)
-  assert.equal((await call(path, first, 'PUT', {...application, riotId:'West#EUW'})).status,409)
+  assert.deepEqual(Object.keys(saved), ['id'])
+  assert.deepEqual((await (await call(path, first, 'PUT', application)).json()).registration, saved)
   assert.equal((await (await call(path)).json()).registration,null)
+  // The role is part of the profile and older clients that omit it do not erase it.
+  assert.equal((await profile(first)).role, null)
+  assert.equal((await save(first, {...change, version:version+1, role:'guest'})).status, 422)
+  assert.equal((await save(first, {...change, version:version+1, role:'Лес'})).status, 200)
+  assert.equal((await save(first, {...change, version:version+2})).status, 200)
+  assert.equal((await (await call(path, first)).json()).role, 'Лес')
   owner = '102'
   const second = await login()
   assert.equal((await profile(second)).riotId, null)
@@ -159,8 +164,7 @@ try {
   assert.equal((await call(path, second, 'DELETE', {...application, id:saved.id})).status,409)
   const other = {owner, riotId:'И ГРОК#123'}
   assert.equal((await save(second, other)).status,200)
-  assert.equal((await call(path, second, 'PUT', {...other, version:1, role:'Центр'})).status,409)
-  assert.equal((await call(path, second, 'DELETE', {owner, version:1, id:saved.id})).status,409)
+  assert.equal((await call(path, second, 'DELETE', {owner, id:saved.id})).status,409)
   await call('logout', first, 'POST')
   assert.equal((await profile(first)).user, null)
   assert.equal((await profile(first)).riotId, null)
@@ -176,15 +180,46 @@ try {
   assert.equal((await cancel('stale')).status,409)
   assert.equal((await cancel(saved.id)).status,200)
   assert.equal((await (await call(path,restored)).json()).registration,null)
-  assert.equal((await call(path,restored,'PUT',application)).status,201)
+  assert.equal((await call(path,restored,'PUT',application)).status,200)
   assert.equal((await cancel(saved.id)).status,409)
   assert.equal((await profile(restored)).riotId, edited.riotId)
   assert.deepEqual((await profile(restored)).riotIds, riotIds)
   rateLimit = true
-  assert.match((await (await sync(restored)).json()).error, /Лимит/)
-  assert.equal((await save(restored,{...change, version:version+1, riotIds:[]})).status,200)
+  assert.match((await (await sync(restored, version + 3)).json()).error, /Лимит/)
+  assert.equal((await save(restored,{...change, version:version+3, riotIds:[]})).status,200)
   assert.deepEqual((await profile(restored)).riotIds, [])
   assert.equal((await profile(restored)).riotId,null)
+  assert.equal((await cancel((await (await call(path,restored)).json()).registration.id)).status,200)
+  // Pressing the button before signing in registers a player with an empty profile.
+  owner = '103'
+  const newcomer = await (await call(path, await login('rift-crown'))).json()
+  assert(newcomer.registration.id)
+  assert.deepEqual(newcomer.riotIds, [])
+  api.close()
+
+  // Applications from the version with a role and Riot ID in the form move to the profile.
+  const file = join(folder, 'old.sqlite')
+  let db = new DatabaseSync(file)
+  db.exec(`
+    CREATE TABLE player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL, riot_ids TEXT,
+      avatar TEXT NOT NULL DEFAULT 'crown', version INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE registrations (id TEXT PRIMARY KEY, tournament TEXT NOT NULL, owner TEXT NOT NULL,
+      riot_id TEXT NOT NULL, riot_key TEXT NOT NULL, role TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(tournament,owner), UNIQUE(tournament,riot_key));
+    INSERT INTO player_profiles VALUES ('101','One#RU1','["One#RU1","Two#RU1"]','peri',4), ('102','Three#RU1','["Three#RU1"]','crown',1);
+    INSERT INTO registrations VALUES ('a','rift-crown','101','Two#RU1','two#ru1','Центр','2026-12-01'),
+      ('b','rift-crown','102','Gone#RU1','gone#ru1','Верх','2026-12-02');
+  `)
+  db.close()
+  createApi({...options, file}).close()
+  api = createApi({...options, file})
+  db = new DatabaseSync(file, {readOnly:true})
+  assert.deepEqual(db.prepare('SELECT id,owner,created_at FROM tournament_players ORDER BY id').all().map(row => Object.values(row)),
+    [['a','101','2026-12-01'], ['b','102','2026-12-02']])
+  assert.deepEqual(db.prepare('SELECT riot_id,riot_ids,role,version FROM player_profiles ORDER BY owner').all().map(row => Object.values(row)),
+    [['Two#RU1','["Two#RU1","One#RU1"]','Центр',5], ['Three#RU1','["Three#RU1"]','Верх',2]])
+  assert.equal(db.prepare('SELECT count(riot_id) AS n FROM registrations').get().n, 2)
+  db.close()
   console.log('Discord PKCE, Riot ID edits, registrations, disabled order endpoint, restart, isolation and logout passed with mock provider.')
 } finally {
   server.close()

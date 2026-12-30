@@ -10,7 +10,7 @@ const el = (selector) => document.querySelector(selector)
 const all = (selector) => [...document.querySelectorAll(selector)]
 
 if (import.meta.env.MODE === 'pages') {
-  el('#join .lead').textContent = 'Попробуйте регистрацию с демопрофилем. Заявка останется в этом браузере.'
+  el('#join .lead').textContent = 'Попробуйте регистрацию с демопрофилем. Она останется в этом браузере.'
   el('[data-section="join"] strong').textContent = 'Демо'
   el('#join .cta span').textContent = 'Демо регистрации'
 }

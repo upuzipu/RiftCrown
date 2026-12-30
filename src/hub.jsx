@@ -1,19 +1,32 @@
 import { setupMotion, motionOff, subscribeMotion } from './motion.js'
-import { Trash2 } from 'lucide-react'
+import { Star, Trash2 } from 'lucide-react'
 import { animate } from 'motion/mini'
+import { roles } from './applications.js'
+import RoleIcon from './role-icon.jsx'
 
-export function RiotCards({ ids, editing, select, unlink }) {
+export function RiotCards({ ids, editing, select, promote, unlink }) {
   return ids.map((id, i) => {
     const [name, tag] = id.split('#')
     return <div className="riot-card" key={id}>
       <button type="button" className="riot-select" title={id} aria-label={id} aria-pressed={i === editing} onClick={() => select(i)}>
         <strong>{name}</strong><span>#{tag}</span>
       </button>
+      {ids.length > 1 && (i
+        ? <button type="button" className="riot-main" title="Сделать основным" aria-label={'Сделать основным ' + id} onClick={() => promote(id)}>
+          <Star aria-hidden="true"/>
+        </button>
+        : <span className="riot-main" title="Основной аккаунт"><Star role="img" aria-label="Основной аккаунт"/></span>)}
       <button type="button" className="riot-unlink" aria-label={'Отвязать ' + id} onClick={() => unlink(id)}>
         <Trash2 aria-hidden="true"/>
       </button>
     </div>
   })
+}
+
+export function RolePicker({ role, choose }) {
+  return roles.map((name, i) => <button type="button" key={name} aria-pressed={name === role} onClick={() => choose(name)}>
+    <RoleIcon role={i}/>{name}
+  </button>)
 }
 
 export function PlayerInfo() {

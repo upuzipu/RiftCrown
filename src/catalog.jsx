@@ -55,7 +55,7 @@ if (showCrown) {
   playArt()
   tilt(document.querySelector('.event-art'))
   if (import.meta.env.MODE === 'pages') {
-    document.querySelector('.entry-status').textContent = 'Демо · Заявка останется в браузере'
+    document.querySelector('.entry-status').textContent = 'Демо · Регистрация останется в браузере'
   }
 } else {
   document.querySelector('.featured').remove()
