@@ -9,6 +9,7 @@ const sides = ['Синяя сторона', 'Красная сторона']
 // `onFly` tells the page when to keep the result to itself. `corner` adds details under the name of a team.
 export function SideToss({ teams, result, onToss, onFly, corner }) {
   const canvas = useRef(null)
+  const stage = useRef(null)
   const coin = useRef(null)
   // A result that is already there on the first render has no flight to show.
   const [phase, setPhase] = useState(result === null ? 'rest' : 'done')
@@ -49,7 +50,7 @@ export function SideToss({ teams, result, onToss, onFly, corner }) {
       try {
         const [{ createScene }] = await Promise.all([import('./coin.js'), document.fonts.load('750 50px "Manrope Variable"', 'Синяя RIFT').catch(() => {})])
         if (gone) return
-        scene = createScene(canvas.current, () => land())
+        scene = createScene(canvas.current, stage.current, () => land())
         ready(scene)
       } catch { /* Without WebGL the names appear at once. */ }
     }
@@ -65,14 +66,14 @@ export function SideToss({ teams, result, onToss, onFly, corner }) {
   const done = phase === 'done' && result !== null
   const names = done ? [teams[result], teams[1 - result]] : []
   return <div className="side-toss">
-    <div className="side-toss-stage" data-ready={onToss ? '' : undefined} onClick={(event) => { if (!event.target.closest('button')) onToss?.() }}
+    <canvas ref={canvas} aria-hidden="true"/>
+    <div className="side-toss-stage" ref={stage} data-ready={onToss ? '' : undefined} onClick={(event) => { if (!event.target.closest('button')) onToss?.() }}
       onPointerMove={(event) => {
         if (event.pointerType !== 'mouse') return
         const box = event.currentTarget.getBoundingClientRect()
         coin.current?.lean((event.clientX - box.left) / box.width * 2 - 1, (event.clientY - box.top) / box.height * 2 - 1)
       }}
       onPointerLeave={() => coin.current?.lean(0, 0)}>
-      <canvas ref={canvas} aria-hidden="true"/>
       {sides.map((name, side) => <div key={name} className="side-toss-team" data-side={side ? 'red' : 'blue'}>
         <p>{name}</p>{done && <><h2>{names[side]}</h2>{corner?.(side ? 1 - result : result)}</>}
       </div>)}

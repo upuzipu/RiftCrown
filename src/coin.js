@@ -1,7 +1,7 @@
 // The coin that chooses the sides of a match: dark steel with a blue mark on one face and a red mark on the other.
 import {
-  ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, Group, LatheGeometry, LinearSRGBColorSpace, Mesh, MeshBasicMaterial,
-  MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, Scene, ShaderMaterial, Shape, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Camera, Color, ExtrudeGeometry, Group, LatheGeometry, LinearSRGBColorSpace, Mesh, MeshBasicMaterial,
+  MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, Scene, ShaderMaterial, Shape, SphereGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
 import { createChrome } from './liquid-chrome.js'
 import { motionOff } from './motion.js'
@@ -108,16 +108,16 @@ function createLight(renderer, color) {
   return target
 }
 
-// Liquid metal that darkens into the page. It is a little transparent, so the coin has a reflection.
+// Liquid metal that melts away into the sky. It is a little transparent, so the coin has a reflection.
 const createFloor = map => {
   const floor = new Mesh(new PlaneGeometry(width, width), new ShaderMaterial({
     transparent: true,
-    uniforms: { map: { value: map }, page: { value: page.clone().convertLinearToSRGB() }, spot: { value: new Vector2() }, glow: { value: new Color() }, won: { value: 0 } },
+    uniforms: { map: { value: map }, spot: { value: new Vector2() }, glow: { value: new Color() }, won: { value: 0 } },
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
 varying vec2 at;
 uniform sampler2D map;
-uniform vec3 page, glow;
+uniform vec3 glow;
 uniform vec2 spot;
 uniform float won;
 void main() {
@@ -127,14 +127,99 @@ void main() {
   vec3 color = texture2D(map, at).rgb * (1.0 - spot.y * (1.0 - smoothstep(spot.x * 0.55, spot.x * 1.35, far)));
   color += glow * won * exp(-edge * edge) * 0.24;
   float fade = smoothstep(1.4, 5.8, length(p));
-  gl_FragColor = linearToOutputTexel(vec4(color, mix(0.86, 1.0, fade)));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, page, fade);
+  gl_FragColor = linearToOutputTexel(vec4(color, 0.88 * (1.0 - fade)));
 }`,
   }))
   floor.rotation.x = -Math.PI / 2
   floor.position.y = ground
   floor.renderOrder = 1
   return floor
+}
+
+// The night sky all around: clouds of the colour of the theme and stars that twinkle.
+// The clouds are drawn once into a texture, the graphics card has enough to do with the floor.
+function createSky(renderer) {
+  const map = new WebGLRenderTarget(2048, 1024, { depthBuffer: false })
+  const drawing = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+varying vec2 at;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) {
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float cloud(vec3 p) { return noise(p) * 0.52 + noise(p * 2.1 + 4.0) * 0.27 + noise(p * 4.3 + 9.0) * 0.14 + noise(p * 8.7) * 0.07; }
+void main() {
+  // The same corners as SphereGeometry has.
+  float around = at.x * 6.2831853, down = (1.0 - at.y) * 3.1415927;
+  vec3 way = vec3(-cos(around) * sin(down), cos(down), sin(around) * sin(down));
+  vec3 p = way * 3.2;
+  float mist = smoothstep(0.42, 0.86, cloud(p * 1.4 + cloud(p) * 1.7));
+  // A band across the sky, as the Milky Way has.
+  float band = exp(-pow(dot(way, normalize(vec3(0.42, 0.86, 0.28))) - 0.12, 2.0) * 9.0);
+  gl_FragColor = vec4(mist * (0.16 + band * 0.84), pow(mist, 4.0) * band, 0.0, 1.0);
+}`,
+  }))
+  drawing.frustumCulled = false
+  renderer.setRenderTarget(map)
+  renderer.render(drawing, new Camera())
+  renderer.setRenderTarget(null)
+  drawing.geometry.dispose()
+  drawing.material.dispose()
+
+  const uniforms = { time: { value: 0 }, tint: { value: new Color() }, scale: { value: 1 }, map: { value: map.texture } }
+  const clouds = new Mesh(new SphereGeometry(50, 48, 32), new ShaderMaterial({
+    uniforms, side: BackSide, depthWrite: false, transparent: true, blending: AdditiveBlending,
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+varying vec2 at;
+uniform sampler2D map;
+uniform vec3 tint;
+void main() {
+  vec2 mist = texture2D(map, at).rg;
+  gl_FragColor = linearToOutputTexel(vec4(tint * mist.x * 0.075 + mix(tint, vec3(1.0), 0.5) * mist.y * 0.02, 1.0));
+}`,
+  }))
+  const count = 5200
+  const shape = new BufferGeometry()
+  const place = new Float32Array(count * 3)
+  const kind = new Float32Array(count * 3)
+  for (let index = 0; index < count; index++) {
+    const spot = new Vector3().randomDirection().multiplyScalar(48)
+    spot.toArray(place, index * 3)
+    // Size, phase and share of the colour: most stars are small and white.
+    kind.set([0.8 + Math.random() ** 12 * 3.6, Math.random() * turn, Math.random() ** 2], index * 3)
+  }
+  shape.setAttribute('position', new BufferAttribute(place, 3))
+  shape.setAttribute('kind', new BufferAttribute(kind, 3))
+  const stars = new Points(shape, new ShaderMaterial({
+    uniforms, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    vertexShader: `
+attribute vec3 kind;
+varying vec4 light;
+uniform float time, scale;
+uniform vec3 tint;
+void main() {
+  light = vec4(mix(vec3(1.0), tint * 1.6, kind.z * 0.7), (0.45 + 0.55 * smoothstep(0.8, 2.0, kind.x)) * (0.72 + 0.28 * sin(time * (0.7 + kind.z) + kind.y)));
+  gl_PointSize = kind.x * 2.9 * scale;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,
+    fragmentShader: `
+varying vec4 light;
+void main() {
+  float far = length(gl_PointCoord - 0.5) * 2.0;
+  gl_FragColor = linearToOutputTexel(vec4(light.rgb, light.a * (smoothstep(0.55, 0.1, far) + 0.35 * pow(max(0.0, 1.0 - far), 2.0))));
+}`,
+  }))
+  const sky = new Group()
+  sky.add(clouds, stars)
+  clouds.renderOrder = -2
+  stars.renderOrder = -1
+  return { sky, uniforms, dispose: () => map.dispose() }
 }
 
 const grains = `
@@ -162,8 +247,8 @@ function createGrains(count, color) {
   return points
 }
 
-// Draws into `canvas` until `dispose`. `onLand` runs when a tossed coin has stopped: on blue for 0, on red for 1.
-export function createScene(canvas, onLand) {
+// Draws into `canvas` until `dispose`, the coin is in the middle of the element `stage`. `onLand` runs when a tossed coin has stopped: on blue for 0, on red for 1.
+export function createScene(canvas, stage, onLand) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
@@ -172,6 +257,7 @@ export function createScene(canvas, onLand) {
   const camera = new PerspectiveCamera(30, 1, 0.1, 60)
   const chrome = createChrome(innerWidth > 900 ? 1024 : 640)
   const floor = createFloor(chrome.texture)
+  const { sky, uniforms: heaven, dispose: clear } = createSky(renderer)
   const coin = createCoin()
   // The reflection is the same coin upside down under the floor.
   const mirror = coin.clone()
@@ -182,7 +268,7 @@ export function createScene(canvas, onLand) {
   const dust = createGrains(80, '#ffffff')
   const sparks = createGrains(56, '#ffffff')
   dust.renderOrder = sparks.renderOrder = 2
-  scene.add(coin, below, floor, dust, sparks)
+  scene.add(sky, coin, below, floor, dust, sparks)
 
   const motes = Array.from({ length: 80 }, () => ({ x: (Math.random() - 0.5) * 9, y: Math.random() * 5.4, z: Math.random() * 5 - 3.4, size: 0.012 + Math.random() * 0.03, phase: Math.random() * turn, speed: 0.03 + Math.random() * 0.07 }))
   const flying = Array.from({ length: 56 }, () => ({ life: 1, age: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }))
@@ -301,6 +387,8 @@ export function createScene(canvas, onLand) {
     spot.value.set(1.65 - near * 0.6, 0.85 * near * near)
     glow.value.set(colors[target])
     won.value = mode === 'done' ? smooth(clamp(age / 0.9)) : 0
+    sky.rotation.y = clock * 0.008
+    heaven.time.value = clock
     chrome.uniforms.uTime.value = 9 + clock * 0.16
     chrome.uniforms.uShift.value.set(look.x * 0.3, look.y * -0.24)
     chrome.uniforms.uDrop.value.set(0, 0, hit, hit < 5 ? 2.2 : 0)
@@ -327,6 +415,7 @@ export function createScene(canvas, onLand) {
     const color = getComputedStyle(document.documentElement).getPropertyValue('--swatch').trim()
     // A little of the lighter shade keeps the hue of the button in the dark folds.
     chrome.uniforms.uTint.value.set(color).lerp(new Color().setStyle(color, LinearSRGBColorSpace), 0.22)
+    heaven.tint.value.copy(chrome.uniforms.uTint.value)
     for (const points of [dust, sparks]) points.material.uniforms.color.value.set(color).lerp(new Color('#ffffff'), 0.5)
     light?.dispose()
     light = createLight(renderer, color)
@@ -367,19 +456,25 @@ export function createScene(canvas, onLand) {
   }
 
   function resize() {
-    const { clientWidth: wide, clientHeight: tall } = canvas.parentElement
-    if (!wide || !tall) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.setSize(wide, tall, false)
+    // The coin stands in the middle of `stage`, the sky goes on around it over the whole canvas.
+    const { clientWidth: wide, clientHeight: tall } = stage
+    const { width, height, top } = canvas.getBoundingClientRect()
+    if (!wide || !tall || !width || !height) return
+    // A large screen gets fewer pixels, the picture is soft anyway.
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / (canvas.clientWidth * canvas.clientHeight)))
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
     camera.aspect = wide / tall
     // On a narrow stage the names stand above the coin, so the picture goes down.
     narrow = clamp(1.15 - camera.aspect, 0, 0.6)
-    camera.setViewOffset(wide, tall, 0, narrow * tall * -0.25, wide, tall)
-    for (const points of [dust, sparks]) points.material.uniforms.scale.value = tall * Math.min(devicePixelRatio, 2) * 1.86
+    camera.setViewOffset(wide, tall, 0, top - stage.getBoundingClientRect().top - narrow * tall * 0.25, canvas.clientWidth, canvas.clientHeight)
+    heaven.scale.value = ratio
+    for (const points of [dust, sparks]) points.material.uniforms.scale.value = tall * ratio * 1.86
     draw()
   }
   const sizes = new ResizeObserver(resize)
-  sizes.observe(canvas.parentElement)
+  sizes.observe(stage)
+  sizes.observe(canvas)
   const watch = new IntersectionObserver(([entry]) => {
     seen = entry.isIntersecting
     if (seen) visible()
@@ -428,6 +523,7 @@ export function createScene(canvas, onLand) {
         node.material?.dispose()
       })
       chrome.dispose()
+      clear()
       light.dispose()
       renderer.dispose()
     },
