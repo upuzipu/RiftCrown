@@ -5,7 +5,7 @@ export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Подде�
 export const rounds = 4
 export const turnTime = 30000
 // The deck is shuffled at the start of every round. This time is not taken from the captain.
-export const shuffleTime = 3600
+export const shuffleTime = 4600
 // Before the first round the packs are torn open and the deck is built.
 export const openTime = 4300
 const handSize = 5

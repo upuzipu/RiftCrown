@@ -6,9 +6,8 @@ export const size = 16
 const step = 2.2
 // The time between two cards that leave one pack.
 export const cardStep = 115
-// How the table and the deck on it are turned, the same numbers as in .ld-camera.
-const lean = 56
-const turn = -16
+// How far the floor and the deck on it are turned, the same angle as --lean in player-draft.css.
+export const lean = 56
 
 const edges = ranks.map(rank => rank.color)
 
@@ -24,6 +23,7 @@ export class LivingDeck {
     this.finePointer = matchMedia('(hover: hover) and (pointer: fine)')
     this.destroyed = false
     this.running = null
+    this.returned = Promise.resolve()
     this.activeKey = null
     this.completedKeys = new Set()
     this.interactionEnabled = true
@@ -125,7 +125,8 @@ export class LivingDeck {
     this.root.classList.toggle('is-suspended', document.hidden || !this.inView)
     if (document.hidden) this.animations.forEach(animation => animation.finish())
   }
-  rest(index) { return `translate3d(${Math.sin(index * 5) * 1.5}px,${Math.cos(index * 3) * 1.5}px,${index * step}px) rotate(${Math.sin(index * 7) * 1.6}deg)`; }
+  roll(index) { return Math.sin(index * 7) * 1.6; }
+  rest(index) { return `translate3d(${Math.sin(index * 5) * 1.5}px,${Math.cos(index * 3) * 1.5}px,${index * step}px) rotate(${this.roll(index)}deg)`; }
   // A place in front of the table: the card faces the viewer and shows its poster. x and y are counted on the screen from the deck.
   inPack(pack) {
     const table = this.root.getBoundingClientRect()
@@ -137,7 +138,7 @@ export class LivingDeck {
     }
   }
   pose({ x, y, z, roll, large }, flat = 0, flip = 180) {
-    return `rotateZ(${-turn * (1 - flat)}deg) rotateX(${-lean * (1 - flat)}deg) translate3d(${x}px,${y}px,${z}px) rotateZ(${roll}deg) rotateY(${flip}deg) scale(${large})`
+    return `rotateX(${-lean * (1 - flat)}deg) translate3d(${x}px,${y}px,${z}px) rotateZ(${roll}deg) rotateY(${flip}deg) scale(${large})`
   }
   // Before the draft the cards are in the packs and the table is empty.
   hide() {
@@ -150,29 +151,76 @@ export class LivingDeck {
     this.cards.forEach((card, index) => { card.style.transform = this.rest(index); })
     this.syncTrigger()
   }
+  // A card hangs right above the deck, parallel to the floor, and falls straight down on it.
+  // Away from the middle of the screen the perspective pulls high things aside, x takes that back.
+  drop(last, offset) {
+    const high = this.anchor.clientHeight * .8
+    const middle = this.root.clientWidth / 2 - this.anchor.offsetLeft - this.anchor.clientWidth / 2
+    const x = middle * high * Math.cos(lean * Math.PI / 180) / parseFloat(getComputedStyle(this.anchor).perspective)
+    return [
+      { transform: this.pose({ ...last, x, z: last.z + high, roll: -5, large: 1.24 }, 1, 0), offset, easing: 'cubic-bezier(.7,0,1,.6)' },
+      { transform: this.pose(last, 1, 0) },
+    ]
+  }
+  bump() {
+    this.animate(this.stack, [{ transform: 'none' }, { transform: 'translate3d(0,0,-7px)', offset: .35 }, { transform: 'none' }], { duration: 170, easing: 'ease-out' })
+  }
+  // The cards of the last hand: each lifts off its place, turns over above the deck and drops on it.
+  takeBack(nodes, onLand) {
+    if (this.destroyed || this.motion.matches || document.hidden) return Promise.resolve()
+    const table = this.root.getBoundingClientRect()
+    const top = this.cards.filter(card => !card.hidden).length * step
+    const width = this.anchor.clientWidth
+    const flights = nodes.map((node, index) => {
+      const box = node.getBoundingClientRect()
+      const down = node.dataset.down !== undefined
+      const from = {
+        x: box.left + box.width / 2 - table.left - this.anchor.offsetLeft - width / 2,
+        y: box.top + box.height / 2 - table.top - this.anchor.offsetTop - this.anchor.clientHeight / 2,
+        z: 0, roll: 0, large: node.offsetWidth / width,
+      }
+      const card = this.cards[0].cloneNode(true)
+      card.hidden = false
+      card.classList.add('is-flying')
+      if (!down) card.querySelector('.ld-front').replaceChildren(node.querySelector('.poster:not(.back)').cloneNode(true))
+      card.style.setProperty('--edge', 'var(--paper)')
+      card.style.setProperty('--ld-peek', 0)
+      return { card, from, flip: down ? 0 : 180, last: { x: 0, y: 0, z: top + index * .4, roll: this.roll(index), large: 1 } }
+    })
+    this.hover(false)
+    this.returned = Promise.all(flights.map(async ({ card, from, flip, last }, index) => {
+      this.stack.append(card)
+      await this.animate(card, [
+        { transform: this.pose(from, 0, flip), easing: 'cubic-bezier(.3,0,.4,1)' },
+        { transform: this.pose({ ...from, y: from.y - this.anchor.clientHeight * from.large * .16, large: from.large * 1.05 }, 0, flip), offset: .24, easing: 'cubic-bezier(.45,0,.2,1)' },
+        ...this.drop(last, .78),
+      ], { duration: 820, delay: index * 85 }, true)
+      if (this.destroyed) return
+      onLand?.(index)
+      this.bump()
+    })).then(() => { flights.forEach(({ card }) => card.remove()) })
+    return this.returned
+  }
   // The cards rise out of the torn packs one by one, fly over the table, turn over and drop on the deck.
   async gather(packs, onLand) {
     if (this.motion.matches || document.hidden || !packs.length) return this.settle()
     this.hide()
-    const flights = packs.flatMap(({ node, cards, delay }) => Array.from({ length: cards }, (_, index) => ({ from: this.inPack(node), delay: delay + index * cardStep })))
+    const flights = packs.flatMap(({ node, cards, delay }) => Array.from({ length: cards }, (_, index) => ({ from: { ...this.inPack(node), z: -index }, delay: delay + index * cardStep })))
     this.cards.forEach((card, index) => { card.style.transform = this.pose(flights[index].from) })
     this.root.classList.add('is-gathering')
     await Promise.all(this.cards.map(async (card, index) => {
       const { from, delay } = flights[index]
       const last = { x: 0, y: 0, z: index * step, roll: 0, large: 1 }
       const risen = { ...from, y: from.y - from.height * .8, roll: from.roll + (index % 3 - 1) * 5 }
-      const above = { x: from.x * .24, y: from.y * .3 - this.anchor.clientHeight * .7, z: 150, roll: -14 - index % 4 * 4, large: 1.1 }
       await this.animate(card, [
         { transform: this.pose(from), easing: 'cubic-bezier(.3,0,.3,1)' },
-        { transform: this.pose(risen), offset: .36, easing: 'cubic-bezier(.5,0,.7,.7)' },
-        { transform: this.pose(above, .45, 70), offset: .72, easing: 'cubic-bezier(.2,.5,.35,1)' },
-        { transform: this.pose({ ...last, z: last.z + 34 }, 1, 0), offset: .9, easing: 'cubic-bezier(.6,0,1,.7)' },
-        { transform: this.pose(last, 1, 0) },
+        { transform: this.pose(risen), offset: .36, easing: 'cubic-bezier(.45,0,.2,1)' },
+        ...this.drop(last, .84),
       ], { duration: 1000, delay }, true)
       if (this.destroyed || !this.root.classList.contains('is-gathering')) return
       card.style.transform = this.rest(index)
       onLand?.(index)
-      this.animate(this.stack, [{ transform: 'none' }, { transform: 'translate3d(0,2px,-3px)' }, { transform: 'none' }], { duration: 130 })
+      this.bump()
     }))
     if (this.destroyed) return
     this.root.classList.remove('is-gathering')

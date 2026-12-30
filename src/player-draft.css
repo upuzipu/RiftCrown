@@ -302,6 +302,11 @@
   --card: min(13vw, 23dvh, 256px);
   --deck: clamp(96px, 9.4vw, 160px);
 
+  /* The view of the floor: how far the eye is, how much the floor leans, how far it goes below the cards. */
+  --eye: 2000px;
+  --lean: 56deg;
+  --below: 50px;
+
   position: relative;
   display: grid;
   grid-template-columns: 15fr 85fr;
@@ -312,9 +317,10 @@
 /* The floor under the cards lies in perspective, the dots follow the pointer. */
 .floor {
   position: absolute;
-  inset: auto -4% 46px;
+  grid-area: 1 / 1 / 2 / -1;
+  inset: auto -4% calc(var(--below) * -1);
   height: calc(var(--card) * 1.7);
-  transform: perspective(900px) rotateX(64deg);
+  transform: perspective(var(--eye)) rotateX(var(--lean));
   transform-origin: 50% 100%;
 }
 .floor canvas {
@@ -324,12 +330,12 @@
 }
 .living-deck {
   --ld-width: var(--deck);
-  --ld-left: 7.5%;
+  --ld-left: 7.5cqw;
 
   grid-area: 1 / 1 / 2 / -1;
 }
 .living-deck[data-centre] {
-  --ld-left: 50%;
+  --ld-left: 50cqw;
 }
 .player-draft .deck-count {
   position: relative;
@@ -889,8 +895,11 @@
 
     grid-template-columns: minmax(0, 1fr);
   }
+  .floor {
+    grid-area: 3 / 1;
+  }
   .living-deck {
-    --ld-left: 50%;
+    --ld-left: 50cqw;
 
     grid-area: 3 / 1;
     height: 150px;
