@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
@@ -13,6 +13,7 @@ import { championOf, champions, icon, lanes } from './champions.js'
 import { demoTeams, localRoom, params, serverRoom } from './champion-room.js'
 import { current as tournamentState } from './tournament-store.js'
 import { Countdown } from './countdown.jsx'
+import { slowFrames } from './frame-rate.js'
 import { drawDraft } from './champion-picture.js'
 import { Podium } from './podium.jsx'
 import { SideToss } from './side-toss.jsx'
@@ -68,6 +69,15 @@ function Clock({ room, state }) {
     <i style={{ '--left': Math.min(1, left / state.seconds / 1000) }}/>
   </div>
 }
+
+// One of 170, so it draws itself again only when something about it changes. The grid takes the clicks.
+const Champion = memo(function Champion({ item, off, reason, chosen, hovered, first }) {
+  const note = !off ? '' : reason === 'ban' ? ', забанен' : reason === 'pick' ? ', выбран' : reason ? ', сыгран на карте ' + reason.slice(1) : ', запрещён'
+  return <button type="button" className="champion" data-id={item.id} aria-label={item.name + note} aria-pressed={chosen} aria-disabled={off || undefined}
+    data-hover={hovered || undefined} data-gone={off ? reason ?? 'off' : undefined} tabIndex={first ? 0 : -1}>
+    <span className="tile"><Face id={item.id}/>{off && <em>{reason?.startsWith('К') ? reason : <Ban aria-hidden="true"/>}</em>}</span><span className="name">{item.name}</span>
+  </button>
+})
 
 // Search, lanes and every champion of the pool. Nothing else lives in the middle of the page.
 function Board({ state, locked, chosen, choose, confirm, mine, banning, title, onCancel }) {
@@ -140,30 +150,23 @@ function Board({ state, locked, chosen, choose, confirm, mine, banning, title, o
         <Tool label="Крупнее" Icon={Plus} disabled={size >= 100} onClick={() => setSize(size + 8)}/>
       </div>
     </div>
-    <div className="champions" ref={grid} style={{ '--tile': size + 'px' }} onKeyDown={walk} role="group" aria-label="Чемпионы">
-      {list.map((item, index) => {
-        const reason = taken.get(item.id)
-        const off = !free.has(item.id)
-        const note = !off ? '' : reason === 'ban' ? ', забанен' : reason === 'pick' ? ', выбран' : reason ? ', сыгран на карте ' + reason.slice(1) : ', запрещён'
-        return <button type="button" key={item.id} className="champion" aria-label={item.name + note} aria-pressed={chosen === item.id} aria-disabled={off || undefined}
-          data-hover={state.hover === item.id || undefined} data-gone={off ? reason ?? 'off' : undefined} tabIndex={index === focused ? 0 : -1}
-          onFocus={() => setPlace(index)} onClick={() => { if (!off) choose(chosen === item.id ? null : item.id) }}>
-          <span className="tile"><Face id={item.id}/>{off && <em>{reason?.startsWith('К') ? reason : <Ban aria-hidden="true"/>}</em>}</span><span className="name">{item.name}</span>
-        </button>
-      })}
+    <div className="champions" ref={grid} style={{ '--tile': size + 'px' }} onKeyDown={walk} role="group" aria-label="Чемпионы"
+      onFocus={(event) => { const id = pointed(event); if (id) setPlace(list.findIndex((item) => item.id === id)) }}
+      onClick={(event) => { const id = pointed(event); if (free.has(id)) choose(chosen === id ? null : id) }}>
+      {list.map((item, index) => <Champion key={item.id} item={item} off={!free.has(item.id)} reason={taken.get(item.id)} chosen={chosen === item.id} hovered={state.hover === item.id} first={index === focused}/>)}
       {!list.length && <p className="nothing">Никого не нашлось. Проверьте имя или снимите фильтр.</p>}
     </div>
   </div>
 }
 
 // Before a map: sides, first pick and readiness.
-function Lobby({ room, state, rules, onFly, children }) {
+function Lobby({ room, state, rules, starting, onFly, children }) {
   const sides = (blue, first) => room.send({ action: 'sides', blue, first })
   const fresh = state.phase === 'waiting'
   const flag = (team) => <button type="button" className="chip" aria-pressed={state.first === team} disabled={!rules} onClick={() => sides(state.blueSide, team)}><Flag aria-hidden="true"/>Первый пик</button>
   const readiness = (team) => <span className="readiness">{state.ready[team] && <Check aria-hidden="true"/>}{state.ready[team] ? 'Готовы' : 'Ждём готовности'}</span>
   return <div className="lobby" data-coin={fresh || undefined}>
-    {fresh && <SideToss teams={state.teams} result={state.toss} onFly={onFly} onToss={rules && state.toss === null ? () => room.send({ action: 'toss' }) : undefined}
+    {fresh && <SideToss hidden={starting} teams={state.teams} result={state.toss} onFly={onFly} onToss={rules && state.toss === null ? () => room.send({ action: 'toss' }) : undefined}
       corner={(team) => <div className="corner-line" data-ready={state.ready[team] || undefined}>{flag(team)}{readiness(team)}</div>}/>}
     {children && <div className="action">{children}</div>}
     {!fresh && <div className="versus">
@@ -199,6 +202,7 @@ function Lineups({ game, state, heading, children }) {
   </div>
 }
 
+// `live` is how many of the latest picks have a moving model.
 function Slot({ game, team, player, side, state, live, spin, mine, swap, setSwap, exchange, repick }) {
   const picks = picksOf(game.moves, team)
   const number = game.lanes[team][player]
@@ -211,11 +215,12 @@ function Slot({ game, team, player, side, state, live, spin, mine, swap, setSwap
   const code = (side ? 'R' : 'B') + (number + 1)
   const name = state.players?.[team][player] ?? lanes[player][1]
   const free = state.phase === 'roles' ? !state.confirmed[team] : ['draft', 'paused', 'playing'].includes(state.phase) && !state.request
+  const later = pick ? game.moves.slice(game.moves.indexOf(pick) + 1).filter((move) => move.kind === 'pick').length : 0
   const canSwap = mine && !game.done && free && (picks.length > 0)
   const target = swap !== null && swap !== player && canSwap && (pick || picks[game.lanes[team][swap]])
   return <li className="slot" data-active={active || undefined} data-locked={!!pick || undefined} data-swap={swap === player || undefined} data-target={target || undefined}>
     <p className="slot-head"><span>{code}</span><Lane index={player}/></p>
-    <Podium champion={champion} sure={!!pick} live={live} spin={spin} empty={<Lane index={player}/>}>
+    <Podium champion={champion} sure={!!pick} live={later < live} spin={spin} empty={<Lane index={player}/>}>
       <strong title={champion?.name}>{champion?.name ?? (active ? 'Выбирает' : lanes[player][1])}</strong>
       <span className="player" title={name}>{name}</span>
       {mine && !game.done && <div className="slot-actions">
@@ -260,6 +265,34 @@ function Request({ room, state, mine }) {
   </motion.div>
 }
 
+const pointed = (event) => event.target.closest('.champion')?.dataset.id
+
+// Every live model is a small game of its own. When `count` of them are too much for the computer, only the latest stay.
+function useModelLimit(count) {
+  const [limit, setLimit] = useState(10)
+  const live = Math.min(count, limit)
+  useEffect(() => {
+    if (live <= 2) return
+    let raf = 0
+    let bad = 0
+    let slow
+    const step = (now) => {
+      const answer = slow(now)
+      if (answer === null) raf = requestAnimationFrame(step)
+      else if (!answer) bad = 0
+      // One slow second may come from loading a model.
+      else if (++bad > 1) setLimit(Math.max(2, Math.floor(live / 2)))
+    }
+    const timer = setInterval(() => {
+      cancelAnimationFrame(raf)
+      slow = slowFrames()
+      raf = requestAnimationFrame(step)
+    }, 3000)
+    return () => { clearInterval(timer); cancelAnimationFrame(raf) }
+  }, [live])
+  return limit
+}
+
 function phaseText(state, own) {
   if (state.turn) return (state.phase === 'paused' ? 'Пауза: ' : '') + (own === state.turn.team ? state.turn.kind === 'ban' ? 'Ваш бан' : 'Ваш пик' : state.teams[state.turn.team] + ': ' + kinds[state.turn.kind])
   return { waiting: 'Ждём готовности', roles: 'Расстановка ролей', playing: 'Драфт завершён', break: 'Перерыв между картами', ended: 'Серия завершена' }[state.phase]
@@ -287,6 +320,9 @@ function Draft({ room }) {
     query.addEventListener('change', listener)
     return () => query.removeEventListener('change', listener)
   }, []), () => matchMedia('(max-width: 900px)').matches)
+  const models = (live ?? !still) && !narrow
+  // Between maps the last draft stays on the podiums.
+  const limit = useModelLimit(models && state ? (state.moves.length ? state.moves : state.games.at(-1)?.moves ?? []).filter((move) => move.kind === 'pick').length : 0)
   const own = { team0: 0, team1: 1 }[seat]
   const myTurn = state?.phase === 'draft' && state.turn.team === own
   const free = state?.available
@@ -298,6 +334,12 @@ function Draft({ room }) {
     if (myTurn && target === null && chosen !== hover) room.send({ action: 'hover', champion: chosen })
   }, [room, myTurn, target, chosen, hover])
   const count = state?.moves.length
+  // The icons load under the countdown, not in the moment when the draft opens.
+  useEffect(() => {
+    if (!starting) return
+    const images = champions.map((item) => Object.assign(new Image(), { src: icon(item.id) }))
+    return () => { images.length = 0 }
+  }, [starting])
   const before = useRef(count)
   useEffect(() => {
     if (before.current !== undefined && count > before.current) play('pick', { volume: 0.4 })
@@ -329,7 +371,6 @@ function Draft({ room }) {
   const judge = local || seat === 'judge'
   const mine = own === undefined ? [] : [own]
   const send = (data) => room.send(data)
-  const models = (live ?? !still) && !narrow
   // While the coin is in the air the rest of the page doesn't know the sides either.
   const undecided = state.phase === 'waiting' && (state.toss === null || flying)
   // Until the first map starts the coin has the whole screen, the podiums are still empty.
@@ -418,7 +459,7 @@ function Draft({ room }) {
   if (target !== null || shownMap === null && ['draft', 'paused'].includes(state.phase)) {
     middle = <Board key="board" state={state} locked={state.moves.filter((entry) => entry.team === own).length} chosen={chosen} choose={choose} confirm={confirm} mine={myTurn || target !== null} banning={(move ?? state.turn)?.kind === 'ban'} onCancel={() => setTarget(null)}
       title={move && <span>Репик: чем заменить {kinds[move.kind]} <strong>{move.champion ? championOf(move.champion).name : 'без чемпиона'}</strong>?</span>}/>
-  } else if (idle && shownMap === null) middle = <Lobby key="lobby" room={room} state={state} rules={judge} onFly={setFlying}>{prelude && action()}</Lobby>
+  } else if (idle && shownMap === null) middle = <Lobby key="lobby" room={room} state={state} rules={judge} starting={starting} onFly={setFlying}>{prelude && action()}</Lobby>
   else {
     const winner = game.done ? game.winner : null
     middle = <Lineups key={'lineups' + past + state.phase} game={game} state={state} heading={game.done ? state.phase === 'ended' && shownMap === null ? 'Победа в серии: ' + state.teams[winner] : 'Карта ' + (past + 1) + ': победа ' + state.teams[winner] : state.phase === 'roles' ? 'Расставьте роли' : 'Драфт собран'}>
@@ -465,7 +506,7 @@ function Draft({ room }) {
       </div>
       <div className="deck">
         {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={(undecided ? '' : sideNames[side] + ': ') + state.teams[team]}>
-          {lanes.map((_, player) => <Slot key={player} game={game} team={team} player={player} side={side} state={state} live={models} spin={!still} mine={own === team}
+          {lanes.map((_, player) => <Slot key={player} game={game} team={team} player={player} side={side} state={state} live={models ? limit : 0} spin={!still} mine={own === team}
             swap={own === team ? swap : null} setSwap={setSwap} exchange={exchange} repick={(index) => { setPicked(null); setSwap(null); setTarget(index) }}/>)}
         </ol>)}
         <div className="center">

@@ -181,6 +181,13 @@ async function local() {
   await button(blue, 'Подтвердить роли').click()
   await button(red, 'Подтвердить роли').click()
   await phase(red, 'Драфт завершён')
+  // Red has a slow computer: only the latest models stay alive, the rest are portraits.
+  await red.locator('iframe').nth(9).waitFor()
+  await red.evaluate(() => {
+    window.busy = setInterval(() => { for (const end = performance.now() + 45; performance.now() < end;); }, 50)
+  })
+  await red.waitForFunction(() => document.querySelectorAll('iframe').length <= 5, null, { timeout: 20000 })
+  await red.evaluate(() => clearInterval(window.busy))
   await slot(red, 'blue', 1).getByText('Сион', { exact: true }).waitFor()
   await blue.locator('.winners').getByRole('button', { name: 'Северный ветер' }).click()
   await phase(red, 'Перерыв между картами')

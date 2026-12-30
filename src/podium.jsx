@@ -22,10 +22,16 @@ function Model({ champion, spin }) {
   }, [])
   useEffect(() => {
     let timer
-    // The podium widens smoothly. The model is resized once, when the width settles.
+    // The model starts to load after the podium has moved in.
+    let wait = 900
+    // The podium widens smoothly. The model is resized once, when the width settles. Under the pointer it keeps its size.
     const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
       clearTimeout(timer)
-      timer = setTimeout(() => { if (width) setSize([Math.round(width), Math.round(height)]) }, 180)
+      timer = setTimeout(() => {
+        if (!width || wait < 900 && holder.current.closest('.slot').matches(':hover')) return
+        wait = 180
+        setSize([Math.round(width), Math.round(height)])
+      }, wait)
     })
     observer.observe(holder.current)
     return () => { observer.disconnect(); clearTimeout(timer) }
