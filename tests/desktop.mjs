@@ -7,7 +7,8 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1512, height: 945 }, locale: 'ru-RU' })
-await page.clock.setFixedTime(new Date('2027-03-01T10:00:00Z'))
+// Keep the event upcoming while GSAP's clock continues to advance.
+await page.clock.setSystemTime(new Date('2027-03-01T10:00:00Z'))
 const base = server.resolvedUrls.local[0]
 const tournament = base + 'tournaments/rift-crown/'
 const errors = []
