@@ -13,6 +13,7 @@ const errors = []
 async function open(path, options) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options })
   const page = await context.newPage()
+  if (path === 'tournaments/') await page.clock.setFixedTime(new Date('2027-03-01T10:00:00Z'))
   page.on('pageerror', error => errors.push(path + ': ' + error.message))
   page.setDefaultTimeout(7500)
   await page.goto(base + path)
