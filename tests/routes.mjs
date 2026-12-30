@@ -43,6 +43,33 @@ async function checkTopbar(page) {
   assert(await page.locator('#bell-panel').isHidden())
 }
 
+async function checkEventPath(page, announcements) {
+  const dates = await announcements.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime))
+  assert.deepEqual(dates, ['2027-04-10', '2027-05-15', '2027-06-12'])
+  const sides = () => announcements.evaluateAll(rows => rows.map(row => {
+    const card = row.querySelector('a').getBoundingClientRect()
+    const stop = row.querySelector('.route-stop').getBoundingClientRect()
+    const track = row.querySelector('.event-path svg').getBoundingClientRect()
+    if (track.height < row.offsetHeight - 1 || stop.x < track.left || stop.right > track.right) return 'detached'
+    if (card.right < stop.left) return 'left'
+    if (card.left > stop.right) return 'right'
+    return 'overlap'
+  }))
+  assert.deepEqual(await sides(), ['left', 'right', 'left'])
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.route-progress')).clipPath.includes('100%'))
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForFunction(() => [...document.querySelectorAll('.route-progress')]
+    .every(path => getComputedStyle(path).clipPath === 'inset(0%)'))
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => [...document.querySelectorAll('.route-progress')]
+    .every(path => getComputedStyle(path).clipPath === 'none'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.deepEqual(await sides(), ['right', 'right', 'right'])
+  await page.setViewportSize({ width: 1512, height: 945 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+}
+
 async function checkCatalogNavigation(page) {
   const event = '/RiftCrown/tournaments/rift-crown/'
   const teams = page.locator('header .my-teams')
@@ -61,6 +88,7 @@ async function checkCatalogNavigation(page) {
   const announcements = page.locator('.announcement')
   assert.equal(await page.locator('.timeline, .program, .help, main [href$="#schedule"]').count(), 0)
   assert.deepEqual(await announcements.locator('h3').allTextContents(), ['Hextech Cup', 'Nexus Open', 'Void Series'])
+  await checkEventPath(page, announcements)
   for (const [i, slug] of ['hextech-cup', 'nexus-open', 'void-series'].entries()) {
     const link = announcements.nth(i).locator('a')
     const title = await link.locator('h3').textContent()
