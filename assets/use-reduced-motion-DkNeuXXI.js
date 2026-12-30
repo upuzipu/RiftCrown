@@ -1,0 +1,1 @@
+import{r}from"./rolldown-runtime-BLXQ4ufn.js";import{n,r as e,t}from"./reduced-motion-2fDGfAC9.js";import{a}from"./createLucideIcon-BcfStkAo.js";var i=r(a(),1);function o(){!n.current&&t();let[r]=i.useState(e.current);return r}export{o as t};

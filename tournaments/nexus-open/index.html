@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <script>
+          try {
+            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#ffce32","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
+            if (Object.hasOwn(colors, id)) {
+              document.documentElement.dataset.theme = id
+              document.documentElement.style.setProperty('--swatch', colors[id])
+            }
+          } catch {}
+        </script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="description" content="Демоанонс Nexus Open. Дуэли один на один на средней линии. В сетке 32 игрока.">
+  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
+  <title>Nexus Open · League of Legends · CTL</title>
+  <script type="module" crossorigin src="/RiftCrown/assets/topbar-DWCxdTWi.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/rolldown-runtime-BLXQ4ufn.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/schedule-UaCBCQLH.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/createLucideIcon-BcfStkAo.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/event-emblem-fM_NYv4b.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/calendar-days-BCYzITU9.js"></script>
+  <script type="module" crossorigin src="/RiftCrown/assets/announcement-CUIQtBE5.js"></script>
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/topbar-Dl8mfQ56.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/announcement-DESx7DzB.css">
+  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub-CPj5GQRW.css">
+</head>
+<body class="hub event-page nexus">
+  <header class="topbar">
+  <a class="brand" href="/RiftCrown/" aria-label="CTL — Главная"><span aria-hidden="true"></span></a>
+  <div class="tools">
+    <nav class="tournament-nav" aria-label="Разделы турниров">
+      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tournament-links">
+        Турниры
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div id="tournament-links" hidden>
+        <a class="catalog-link" aria-current="location" href="/RiftCrown/tournaments/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v8a5 5 0 0 1-10 0ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 16v5m-4 0h8"/></svg>
+          Турниры
+        </a>
+        <a class="my-teams" href="/RiftCrown/teams/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
+          Мои турниры
+        </a>
+      </div>
+    </nav>
+    <div class="bell"></div>
+    <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>Личный кабинет</span>
+    </a>
+  </div>
+</header>
+
+  <main>
+    <div class="event-nav">
+      <a href="/RiftCrown/tournaments/">Все турниры</a>
+      <div data-motion></div>
+    </div>
+    <div id="announcement" data-event="nexus"></div>
+  </main>
+</body>
+</html>
