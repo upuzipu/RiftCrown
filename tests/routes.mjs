@@ -99,6 +99,7 @@ async function checkCatalogNavigation(page) {
   assert.equal(await card.count(), 1)
   assert.equal(await card.locator('h2').textContent(), 'Rift Crown')
   assert.equal(await card.locator('.tournament-avatar').getAttribute('href'), event)
+  assert.equal(await card.getByRole('link', {name:'О турнире'}).getAttribute('href'), event)
   assert.equal(await card.getByRole('link', {name:'Сетка турнира'}).getAttribute('href'), event + 'bracket/')
   const team = card.locator('.team-trigger')
   const lineup = page.locator('.lineup')

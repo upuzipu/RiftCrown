@@ -8,6 +8,7 @@
     "build:pages": "vite build --mode pages --outDir .local/pages-build",
     "preview": "vite preview",
     "pretest": "node tests/press.mjs",
+    "test:ui": "node tests/ui.mjs",
     "applications": "node scripts/applications.mjs",
     "commits": "node scripts/commits.mjs",
     "test": "node tests/commits.mjs && node tests/account.mjs && node tests/draft.mjs && node tests/draft-ui.mjs && node tests/desktop.mjs && node tests/routes.mjs && node tests/scrims.mjs && node tests/player-draft.mjs && node tests/tournament.mjs",

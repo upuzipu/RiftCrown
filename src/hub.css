@@ -576,8 +576,12 @@ span.riot-main svg { fill: currentcolor; }
   line-height: 1;
 }
 .bars {
+  container-type: inline-size;
   height: clamp(146px, 11vw, 220px);
 }
+
+/* Recharts keeps the old pixel width until its ResizeObserver runs. */
+.bars .recharts-wrapper { max-width: 100cqi; }
 .bars svg {
   width: 100%;
   height: 100%;

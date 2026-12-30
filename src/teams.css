@@ -47,13 +47,31 @@
   font-size: var(--small);
   color: var(--muted);
 }
+.tournament-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1.1em;
+  margin-top: 0.25em;
+}
+.tournament-meta p { margin: 0; }
+.tournament-meta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  min-height: 44px;
+  color: var(--bright);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.tournament-meta a:is(:hover, :focus-visible) { color: var(--ink); }
 .team-trigger {
   display: flex;
   align-items: center;
   gap: 12px;
   width: calc(100% + 16px);
   min-height: 60px;
-  margin: 14px -8px 0;
+  margin: 6px -8px 0;
   padding: 8px;
   text-align: left;
   font-size: clamp(17px, 1.25vw, 24px);
@@ -171,9 +189,12 @@
   #memberships { grid-template-columns: minmax(0, 660px); }
 }
 @media (max-width: 560px) {
-  .membership { grid-template-columns: 116px minmax(0, 1fr); }
-  .tournament-avatar { min-height: 180px; }
+  .membership { grid-template-columns: 30% minmax(0, 1fr); }
+  .tournament-avatar { min-height: 0; }
   .membership-info { padding: 16px; }
+  .team-trigger { gap: 8px; }
+  .team-trigger .emblem { width: 32px; height: 32px; }
+  .team-trigger .emblem svg { width: 20px; height: 20px; }
   .team-actions { grid-auto-flow: row; }
 }
 @media (prefers-reduced-motion: reduce) {
