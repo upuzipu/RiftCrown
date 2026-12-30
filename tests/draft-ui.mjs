@@ -183,11 +183,16 @@ async function local() {
   await phase(red, 'Драфт завершён')
   // Red has a slow computer: only the latest models stay alive, the rest are portraits.
   await red.locator('iframe').nth(9).waitFor()
+  // Timers of a tab in the background are slowed down by the browser, so the load goes with the frames.
   await red.evaluate(() => {
-    window.busy = setInterval(() => { for (const end = performance.now() + 45; performance.now() < end;); }, 50)
+    window.busy = true
+    requestAnimationFrame(function burn() {
+      for (const end = performance.now() + 45; performance.now() < end;);
+      if (window.busy) requestAnimationFrame(burn)
+    })
   })
   await red.waitForFunction(() => document.querySelectorAll('iframe').length <= 5, null, { timeout: 20000 })
-  await red.evaluate(() => clearInterval(window.busy))
+  await red.evaluate(() => { window.busy = false })
   await slot(red, 'blue', 1).getByText('Сион', { exact: true }).waitFor()
   await blue.locator('.winners').getByRole('button', { name: 'Северный ветер' }).click()
   await phase(red, 'Перерыв между картами')
