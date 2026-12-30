@@ -93,9 +93,9 @@
   padding: .8em;
 }
 #tournament-links a:is(:hover, :focus-visible) { background: #ffffff10; }
-#tournament-links a[aria-current],
+#tournament-links a[aria-current="page"],
 .topbar .nav-toggle:is(:hover, :focus-visible, [aria-expanded="true"]),
-.tournament-nav:has([aria-current]) .nav-toggle,
+.tournament-nav:has(.catalog-link[aria-current="page"]) .nav-toggle,
 .topbar .tools .bell-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--swatch);
 }

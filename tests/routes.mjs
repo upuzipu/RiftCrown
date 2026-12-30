@@ -51,6 +51,12 @@ async function checkCatalogNavigation(page) {
   const card = page.locator('.membership')
   await checkTopbar(page)
   assert.equal(await page.locator('.catalog-link').getAttribute('aria-current'), 'page')
+  await page.mouse.move(4, 400)
+  const color = node => node.evaluate(item => {
+    for (const animation of item.getAnimations()) animation.finish()
+    return getComputedStyle(item).color
+  })
+  assert.notEqual(await color(toggle), await color(page.locator('header')))
   assert.equal(await page.locator('.featured h1').innerText(), 'Rift Crown')
   const announcements = page.locator('.announcement')
   assert.equal(await page.locator('.timeline, .program, .help, main [href$="#schedule"]').count(), 0)
@@ -87,6 +93,9 @@ async function checkCatalogNavigation(page) {
   await page.waitForSelector('.membership')
   await checkTopbar(page)
   assert.equal(await teams.getAttribute('aria-current'), 'page')
+  await page.mouse.move(4, 400)
+  await page.evaluate(() => document.activeElement.blur())
+  assert.equal(await color(toggle), await color(page.locator('header')))
   assert.equal(await card.count(), 1)
   assert.equal(await card.locator('h2').textContent(), 'Rift Crown')
   assert.equal(await card.locator('.tournament-avatar').getAttribute('href'), event)
