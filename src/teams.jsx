@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as Popover from '@radix-ui/react-popover'
-import { CalendarDays, Clock3, Crown, Swords, Trophy, UsersRound } from 'lucide-react'
+import { CalendarDays, ChevronRight, Clock3, Crown, Swords, Trophy, UsersRound } from 'lucide-react'
 import { tournaments } from './applications.js'
 import { playArt } from './play-art.js'
 import { bookings, home, shortDay, teamById, teamOf, timeRange } from './scrims.js'
@@ -68,7 +68,10 @@ function TournamentCard({ slug, team, viewer, calendar, next }) {
     </a>
     <div className="membership-info">
       <h2 id={'tournament-' + slug}>{tournament.name}</h2>
-      <p>{tournament.dates}</p>
+      <div className="tournament-meta">
+        <p>{tournament.dates}</p>
+        <a href={url}>О турнире<ChevronRight aria-hidden="true"/></a>
+      </div>
       <Lineup team={team} viewer={viewer}/>
       {next && <p className="next-scrim"><Clock3 aria-hidden="true"/>
         {shortDay(next.slots[0])}, {timeRange(next.slots)} · {next.opponent}

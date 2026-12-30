@@ -36,7 +36,10 @@ function grid(canvas, w, h) {
   ctx.stroke()
 }
 
+const compact = matchMedia('(width < 1080px)')
+
 function flight(initial) {
+  const flat = reduced || compact.matches
   const controller = new AbortController()
   const {signal} = controller
   const ornaments = document.querySelector('.orbits')
@@ -47,8 +50,8 @@ function flight(initial) {
   const briefing = document.querySelector('.briefing')
   window.addEventListener('themechange', () => grid(space, innerWidth, innerHeight), {signal})
   const rounds = [...page.querySelectorAll('.rounds li')]
-  page.toggleAttribute('data-flat', reduced)
-  for (const note of briefing.children) note.hidden = reduced
+  page.toggleAttribute('data-flat', flat)
+  for (const note of briefing.children) note.hidden = flat
   let top, height, width, sections, roundStart, view, tilted, type, art
   const finishPrep = () => document.body.removeAttribute('data-preparing-flight')
   const farWidth = 0.32, nearWidth = 0.84
@@ -193,7 +196,7 @@ function flight(initial) {
     height = Math.max(300, innerHeight - top)
     view = height - parseFloat(getComputedStyle(page).marginBottom)
     sections = [...page.querySelectorAll('section')].map((section) => [section.id, section.offsetTop])
-    if (!reduced) {
+    if (!flat) {
       measureCallouts()
       type = measureType()
       art = [...page.querySelectorAll('.art')].map(node => ({
@@ -212,7 +215,7 @@ function flight(initial) {
     update(scrollY)
   }
   function update(y) {
-    if (!reduced) {
+    if (!flat) {
       page.style.transformOrigin = '50% ' + (y + top) + 'px'
       // Even a one-pixel scroll holds the full tilt until the page returns to zero.
       if (tilted !== (y > 0)) {
@@ -240,12 +243,12 @@ function flight(initial) {
   }
   measure()
   // Paint the first perspective, title shadow and translucent callouts before input.
-  if (initial && !reduced && !tilted && (!location.hash || location.hash === '#home')) {
+  if (initial && !flat && !tilted && (!location.hash || location.hash === '#home')) {
     document.body.setAttribute('data-preparing-flight', '')
     requestAnimationFrame(() => requestAnimationFrame(finishPrep))
   }
   const trigger = ScrollTrigger.create({ start: 0, end: 'max', onRefresh: measure, onUpdate: () => update(scrollY) })
-  if (reduced) return () => {
+  if (flat) return () => {
     controller.abort()
     trigger.kill()
   }
@@ -334,7 +337,7 @@ export function start() {
   }
   let stop = flight(true)
   if (!reduced) gsap.ticker.add(paint)
-  subscribeMotion(() => {
+  function restart() {
     const y = scrollY
     stop()
     reduced = motionOff()
@@ -344,7 +347,9 @@ export function start() {
     stop = flight(false)
     window.scrollTo(0, y)
     ScrollTrigger.refresh()
-  })
+  }
+  compact.addEventListener('change', restart)
+  subscribeMotion(restart)
   document.fonts.ready.then(() => {
     ScrollTrigger.refresh()
     document.body.dataset.ready = 'true'

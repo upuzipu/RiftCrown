@@ -47,10 +47,11 @@
   transition: transform 160ms cubic-bezier(0.18, 0.8, 0.4, 1.4);
 }
 .scrim-chat {
-  --chat-height: min(506px, 100dvh - 24px);
+  --chat-bottom: max(12px, env(safe-area-inset-bottom));
+  --chat-height: min(506px, 100dvh - var(--chat-bottom) - 12px);
 
   position: fixed;
-  inset: auto 16px max(12px, env(safe-area-inset-bottom)) auto;
+  inset: auto 16px var(--chat-bottom) auto;
   margin: 0;
   width: min(388px, 100vw - 32px);
   height: var(--chat-height);
@@ -71,7 +72,11 @@
 
 /* Next to the card where there is room, otherwise docked at the bottom. */
 @media (min-width: 960px) {
-  @supports (left: anchor(right)) {
+  @supports (left: anchor(right)) and (position-try-fallbacks: flip-inline) {
+    @position-try --scrim-docked {
+      position-anchor: none;
+      inset: auto 16px var(--chat-bottom) auto;
+    }
     .offer[data-current] {
       anchor-name: --scrim;
       anchor-scope: --scrim;
@@ -80,7 +85,7 @@
       position-anchor: --scrim;
       inset: clamp(12px, anchor(center) - var(--chat-height) / 2, 100dvh - var(--chat-height) - 12px) auto auto;
       left: calc(anchor(right) + 20px);
-      position-try-fallbacks: flip-inline;
+      position-try-fallbacks: flip-inline, --scrim-docked;
     }
   }
 }

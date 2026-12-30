@@ -260,3 +260,64 @@ section :is(.cta, .rules-link, .lead),
     --side: color-mix(in srgb, var(--swatch) 30%, var(--bg));
   }
 }
+
+/* Below the flight's minimum width the same six sections use normal flow. */
+@media (width < 1080px) {
+  body { min-width: 0; }
+  #space, .briefing, .orbits { display: none; }
+  .paper section { font-size: 16px; padding-block: 48px; }
+  #home { min-height: auto; padding-top: calc(var(--top) + 78px); }
+  #home h1 { margin-block: 18px; font-size: 8.8vw; }
+  #home .eyebrow { font-size: 13px; }
+  #home .tagline, .lead, #draft .lead { font-size: 18px; }
+  #home .facts { margin-top: 14px; font-size: 15px; }
+  .actions, .days, .split { flex-wrap: wrap; gap: 10px; }
+  .actions, .prize-copy .cta { margin-top: 22px; }
+  section :is(.cta, .rules-link), #draft .cta, #calendar-link {
+    font-size: 16px;
+    min-height: 48px;
+    text-align: center;
+  }
+  #home .wrap, .prize-copy, .join-copy { width: 52%; }
+  #join .lead { width: auto; margin: 20px 0; }
+  #join { min-height: auto; }
+  #home .art, #prizes .art, #join .art { width: 48%; }
+  .rounds h3 { font-size: 21px; }
+  .rounds b, .payouts i, .draft-roles li, .days > span { font-size: 14px; }
+  .days button { min-height: 48px; font-size: 15px; }
+  #events time, #events h3, .payouts strong { font-size: 17px; }
+  #events strong { font-size: 15px; }
+  #events > div, .payouts > div { gap: 6px; padding-block: 14px; }
+  dialog { max-width: 94vw; padding: 38px 20px 24px; }
+  dialog h2 { font-size: min(7vw, 36px); }
+}
+@media (max-width: 740px) {
+  #home, #prizes, #join {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 24px;
+  }
+  #home .art, #prizes .art, #join .art {
+    position: static;
+    order: 1;
+    width: min(100%, 380px);
+    height: auto;
+    aspect-ratio: 825 / 735;
+  }
+  #home .wrap, .prize-copy, .join-copy { width: 100%; }
+  #home h1 { font-size: 17vw; }
+  #home .actions > * { flex: auto; padding-inline: 12px; }
+  #about .wrap, #draft .wrap, .rounds { grid-template-columns: 1fr; gap: 22px; }
+  #about h2, #schedule h2, #prizes h2, #draft h2, #join h2 { font-size: 8.6vw; }
+  #prizes .pot { font-size: 12vw; }
+  .rounds li { padding-top: 16px; }
+  .days > span { width: 100%; }
+  .days button { flex: 1; flex-direction: column; padding: 10px; gap: 2px; }
+  #events > div { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; }
+  #events span { font-size: 14px; }
+  .draft-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 24px; }
+  .draft-roles li { border: none; }
+  .draft-roles svg { width: 36px; height: 36px; }
+}
