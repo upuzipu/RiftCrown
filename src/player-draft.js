@@ -50,9 +50,9 @@ export const ranks = [
   { id: 'emerald', name: 'Изумруд', short: 'E', rarity: 'uncommon', color: '#62a182', count: 4 },
   { id: 'platinum', name: 'Платина', short: 'P', rarity: 'uncommon', color: '#69a9ac', count: 5 },
   { id: 'gold', name: 'Золото', short: 'G', rarity: 'uncommon', color: '#c6a560', count: 4 },
-  { id: 'silver', name: 'Серебро', short: 'S', rarity: 'common', color: '#a9b4be', count: 4 },
-  { id: 'bronze', name: 'Бронза', short: 'B', rarity: 'common', color: '#b98262', count: 3 },
-  { id: 'iron', name: 'Железо', short: 'I', rarity: 'common', color: '#8f8781', count: 2 },
+  { id: 'silver', name: 'Серебро', short: 'S', rarity: 'common', color: '#cbd5df', count: 4 },
+  { id: 'bronze', name: 'Бронза', short: 'B', rarity: 'common', color: '#bd7046', count: 3 },
+  { id: 'iron', name: 'Железо', short: 'I', rarity: 'common', color: '#777b83', count: 2 },
 ]
 const divisions = ['I', 'II', 'III', 'IV']
 // Every role has exactly as many players as there are teams without it, so a captain never runs out of choice.

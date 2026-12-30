@@ -123,7 +123,7 @@
 
 /* Common: a plain sheet without dots, the letters are pressed into it. */
 .poster[data-rarity="common"] {
-  --letters: color-mix(in srgb, var(--rank) 74%, var(--ink));
+  --letters: color-mix(in srgb, var(--rank) 56%, var(--ink));
 }
 .poster[data-rarity="common"] .poster-window::before {
   content: none;
