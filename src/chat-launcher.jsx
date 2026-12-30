@@ -42,7 +42,7 @@ function Inbox({ rooms, viewer }) {
           {rooms.map(({ room, team, slots, unread }) =>
             <button type="button" key={room} onClick={() => select(room)}>
               <Emblem team={team}/>
-              <span><strong>{team.name}</strong><small>{shortDay(slots[0])} · {timeRange(slots)} МСК</small></span>
+              <span><strong>{team.name}</strong><small>{shortDay(slots[0])} · {timeRange(slots)}</small></span>
               {unread ? <b aria-label={'Непрочитанных: ' + unread}>{unread}</b> : <ChevronRight/>}
             </button>)}
         </div>

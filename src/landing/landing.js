@@ -1,4 +1,5 @@
 import { motionOff, setupMotion, subscribeMotion } from '../motion.js'
+import { localStart } from '../local-time.js'
 import { days } from '../schedule.js'
 import { monolith } from './monolith.js'
 
@@ -10,7 +11,7 @@ const buttons = document.querySelectorAll('.switcher button')
 function showDay(day) {
   buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === day)))
   list.innerHTML = days[day].map(([time, name, teams, format]) =>
-    `<li><time datetime="2027-03-${13 + day}T${time}:00+03:00">${time}</time><h3>${name}</h3><p>${teams} · ${format}</p></li>`
+    `<li><time datetime="2027-03-${13 + day}T${time}:00+03:00">${localStart('2027-03-' + (13 + day), time)}</time><h3>${name}</h3><p>${teams} · ${format}</p></li>`
   ).join('')
 }
 buttons.forEach((button, day) => button.addEventListener('click', () => {

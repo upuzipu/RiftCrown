@@ -4,6 +4,7 @@ import { CalendarDays } from 'lucide-react'
 import { eventDates, events } from './catalog-events.js'
 import { demoSchedule } from './schedule.js'
 import { Emblem } from './event-emblem.jsx'
+import { localStart } from './local-time.js'
 import { setupMotion } from './motion.js'
 
 function Blueprint() {
@@ -87,7 +88,7 @@ function Landing({ event }) {
     <div className="event-schedule" id="schedule">
       <div className="row-head">
         <h2>Расписание</h2>
-        <p>Примерные даты и время · МСК</p>
+        <p>Примерные даты и время</p>
       </div>
       <div className="event-days">
         {demoSchedule[event.id].map((rounds, index) => {
@@ -96,7 +97,7 @@ function Landing({ event }) {
             <h3><time dateTime={day}>{dayLabel.format(new Date(day))}</time></h3>
             <ol>
               {rounds.map(([time, stage]) => <li key={time}>
-                <time dateTime={day + 'T' + time + ':00+03:00'}>{time}</time>
+                <time dateTime={day + 'T' + time + ':00+03:00'}>{localStart(day, time)}</time>
                 {stage}
               </li>)}
             </ol>

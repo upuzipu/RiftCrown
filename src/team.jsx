@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Clock3, Swords, Trophy } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleAlert, Swords, Trophy } from 'lucide-react'
 import {
-  addDays, bookings, cancel, canCancel, commonHours, home, hours, longDay, memberHours, readiness, shortDay, slot,
+  addDays, bookings, cancel, canCancel, commonHours, daySlots, home, longDay, memberHours, readiness, shortDay, slotClock, slotDay,
   teamById, teamOf, timeRange, toggleHours, tournamentStart, weekday,
 } from './scrims.js'
 import { update } from './scrims-store.js'
@@ -18,7 +18,7 @@ const shift = (month, count) => {
 
 function Calendar() {
   const { state, viewer, now } = useScrims()
-  const today = now.slice(0, 10)
+  const today = slotDay(now)
   const last = addDays(tournamentStart, -1)
   const [picked, setDay] = useState(today)
   const [month, setMonth] = useState(() => today > tournamentStart ? tournamentStart.slice(0, 7) : today.slice(0, 7))
@@ -30,14 +30,15 @@ function Calendar() {
   const first = month + '-01'
   const lead = (weekday(first) + 6) % 7
   const count = new Date(Date.parse(shift(month, 1) + '-01') - 1).getUTCDate()
-  const chosen = hours.map(hour => slot(day, hour)).filter(item => mine.includes(item))
+  const slots = daySlots(day)
+  const chosen = slots.filter(item => mine.includes(item))
 
   function repeat() {
-    const target = hours.map(hour => slot(day, hour)).filter(item => item > now)
+    const target = slots.filter(item => item > now)
     update(value => {
       let next = value
-      for (let date = addDays(day, 7); date < tournamentStart; date = addDays(date, 7)) {
-        const list = target.map(item => date + item.slice(10))
+      for (let shift = 7; addDays(day, shift) < tournamentStart; shift += 7) {
+        const list = target.map(item => addDays(item.slice(0, 10), shift) + item.slice(10))
         next = toggleHours(next, viewer, list, false, now)
         next = toggleHours(next, viewer, list.filter((_, index) => mine.includes(target[index])), true, now)
       }
@@ -48,7 +49,6 @@ function Calendar() {
   return <section className="availability" aria-labelledby="calendar-title">
     <div className="row-head">
       <h2 id="calendar-title">Моё свободное время</h2>
-      <span className="timezone"><Clock3/>МСК</span>
     </div>
     <div className="calendar-layout">
       <div>
@@ -62,8 +62,8 @@ function Calendar() {
           {Array.from({ length: count }, (_, index) => {
             const date = addDays(first, index)
             const start = date === tournamentStart
-            const total = mine.filter(item => item.startsWith(date)).length
-            const shared = common.some(item => item.startsWith(date))
+            const total = mine.filter(item => slotDay(item) === date).length
+            const shared = common.some(item => slotDay(item) === date)
             return <button type="button" key={date} style={index ? undefined : { gridColumnStart: lead + 1 }}
               className={start ? 'start' : undefined} disabled={date < today || date > last}
               aria-pressed={date === day && !start} aria-current={date === today ? 'date' : undefined}
@@ -80,14 +80,14 @@ function Calendar() {
         <h3>{longDay(day)}</h3>
         <p className="month-key"><span>Отметьте часы, когда готовы играть.</span><span><i/>Свободны остальные участники</span></p>
         <div className="hours" role="group" aria-label={'Свободные часы, ' + longDay(day)}>
-          {hours.map(hour => {
-            const item = slot(day, hour)
+          {slots.map(item => {
+            const hour = slotClock(item)
             const busy = locked.includes(item)
-            return <button type="button" key={hour} disabled={item <= now || busy} aria-pressed={mine.includes(item)}
+            return <button type="button" key={item} disabled={item <= now || busy} aria-pressed={mine.includes(item)}
               className={others.includes(item) && !busy ? 'shared' : undefined}
-              aria-label={hour + ':00' + (busy ? ', назначен скрим' : others.includes(item) ? ', остальные свободны' : '')}
+              aria-label={hour + (busy ? ', назначен скрим' : others.includes(item) ? ', остальные свободны' : '')}
               onClick={() => update(value => toggleHours(value, viewer, [item], !mine.includes(item), now))}>
-              {hour}:00{busy ? <small>скрим</small> : mine.includes(item) && <Check/>}
+              {hour}{busy ? <small>скрим</small> : mine.includes(item) && <Check/>}
             </button>
           })}
         </div>
@@ -113,7 +113,7 @@ function Team() {
       <h2 id="upcoming-title">Назначенные скримы</h2>
       <ul>{upcoming.map(item => <li key={item.id}>
         <Swords/><strong>{teamById(item.from === home.id ? item.to : item.from).name}</strong>
-        <span>{shortDay(item.slots[0])}, {timeRange(item.slots)} МСК</span>
+        <span>{shortDay(item.slots[0])}, {timeRange(item.slots)}</span>
         {canCancel(viewer, item, now) && <button type="button" className="text-link" onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить</button>}
       </li>)}</ul>
     </section>}

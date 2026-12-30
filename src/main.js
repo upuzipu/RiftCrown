@@ -1,5 +1,6 @@
 import { icons } from './role-paths.js'
 import { tournaments } from './applications.js'
+import { localDeadline, localStart } from './local-time.js'
 import { days } from './schedule.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -21,14 +22,16 @@ el('.draft-roles').innerHTML = tournaments['rift-crown'].roles.map((name, i) => 
 }).join('')
 
 const buttons = all('.days button')
+const startOf = (day, time) => localStart('2027-03-' + (13 + day), time)
+el('#roster-deadline').textContent = localDeadline('2027-03-13', '11:45')
 function displayDay(index, animate) {
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
   el('#brief-date').textContent = buttons[index].querySelector('span').textContent
-  el('#brief-times').textContent = days[index].slice(1).map(([time]) => time).join(' · ')
+  el('#brief-times').textContent = days[index].slice(1).map(([time]) => startOf(index, time)).join(' · ')
   el('#events').innerHTML = days[index]
     .map(
       ([time, name, teams, mode]) =>
-        `<div><time>${time}</time><h3>${name}</h3><span>${teams}</span><strong>${mode}</strong></div>`,
+        `<div><time>${startOf(index, time)}</time><h3>${name}</h3><span>${teams}</span><strong>${mode}</strong></div>`,
     )
     .join('')
   if (animate && !reduced) {
