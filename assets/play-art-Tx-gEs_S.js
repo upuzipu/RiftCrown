@@ -1,0 +1,1 @@
+import{i,n}from"./bell-CY3tB-JM.js";import{t}from"./flight-mv-ojJZs.js";function r(){let r=t(),e,a=0;function o(i){i-a>=1e3/60&&(r(i/1e3),a=i),e=requestAnimationFrame(o)}function s(){cancelAnimationFrame(e),n()?r(0):document.hidden||(e=requestAnimationFrame(o))}i(s),document.addEventListener(`visibilitychange`,s),s()}export{r as t};
