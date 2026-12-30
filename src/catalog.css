@@ -32,44 +32,119 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px 20px;
-  margin-bottom: clamp(16px, 1.4vw, 28px);
+  padding-bottom: clamp(16px, 1.4vw, 28px);
+  border-bottom: 1px solid var(--line);
 }
 .upcoming p, .announcement a span {
   font-size: var(--small);
   color: var(--muted);
 }
 .announcements {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  align-items: start;
-  gap: clamp(14px, 1.25vw, 28px);
+  list-style: none;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
 }
 .announcement {
-  --inset: clamp(20px, 1.85vw, 40px);
-  --edge: clamp(12px, 1vw, 20px);
+  --event: var(--bright);
+  --edge: clamp(14px, 1.2vw, 24px);
 
-  background: var(--panel);
-  clip-path: var(--trim);
+  display: grid;
+  grid-template-columns: 34% 32% 34%;
+  align-items: center;
+  position: relative;
+  padding-block: clamp(20px, 1.8vw, 36px);
 }
+.announcement[data-event="hextech"] { --event: #67dfdf; }
+.announcement[data-event="nexus"] { --event: #ffb267; }
+.announcement[data-event="void"] { --event: #bb98ff; }
+.event-path {
+  --width: clamp(14px, 1.25vw, 24px);
+
+  position: absolute;
+  inset: 0 34%;
+  pointer-events: none;
+}
+.tournaments .event-path svg {
+  width: 100%;
+  height: 100%;
+}
+.event-path path { vector-effect: non-scaling-stroke; }
+.route-bed, .route-progress {
+  stroke: #4a4a51;
+  stroke-width: var(--width);
+}
+.route-progress { stroke: var(--swatch); }
+.route-centre {
+  stroke: var(--bg);
+  stroke-opacity: 0.9;
+  stroke-width: calc(var(--width) - 4px);
+}
+.route-link {
+  stroke: var(--event);
+  stroke-width: 1.5;
+}
+.route-stop {
+  position: absolute;
+  left: 25%;
+  top: 50%;
+  width: clamp(24px, 2.2vw, 40px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: 45deg;
+  background: var(--event);
+  border: 2px solid var(--event);
+  box-shadow: inset 0 0 0 clamp(5px, 0.48vw, 9px) var(--bg);
+}
+.announcement:nth-child(even) .event-path { scale: -1 1; }
 .announcement a {
+  grid-area: 1 / 1;
   position: relative;
   width: 100%;
   display: grid;
-  text-align: left;
-  padding: var(--inset);
+  padding: clamp(24px, 2.2vw, 46px);
+  padding-right: 35%;
   gap: 0.3em;
+  background: var(--panel);
+  clip-path: var(--trim);
   outline-offset: -6px;
 }
+.announcement:nth-child(even) a { grid-column: 3; }
+.announcement a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--event);
+  mask: url('./screen.svg') repeat 0 0 / 11px;
+  clip-path: polygon(78% 0, 100% 0, 100% 100%, 56% 100%);
+  opacity: 0.36;
+}
 .announcement a:is(:hover, :focus-visible) {
-  background: #ffffff09;
+  background: color-mix(in srgb, var(--event) 9%, var(--panel));
   color: var(--ink);
 }
 .announcement time {
-  color: color-mix(in srgb, var(--swatch) 74%, white);
-  margin-bottom: 0.75em;
+  grid-area: 1 / 2;
+  justify-self: start;
+  margin-left: 37%;
+  color: var(--muted);
+  font-size: var(--small);
+  white-space: nowrap;
+}
+.announcement:nth-child(even) time {
+  margin: 0 37% 0 0;
+  justify-self: end;
+  text-align: right;
+}
+.announcement time b {
+  display: block;
+  color: var(--event);
+  font-size: clamp(36px, 3.8vw, 78px);
+  font-weight: 780;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
 }
 .announcement h3 {
-  font-size: clamp(24px, 2vw, 40px);
+  font-size: clamp(24px, 2.4vw, 48px);
   letter-spacing: -0.035em;
   line-height: 1.15;
 }
@@ -91,7 +166,7 @@
   margin-top: 1.15em;
   font-weight: 720;
 }
-.announcement a .about-event { color: var(--swatch); }
+.announcement a .about-event { color: var(--event); font-weight: 720; }
 .announcement .event-emblem { max-height: 84%; }
 a.preview-event {
   width: 100%;
@@ -121,9 +196,38 @@ a.preview-event {
 @media (max-width: 1150px) {
   .tournaments .featured .cta { padding-inline: 1em; }
 }
-@media (max-width: 1020px) {
-  .announcements { grid-template-columns: 1fr; }
+@media (max-width: 1000px) {
+  .announcement {
+    grid-template-columns: clamp(48px, 12vw, 100px) 1fr;
+    row-gap: 10px;
+  }
+  .announcement a, .announcement:nth-child(even) a { grid-area: 2 / 2; }
+  .announcement time, .announcement:nth-child(even) time {
+    justify-self: start;
+    margin: 0;
+    text-align: left;
+  }
+  .announcement time b { display: inline; font-size: 1.3em; }
+  .event-path {
+    --width: 9px;
+
+    grid-column: 1 / 2;
+    inset: 0;
+  }
+  .route-stop {
+    width: 16px;
+    border-width: 1px;
+    box-shadow: inset 0 0 0 3px var(--bg);
+  }
+  .announcement:nth-child(odd) .route-link {
+    transform: translateX(400px) scaleX(-3);
+  }
   .announcement .event-emblem { width: min(30%, 142px); }
+}
+@media (max-width: 480px) {
+  .announcement a { padding: 18px 30% 18px 14px; }
+  .announcement h3 { font-size: clamp(20px, 6vw, 26px); }
+  .announcement .event-emblem { width: 25%; }
 }
 @media (max-width: 740px) {
   .tournaments .featured .cta { width: 100%; }
