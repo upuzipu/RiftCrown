@@ -41,18 +41,18 @@ export const captains = ['Вега', 'Орион', 'Гром', 'Полночь',
     champion: champion(pools[id % roles.length][(Math.floor(id / roles.length) + 2) % 8]) }))
 
 // The first rank is the highest. `count` is how many players of the demo have it. The colours are calm: next to each other they don't shout.
-// `rarity` sets how much is going on on the card, `keep` is the share of the picture's own colours.
+// `rarity` sets how much is going on on the card.
 export const ranks = [
-  { id: 'challenger', name: 'Претендент', short: 'C', rarity: 'forbidden', color: '#ead7a4', keep: 1, count: 2 },
-  { id: 'grandmaster', name: 'Грандмастер', short: 'GM', rarity: 'legendary', color: '#ab4249', keep: 0.3, count: 2 },
-  { id: 'master', name: 'Мастер', short: 'M', rarity: 'epic', color: '#947db4', keep: 0.24, count: 2 },
-  { id: 'diamond', name: 'Алмаз', short: 'D', rarity: 'rare', color: '#7c93c0', keep: 0.2, count: 4 },
-  { id: 'emerald', name: 'Изумруд', short: 'E', rarity: 'uncommon', color: '#62a182', keep: 0.16, count: 4 },
-  { id: 'platinum', name: 'Платина', short: 'P', rarity: 'uncommon', color: '#69a9ac', keep: 0.16, count: 5 },
-  { id: 'gold', name: 'Золото', short: 'G', rarity: 'uncommon', color: '#c6a560', keep: 0.16, count: 4 },
-  { id: 'silver', name: 'Серебро', short: 'S', rarity: 'common', color: '#a9b4be', keep: 0.08, count: 4 },
-  { id: 'bronze', name: 'Бронза', short: 'B', rarity: 'common', color: '#b98262', keep: 0.08, count: 3 },
-  { id: 'iron', name: 'Железо', short: 'I', rarity: 'common', color: '#8f8781', keep: 0.08, count: 2 },
+  { id: 'challenger', name: 'Претендент', short: 'C', rarity: 'forbidden', color: '#ead7a4', count: 2 },
+  { id: 'grandmaster', name: 'Грандмастер', short: 'GM', rarity: 'legendary', color: '#ab4249', count: 2 },
+  { id: 'master', name: 'Мастер', short: 'M', rarity: 'epic', color: '#947db4', count: 2 },
+  { id: 'diamond', name: 'Алмаз', short: 'D', rarity: 'rare', color: '#7c93c0', count: 4 },
+  { id: 'emerald', name: 'Изумруд', short: 'E', rarity: 'uncommon', color: '#62a182', count: 4 },
+  { id: 'platinum', name: 'Платина', short: 'P', rarity: 'uncommon', color: '#69a9ac', count: 5 },
+  { id: 'gold', name: 'Золото', short: 'G', rarity: 'uncommon', color: '#c6a560', count: 4 },
+  { id: 'silver', name: 'Серебро', short: 'S', rarity: 'common', color: '#a9b4be', count: 4 },
+  { id: 'bronze', name: 'Бронза', short: 'B', rarity: 'common', color: '#b98262', count: 3 },
+  { id: 'iron', name: 'Железо', short: 'I', rarity: 'common', color: '#8f8781', count: 2 },
 ]
 const divisions = ['I', 'II', 'III', 'IV']
 // Every role has exactly as many players as there are teams without it, so a captain never runs out of choice.
