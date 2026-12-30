@@ -43,9 +43,10 @@ https://github.com/Leonxlnx/earshot
 Copyright (c) 2026 Leon Lin
 Made from public domain recordings (CC0 1.0): "Pages that Turn #5", "#6" and "#9" by BigSoundBank, VCSL by Versilian Studios.
 
-React Bits (Dot Grid and Liquid Chrome backgrounds, Bounce Cards, Flip Card and Swipe Row, used as a part of this site)
+React Bits (Dot Grid, Liquid Chrome and Aurora backgrounds, Bounce Cards, Flip Card and Swipe Row, used as a part of this site)
 https://reactbits.dev/backgrounds/dot-grid
 https://reactbits.dev/c/backgrounds/liquid-chrome
+https://reactbits.dev/backgrounds/aurora
 https://reactbits.dev/components/bounce-cards
 https://reactbits.dev/micro/flip-card
 https://reactbits.dev/micro/swipe-row

@@ -57,9 +57,11 @@
   color: var(--muted);
   font-size: var(--small);
 }
+
+/* These lie on the lightest part of the background, so they are lighter than the accent. */
 .page-head strong,
 .match-facts strong {
-  color: var(--bright);
+  color: color-mix(in srgb, var(--swatch) 48%, white);
 }
 .demo-bar {
   display: flex;

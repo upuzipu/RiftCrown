@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import './chat-entry.js'
 import { closeSoftly, softDialog } from './dialog-motion.js'
 import { motionOff, setupMotion, subscribeMotion } from './motion.js'
+import { setupAurora } from './aurora.js'
 import { formats, pathOf, sizes, statusOf, when } from './tournament.js'
 import { update } from './tournament-store.js'
 import { SettingsButton, bestOf } from './tournament-settings.jsx'
@@ -331,4 +332,5 @@ function Page() {
 }
 
 setupMotion()
+setupAurora()
 createRoot(document.querySelector('#bracket')).render(<Page/>)

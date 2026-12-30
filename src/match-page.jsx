@@ -5,6 +5,7 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { MotionConfig, motion } from 'motion/react'
 import './chat-entry.js'
 import { motionOff, setupMotion, subscribeMotion } from './motion.js'
+import { setupAurora } from './aurora.js'
 import { Champion, GameStats, clock } from './game-stats.jsx'
 import { tournamentGame } from './matches.js'
 import { when } from './tournament.js'
@@ -91,4 +92,5 @@ function Page() {
 }
 
 setupMotion()
+setupAurora()
 createRoot(document.querySelector('#match')).render(<Page/>)
