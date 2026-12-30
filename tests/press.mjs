@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
 const event = 'tournaments/rift-crown/'
-const paths = ['', 'tournaments/', 'teams/', 'account/?demo', 'organize/', event, event + 'register/?demo', event + 'scrims/', event + 'team/', event + 'draft/', 'draft.html']
+const paths = ['', 'tournaments/', 'tournaments/hextech-cup/', 'tournaments/nexus-open/', 'tournaments/void-series/', 'teams/', 'account/?demo', 'organize/', event, event + 'register/?demo', event + 'scrims/', event + 'team/', event + 'draft/', 'draft.html']
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
 await server.listen()
 const base = server.resolvedUrls.local[0]
@@ -58,12 +58,12 @@ try {
   }
 
   // Kinds, the keyboard and touch.
-  const home = await open('tournaments/')
+  const home = await open('')
   await record(home)
   const bell = home.locator('.bell-button')
   await bell.press('Enter')
   assert((await names(home)).includes('rotate'))
-  await home.locator('.switcher').last().click()
+  await home.locator('.switcher button').last().click()
   assert((await names(home)).includes('translate'))
   const touch = await home.evaluate(() => {
     window.played.length = 0

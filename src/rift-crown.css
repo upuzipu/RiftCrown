@@ -24,14 +24,10 @@
   color: var(--ink);
   background: var(--bg);
 }
-summary:hover,
-details[open] summary {
-  color: var(--ink);
-}
-section :is(button, a, .cta, .rules-link, summary, h3) {
+section :is(button, a, .cta, .rules-link, h3) {
   font-weight: 650;
 }
-section :is(.cta, .rules-link, .lead, summary),
+section :is(.cta, .rules-link, .lead),
 #events h3,
 .rounds h3,
 .briefing strong {
@@ -51,7 +47,7 @@ section :is(.cta, .rules-link, .lead, summary),
 }
 .eyebrow, .facts, .briefing p, .days button span, #brief-date, #brief-times,
 [data-section="home"] strong, [data-section="prizes"] strong,
-[data-section="faq"] p:last-child strong, #events strong, .payouts strong {
+#events strong, .payouts strong {
   font-family: var(--mono);
   font-weight: 500;
   letter-spacing: normal;
@@ -169,21 +165,41 @@ section :is(.cta, .rules-link, .lead, summary),
 #prizes h2 {
   font-size: 2.7vw;
 }
-#faq h2 {
-  font-size: 4.65vw;
-  line-height: 1.1;
+#draft { background: var(--bg); }
+#draft .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5vw;
 }
-summary {
-  padding: 1.95vw 0;
-  font-size: 2.23vw;
+#draft h2 { font-size: 5.3vw; }
+#draft .lead { font-size: 2vw; }
+#draft .cta {
+  grid-column: 1 / -1;
+  justify-self: center;
+  font-size: 1.6vw;
 }
-summary:hover::after, details[open] summary::after {
-  color: var(--swatch);
+.briefing [data-section="draft"] p:last-child { width: 15vw; }
+.draft-roles {
+  grid-column: 1 / -1;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
 }
-details p {
-  font-size: 1.85vw;
-  line-height: 1.5;
-  padding-bottom: 2vw;
+.draft-roles li {
+  display: grid;
+  justify-items: center;
+  gap: 1.4vw;
+  font-size: 1.8vw;
+  border-right: 1px solid var(--line);
+}
+.draft-roles li:last-child { border: none; }
+.draft-roles svg {
+  width: 6vw;
+  height: 6vw;
+  stroke: none;
+  fill: var(--swatch);
 }
 #join h2 {
   font-size: 6.5vw;
@@ -192,7 +208,15 @@ details p {
   width: 42vw;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-flat]) #faq,
+  main:not([data-flat]) #draft {
+    display: grid;
+    min-height: calc(var(--view) * .95);
+    padding-block: calc(var(--view) * .24) calc(var(--view) * .05);
+    align-content: center;
+  }
+  main:not([data-flat]) #draft .wrap {
+    row-gap: clamp(5vw, var(--view) * .07, 8vw);
+  }
   main:not([data-flat]) #schedule {
     padding-top: min(17vw, 33svh);
   }

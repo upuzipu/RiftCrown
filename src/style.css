@@ -271,7 +271,6 @@ section {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #faq h2 { align-self: start; margin-left: 2vw; }
   #join h2 { margin-left: 1.5vw; font-size: 6vw; }
   .paper section h2 {
     width: fit-content;
@@ -407,8 +406,7 @@ section h2 {
   font-size: 2.25vw;
   letter-spacing: -0.03em;
 }
-.rounds p,
-details p {
+.rounds p {
   color: var(--muted);
 }
 .split {
@@ -489,48 +487,8 @@ details p {
 .payouts strong {
   font-size: 1.7vw;
 }
-.prize-copy .cta,
-.questions .rules-link {
+.prize-copy .cta {
   margin-top: 2.4vw;
-}
-#faq {
-  background: var(--bg);
-}
-.questions {
-  display: grid;
-  grid-template-columns: 39% 61%;
-}
-details {
-  border-top: 1px solid var(--line);
-}
-details:last-of-type {
-  border-bottom: 1px solid var(--line);
-}
-summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  list-style: none;
-  padding: 1.55vw 0;
-  font-size: 1.8vw;
-  font-weight: 690;
-  letter-spacing: -0.04em;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-summary::after {
-  content: '+';
-  font-size: 1.3em;
-  font-weight: 400;
-  line-height: 1;
-}
-details[open] summary::after {
-  content: '−';
-}
-details p {
-  width: 90%;
-  padding: 0 0 1.6vw;
 }
 #join {
   display: grid;
@@ -611,9 +569,6 @@ details p {
   }
   .days button {
     padding: 1.4vw 1.8vw;
-  }
-  summary {
-    font-size: 2vw;
   }
 }
 html:has(dialog[open]) {

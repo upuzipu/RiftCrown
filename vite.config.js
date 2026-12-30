@@ -1,3 +1,4 @@
+import { events } from './src/catalog-events.js'
 import { themes, themeKey } from './src/themes.js'
 import { defineConfig, loadEnv } from 'vite'
 import { createApi } from './server/api.js'
@@ -17,18 +18,23 @@ export default defineConfig(({ mode }) => {
     server.middlewares.use((req, res, next) => {
       // Preserve direct links and the existing Discord /account callback.
       if (req.method === 'GET' || req.method === 'HEAD') {
-        req.url = req.url.replace(/^\/(account|teams|organize|tournaments|tournaments\/rift-crown(?:\/(?:scrims|team|draft|register|bracket|match))?)(?=\?|$)/, '/$1/')
+        const path = req.url.split('?', 1)[0]
+        if (routes.has(path)) req.url = path + '/' + req.url.slice(path.length)
       }
       next()
     })
   }
-  const input = ['index.html', 'tournaments/index.html', 'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
+  const input = ['index.html', 'tournaments/index.html',
+    ...events.filter(event => event.slug).map(event => 'tournaments/' + event.slug + '/index.html'),
+    'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
     'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html',
     'tournaments/rift-crown/bracket/index.html', 'tournaments/rift-crown/match/index.html', 'draft.html']
+  const base = pages ? '/RiftCrown/' : '/'
+  const routes = new Set(input.filter(file => file.endsWith('/index.html')).map(file => base + file.slice(0, -'/index.html'.length)))
   return {
     publicDir: false,
     appType: 'mpa',
-    base: pages ? '/RiftCrown/' : '/',
+    base,
     build: {
       license: { fileName: 'dependencies.txt' },
       rolldownOptions: {

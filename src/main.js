@@ -1,3 +1,5 @@
+import { icons } from './role-paths.js'
+import { tournaments } from './applications.js'
 import { days } from './schedule.js'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -11,6 +13,12 @@ if (import.meta.env.MODE === 'pages') {
   el('[data-section="join"] strong').textContent = 'Демо'
   el('#join .cta span').textContent = 'Демо регистрации'
 }
+
+el('.draft-roles').innerHTML = tournaments['rift-crown'].roles.map((name, i) => {
+  const [place, map] = icons[i]
+  const outline = map ? '<path d="' + map + '" opacity="0.32"/>' : ''
+  return '<li><svg viewBox="0 0 34 34" aria-hidden="true">' + outline + '<path d="' + place + '"/></svg>' + name + '</li>'
+}).join('')
 
 const buttons = all('.days button')
 function displayDay(index, animate) {
@@ -54,15 +62,6 @@ const calendar = [
 ].join('\r\n')
 const calendarUrl = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar' }))
 el('#calendar-link').href = calendarUrl
-for (const detail of all('details')) {
-  detail.ontoggle = () => {
-    if (detail.open) {
-      for (const other of all('details')) if (other !== detail) other.open = false
-      if (!reduced) gsap.from(detail.querySelector('p'), { opacity: 0, duration: 0.35 })
-    }
-    ScrollTrigger.refresh()
-  }
-}
 function openModal(dialog) {
   dialog.showModal()
   if (!reduced) gsap.fromTo(dialog, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35 })

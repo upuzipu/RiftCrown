@@ -57,9 +57,9 @@
       <p data-anchor=".pot">Призовой фонд<strong>500 000 ₽</strong></p>
       <p data-anchor=".payouts > div:first-child">Победителю<strong>300 000 ₽</strong></p>
     </div>
-    <div data-section="faq" hidden>
-      <p data-anchor="#faq .rules-link">Участие<strong>Бесплатно</strong></p>
-      <p data-anchor="#faq details:nth-child(4) summary">Подтверждение · МСК<strong>11:00–11:45</strong></p>
+    <div data-section="draft" hidden>
+      <p data-anchor=".draft-roles">Состав<strong>5 ролей</strong></p>
+      <p data-anchor="#draft .cta">Демо<strong>За капитана</strong></p>
     </div>
     <div data-section="join" hidden>
       <p data-anchor="#join .cta">Профиль<strong>Discord</strong></p>
@@ -125,19 +125,12 @@
           </div>
         </div>
       </section>
-      <section id="faq">
+      <section id="draft">
         <div class="wrap">
-          <div class="questions">
-            <h2>Вопросы<br>и ответы</h2>
-            <div class="answers">
-            <details><summary>Кто может участвовать?</summary><p>Подойдёт любой ранг. Нужен активный аккаунт на сервере RU. Участие бесплатное.</p></details>
-            <details><summary>Нужна своя команда?</summary><p>Нет. Капитаны по очереди выбирают игроков на драфте. Играть можно только за одну команду.</p></details>
-            <details><summary>Как указать Riot ID?</summary><p>В личном кабинете укажите игровое имя и тег через решётку, например Мидлейнер#RU1.</p></details>
-            <details><summary>Когда капитан подтверждает состав?</summary><p>13 марта с 11:00 до 11:45 МСК в лобби турнира. Приглашение придёт на указанный Riot ID.</p></details>
-            <details><summary>Что делать, если пропала связь?</summary><p>Введите /pause и напишите причину в общий чат. У каждой команды есть 10 минут паузы на игру.</p></details>
-            <button class="rules-link" data-rules><svg viewBox="0 0 24 24"><use href="#rules"/></svg>Регламент</button>
-            </div>
-          </div>
+          <h2>Драфт<br>игроков</h2>
+          <p class="lead">Капитаны по очереди выбирают игроков из общего пула. На каждую роль в команде нужно выбрать одного игрока.</p>
+          <ol class="draft-roles"></ol>
+          <a class="cta" href="%BASE_URL%tournaments/rift-crown/draft/">Попробовать драфт за капитана</a>
         </div>
       </section>
       <section id="join">

@@ -103,11 +103,11 @@ function flight(initial) {
   function measureType() {
     const selector = `#home .wrap > *, .wrap h2, .wrap .lead, .rounds b, .rounds h3, .rounds p,
       #calendar-link, .days > *, #events > div, .pot, .payouts > div,
-      summary, details p, .prize-copy .cta, .join-copy .cta, .questions .rules-link`
+      .draft-roles li, #draft .cta, .prize-copy .cta, .join-copy .cta`
     const labels = [...page.querySelectorAll(selector)].map(node => ({
       node, ...centerOf(node),
       display: node.matches('h1, h2:not(.prize-copy h2), .pot'),
-      tall: node.matches('#join h2, #faq h2, .pot'),
+      tall: node.matches('#join h2, #draft h2, .pot'),
       size: node.offsetHeight,
       hero: node.tagName === 'H1',
     }))
