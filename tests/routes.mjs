@@ -1,3 +1,4 @@
+import './moscow.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build, createServer, preview } from 'vite'

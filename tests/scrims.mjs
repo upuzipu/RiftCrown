@@ -1,3 +1,4 @@
+import './moscow.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -48,7 +49,7 @@ assert.deepEqual(titles(foxes), ['Противник найден', 'Скрим 
 assert.deepEqual(titles(captain), ['Скрим состоится'])
 assert.deepEqual(titles(home.players[4].id), ['Скрим состоится'])
 assert.deepEqual(titles(teamById('anvil').players[0].id), [])
-assert.match(notesFor(state, captain)[0].text, /Ночные лисы — Северный ветер, понедельник, 4 января, 19:00–22:00 МСК/)
+assert.match(notesFor(state, captain)[0].text, /Ночные лисы — Северный ветер, пн, 4 января, 19:00–22:00$/)
 assert(toggleHours(state, captain, offer.slots, false, now).hours[captain].includes(offer.slots[0]), 'booked hours stay')
 assert.equal(cancel(state, home.players[1].id, offer.id, now), state)
 assert(free(cancel(state, foxes, offer.id, now)).some(item => item.id === offer.id))
@@ -98,6 +99,7 @@ const hours = bookings(full, now).flatMap(item => [item.from, item.to].flatMap(t
 assert.equal(new Set(hours).size, hours.length, 'no team plays twice in one hour')
 assert.deepEqual(restore({ searching: true, lots: [['bad'], [], null], hours: { north0: ['bad'] }, bookings: [{ team: 'none' }, null], notes: [{}] }), initialState())
 assert.deepEqual(restore(JSON.parse(JSON.stringify(full))), full)
+assert.deepEqual(restore({ notes: [{ id: 1, at: 1, teams: ['north'], title: 'Скрим состоится', text: 'A — B, 19:00–22:00 МСК.' }] }).notes, [], 'notes with a Moscow label are dropped')
 assert.equal(listing(initialState(), captain, '2027-03-13T00').length, 0)
 assert.equal(averageRank(teamById('anvil')), 'Изумруд III')
 assert(viewers.length === 10)
@@ -218,7 +220,9 @@ try {
   await shot('request')
   await sign.click()
   await panel.waitFor()
-  assert.equal(await own.count(), 2)
+  // The new lot opens its day.
+  await page.locator('[role=tab]:nth-child(2)[data-state=active]').waitFor()
+  await page.waitForFunction(() => document.querySelectorAll('.offer .text-link').length === 1)
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rift-crown:scrims')).lots.map(item => [item.slots.length, item.sign?.length])), [[3, undefined], [3, 1]])
   await shot('lots')
   await page.keyboard.press('Escape')
@@ -240,11 +244,13 @@ try {
   await slide(216, 60)
   await panel.waitFor({ state: 'detached' })
   // The card of the lot shows the signature that the captain has drawn.
-  await own.nth(1).getByRole('button', { name: 'Северный ветер', exact: true }).click()
+  await own.first().getByRole('button', { name: 'Северный ветер', exact: true }).click()
   assert(await page.locator('.signed').getByRole('img', { name: 'Подпись капитана: Вега' }).locator('path').count() > 5)
   await page.locator('.team-card').screenshot({ path: '.local/scrims/signed.png' })
   await page.keyboard.press('Escape')
-  await own.nth(1).getByRole('button', { name: /Снять лот/ }).click()
+  await own.first().getByRole('button', { name: /Снять лот/ }).click()
+  await own.waitFor({ state: 'detached' })
+  await page.getByRole('tab').first().click()
   await page.waitForFunction(() => document.querySelectorAll('.offer .text-link').length === 1)
   assert.equal(await page.getByRole('button', { name: 'Показать ещё неделю' }).count(), 0)
 
@@ -264,20 +270,19 @@ try {
   await rival.goto(root + 'scrims')
   await rival.getByLabel('Смотреть как').selectOption(foxes)
   const card = page.locator('.offer').first()
-  // Only the open blade shows its button. The strip of offers opens the one under the pointer.
-  await rival.locator('.blade', { hasText: 'Северный ветер' }).first().hover()
   await rival.getByRole('button', { name: /Принять скрим: Северный ветер, пн, 4 января/ }).click()
-  await rival.locator('.versus-card').waitFor()
-  // A captain with many scrims sees the next one large and a short list of the others.
-  assert.equal(await rival.locator('[data-zone=mine] .taken').count(), 6)
+  await rival.locator('.mine', { hasText: 'Северный ветер' }).waitFor()
+  // A captain with many scrims sees six cards of the same size first.
+  assert.equal(await rival.locator('.mine').count(), 6)
+  assert.equal(new Set(await rival.locator('.mine').evaluateAll(cards => cards.map(card => card.offsetWidth + 'x' + card.offsetHeight))).size, 1)
   await rival.getByRole('button', { name: /Показать все/ }).first().click()
-  assert(await rival.locator('[data-zone=mine] .taken').count() > 6)
+  assert(await rival.locator('.mine').count() > 6)
   await rival.locator('.toast', { hasText: 'Скрим состоится' }).waitFor()
   assert.equal(await rival.locator('.toast', { hasText: 'Противник найден' }).count(), 0)
   await page.bringToFront()
   await page.locator('.toast', { hasText: 'Противник найден' }).waitFor()
   await page.locator('.toast', { hasText: 'Скрим состоится' }).waitFor()
-  await page.locator('.versus-card[data-status=busy]').waitFor()
+  await page.locator('.mine[data-status=busy]').waitFor()
   await launcher.waitFor()
   const chat = card.getByRole('button', { name: /Чат с командой «Ночные лисы»/ })
   const otherChat = rival.getByRole('button', { name: /Чат с командой «Северный ветер»/ })
@@ -329,18 +334,21 @@ try {
   for (const part of ['.rim', '.offer-dent']) await page.waitForFunction(name => getComputedStyle(document.querySelector('.offer ' + name)).opacity === '1', part)
   assert.equal(await card.evaluate(element => getComputedStyle(element).transform), 'none')
 
-  // Every card shows the emblem of the average rank. Blades that do not fit scroll by day.
-  assert.equal(await page.locator('.offer:not(:has(.crest img))').count(), 0)
-  await page.setViewportSize({ width: 1100, height: 900 })
-  const strip = page.locator('.blades')
-  const day = page.locator('.strip-days button').last()
-  await day.click()
-  await page.waitForFunction(() => document.querySelector('.strip-days button:last-child').dataset.seen)
-  assert(await strip.evaluate(node => node.scrollLeft > 0))
-  await page.locator('.strip-turn button:last-child:disabled').waitFor()
-  await page.getByRole('button', { name: 'Предыдущие офферы' }).click()
-  await page.locator('.strip-turn button:last-child:enabled').waitFor()
-  await page.setViewportSize({ width: 1512, height: 945 })
+  // Every card shows its rank mark. The page holds the offers of one day, the days change with a press or the keyboard.
+  assert.equal(await page.locator('.offer:not(:has(.crest path))').count(), 0)
+  const days = page.getByRole('tab')
+  const total = Number(await page.locator('[data-zone=free] sup').textContent())
+  const counts = await days.locator('small').allTextContents()
+  assert.equal(counts.reduce((sum, value) => sum + Number(value), 0), total)
+  const shows = count => page.waitForFunction(number => document.querySelectorAll('.blade').length === number, Number(count))
+  await shows(counts[0])
+  await days.last().click()
+  await shows(counts.at(-1))
+  assert(await page.getByRole('button', { name: 'Следующий день' }).isDisabled())
+  await page.getByRole('button', { name: 'Предыдущий день' }).click()
+  await shows(counts.at(-2))
+  await days.nth(counts.length - 2).press('Home')
+  await shows(counts[0])
 
   // The pinned card opens team details with the scrim and its cancel button.
   const opener = card.getByRole('button', { name: 'Ночные лисы', exact: true })
@@ -368,6 +376,13 @@ try {
   assert.equal(await bell.getAttribute('aria-label'), 'Уведомления, непрочитанных: 2')
   await bell.click()
   assert.equal(await page.locator('.bell-panel li').count(), 2)
+  // Cleared notes do not come back after a reload.
+  await page.getByRole('button', { name: 'Очистить уведомления' }).click()
+  await page.getByText('Уведомлений пока нет.').waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Очистить уведомления' }).count(), 0)
+  await page.reload()
+  await bell.click()
+  await page.getByText('Уведомлений пока нет.').waitFor()
   await page.keyboard.press('Escape')
   assert.equal(await bell.getAttribute('aria-label'), 'Уведомления')
   assert(await bell.evaluate(element => element === document.activeElement))
@@ -387,6 +402,38 @@ try {
     await composer.waitFor({ state: 'hidden' })
     assert(await launcher.evaluate(node => node === document.activeElement))
     assert.equal(await page.locator('.toast').count(), 0, 'a toast is shown once')
+  }
+
+  // An ordinary player sees the offers without controls.
+  await page.setViewportSize({ width: 1512, height: 945 })
+  await page.goto(root + 'scrims/')
+  await page.getByLabel('Смотреть как').selectOption(home.players[1].id)
+  await page.locator('.blade').first().waitFor()
+  assert.equal(await page.locator('.blade .sc-action, .blade p').count(), 0)
+  await page.getByLabel('Смотреть как').selectOption(captain)
+  // The draft opens from a running scrim only.
+  assert.equal(await page.locator('.mine .draft-link').count(), 0)
+  await context.clock.setFixedTime(new Date('2027-01-04T17:30:00Z'))
+  await page.reload()
+  const link = new URL(await page.locator('.mine[data-status=live] .draft-link').getAttribute('href'), site)
+  assert.equal(link.pathname, '/draft.html')
+  assert.deepEqual(['team0', 'team1'].map(key => link.searchParams.get(key)), ['Северный ветер', 'Ночные лисы'])
+  await shot('live')
+
+  // The same hours on the clock of another visitor. In Vladivostok the evening belongs to the next day.
+  for (const [timezoneId, offer, day, start] of [['Europe/Warsaw', '17:00–20:00', '4 января', '10:00'], ['Asia/Vladivostok', '02:00–05:00', '5 января', '19:00']]) {
+    const away = await browser.newContext({ viewport: { width: 1512, height: 945 }, reducedMotion: 'reduce', timezoneId })
+    await away.clock.setFixedTime(time)
+    const visitor = await away.newPage()
+    visitor.on('pageerror', error => errors.push(error.message))
+    await visitor.goto(root + 'scrims/')
+    await visitor.getByRole('tab', { name: new RegExp('^' + day) }).click()
+    await visitor.locator('.blade', { hasText: 'Ночные лисы' }).getByText(offer).waitFor()
+    await visitor.goto(root + 'team/')
+    await visitor.getByRole('button', { name: new RegExp('^' + (timezoneId === 'Europe/Warsaw' ? '17:00' : '02:00')) }).first().waitFor()
+    await visitor.goto(site)
+    assert.equal(await visitor.locator('.matchday time').nth(1).textContent(), start)
+    await away.close()
   }
 
   // Next day the scrim is in the account history.

@@ -5,10 +5,11 @@ import * as Popover from '@radix-ui/react-popover'
 import '@arclux/arc-ui/button'
 import { GameStats, Pills, ScoreRing, Splash, clock, oneDecimal, roleName, useStill } from './game-stats.jsx'
 import { history, points } from './matches.js'
+import { localClock, moment } from './local-time.js'
 import { useScrims } from './scrims-ui.jsx'
 import './history.css'
 
-const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const dayFormat = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' })
 const shown = 5
 
 function Rules() {
@@ -58,7 +59,7 @@ function Match({ game, index }) {
 export function DemoHistory() {
   const { state, now } = useScrims()
   const games = useMemo(() => history(state, now).map(game => ({
-    ...game, when: dayFormat.format(new Date(game.date + 'T00:00Z')) + ', ' + game.time,
+    ...game, when: dayFormat.format(moment(game.date, game.time)) + ', ' + localClock(moment(game.date, game.time)),
   })), [state, now])
   return <History games={games} demo/>
 }

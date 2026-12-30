@@ -1,4 +1,5 @@
 import { minimumPool, modes } from './champion-draft.js'
+import { localClock } from './local-time.js'
 import { captains, champion, finished, initialState as newDraft, pools, random, restore as restoreDraft, roles, shuffle, skipTo, team as lineup } from './player-draft.js'
 
 // A tournament after the player draft: five formats for 8 or 16 teams. Teams beyond the draft and all results are fictional.
@@ -267,7 +268,7 @@ function schedule(matches) {
   const waves = matches.at(-1).wave + 1
   const daily = Math.min(4, Math.ceil(waves / 2))
   for (const match of matches) {
-    const start = new Date(Date.UTC(2027, 2, 13 + Math.floor(match.wave / daily), 12, match.wave % daily * 150))
+    const start = new Date(Date.UTC(2027, 2, 13 + Math.floor(match.wave / daily), 9, match.wave % daily * 150))
     match.date = start.toISOString()
   }
 }
@@ -300,6 +301,6 @@ export function statusOf({ matches, stages, champion }, team) {
   if (first.kind === 'swiss' && !first.out.some(row => row.id === team) && !pathOf(matches, team).some(match => match.stage !== 'swiss')) return 'В игре'
   return 'Вылет'
 }
-const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const longDay = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-export const when = (match, long) => (long ? longDay : day).format(new Date(match.date)).replace('.', '') + ', ' + match.date.slice(11, 16)
+const day = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short' })
+const longDay = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' })
+export const when = (match, long) => (long ? longDay : day).format(new Date(match.date)).replace('.', '') + ', ' + localClock(new Date(match.date))

@@ -71,7 +71,7 @@ function TournamentCard({ slug, team, viewer, calendar, next }) {
       <p>{tournament.dates}</p>
       <Lineup team={team} viewer={viewer}/>
       {next && <p className="next-scrim"><Clock3 aria-hidden="true"/>
-        {shortDay(next.slots[0])}, {timeRange(next.slots)} МСК · {next.opponent}
+        {shortDay(next.slots[0])}, {timeRange(next.slots)} · {next.opponent}
       </p>}
     </div>
     <div className="team-actions">

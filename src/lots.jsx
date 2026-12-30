@@ -31,7 +31,7 @@ function Request({ slots, onSign, onClose }) {
     <dl>
       <div><dt>Команда</dt><dd>{home.name}</dd></div>
       <div><dt>Дата</dt><dd>{longDay(slots[0])}</dd></div>
-      <div><dt>Время</dt><dd>{timeRange(slots)} МСК</dd></div>
+      <div><dt>Время</dt><dd>{timeRange(slots)}</dd></div>
       <div><dt>Капитан</dt><dd>{name(home.players[0])}</dd></div>
     </dl>
     <Signature name={name(home.players[0])} typed={typed} signed={signed} strokes={strokes} onChange={setStrokes} onType={setTyped}/>

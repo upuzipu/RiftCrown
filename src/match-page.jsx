@@ -66,7 +66,7 @@ function Page() {
   return <MotionConfig reducedMotion={still ? 'always' : 'never'}>
     {back}
     <h1 className="match-title">{match.title}</h1>
-    <p className="match-facts"><strong>BO{match.bo}</strong><span>{when(match, true)} МСК</span><span>{played ? 'Сыгран' : event.next === match.id ? 'Следующий матч' : 'Впереди'}</span>{played && <a href="#draft">Драфт и статистика</a>}</p>
+    <p className="match-facts"><strong>BO{match.bo}</strong><span>{when(match, true)}</span><span>{played ? 'Сыгран' : event.next === match.id ? 'Следующий матч' : 'Впереди'}</span>{played && <a href="#draft">Драфт и статистика</a>}</p>
     <div className="versus-board">
       {[0, 1].map(side => {
         const team = teams[side]

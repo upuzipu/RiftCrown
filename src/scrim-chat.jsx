@@ -6,7 +6,7 @@ import { markRead, unreadCount, update } from './scrims-store.js'
 import { Emblem, EmblemIcon } from './scrims-ui.jsx'
 import './scrim-chat.css'
 
-const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' })
+const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' })
 
 // Inspired by https://bencho.dev/blocks/eye-tracker. Only visible faces follow the pointer.
 export function Eyes() {
@@ -114,7 +114,7 @@ export function Conversation({ id, viewer, team, slots, room, messages = [], onB
   return <>
     <div className="chat-heading">
       {onBack ? <button className="chat-back" type="button" aria-label="Все чаты скримов" onClick={onBack}><ArrowLeft/></button> : <Eyes/>}
-      <div><strong>{team.name}</strong><p>{shortDay(slots[0])} · {timeRange(slots)} МСК</p></div>
+      <div><strong>{team.name}</strong><p>{shortDay(slots[0])} · {timeRange(slots)}</p></div>
       <CloseChat id={id}/>
     </div>
     <div className="chat-log" ref={log} role="log" aria-label="Сообщения">

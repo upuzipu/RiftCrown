@@ -18,8 +18,8 @@ const seen = {}
 function marks(viewer) {
   let saved
   try { saved = JSON.parse(localStorage.getItem('rift-crown:bell:' + viewer)) } catch { /* Storage is disabled. */ }
-  const known = seen[viewer] ??= { read: 0, toasted: 0 }
-  for (const field of ['read', 'toasted']) if (saved?.[field] > known[field]) known[field] = saved[field]
+  const known = seen[viewer] ??= { read: 0, toasted: 0, cleared: 0 }
+  for (const field of Object.keys(known)) if (saved?.[field] > known[field]) known[field] = saved[field]
   return known
 }
 function mark(viewer, field, id) {
@@ -31,10 +31,12 @@ const root = document.querySelector('.topbar .bell')
 root.innerHTML = `<button type="button" class="bell-button" aria-expanded="false" aria-controls="bell-panel">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><b hidden></b>
 </button>
-<div id="bell-panel" class="bell-panel" role="region" aria-label="Уведомления" hidden><p class="bell-title">Уведомления <span>Демо</span></p><ul></ul></div>`
+<div id="bell-panel" class="bell-panel" role="region" aria-label="Уведомления" hidden><p class="bell-title">Уведомления <span>Демо</span></p><ul></ul>
+  <button type="button" class="bell-clear">Очистить уведомления</button></div>`
 const [button, panel] = root.children
 const badge = button.querySelector('b')
 const list = panel.querySelector('ul')
+const clear = panel.querySelector('.bell-clear')
 const toasts = node('div', 'toasts')
 toasts.setAttribute('role', 'status')
 document.body.append(toasts)
@@ -48,8 +50,11 @@ export function toast({ title, text, undo }) {
   progress.setAttribute('aria-hidden', 'true')
   const hide = () => {
     timer.cancel()
+    // The place of the toast closes together with it, so the others slide down.
+    item.style.height = item.offsetHeight + 'px'
+    item.getBoundingClientRect()
     item.classList.add('leaving')
-    setTimeout(() => item.remove(), 200)
+    setTimeout(() => item.remove(), 260)
   }
   if (undo) {
     const icon = node('span', 'toast-done')
@@ -73,7 +78,7 @@ export function toast({ title, text, undo }) {
   item.append(progress)
   toasts.append(item)
   // One clock for both the countdown and dismissal, including pauses.
-  const timer = progress.animate({transform: ['scaleX(1)', 'scaleX(0)']}, {duration: 8000, fill: 'forwards'})
+  const timer = progress.animate({transform: ['scaleX(1)', 'scaleX(0)']}, {duration: undo ? 8000 : 5000, fill: 'forwards'})
   timer.onfinish = hide
   let hovered = false
   item.onpointerenter = event => {
@@ -93,7 +98,7 @@ export function toast({ title, text, undo }) {
 
 function render() {
   const { state, viewer } = current()
-  const notes = notesFor(state, viewer)
+  const notes = notesFor(state, viewer).filter(item => item.id > marks(viewer).cleared)
   const latest = notes.at(-1)?.id ?? 0
   const { toasted } = marks(viewer)
   if (latest > toasted && !document.hidden) {
@@ -110,6 +115,7 @@ function render() {
     row.append(node('strong', '', item.title), node('p', '', item.text), node('time', '', time.format(item.at)))
     return row
   }))
+  clear.hidden = !notes.length
   if (!notes.length) list.append(node('li', 'bell-empty', 'Уведомлений пока нет.'))
 }
 
@@ -119,6 +125,17 @@ function open(value) {
   render()
 }
 button.onclick = () => open(panel.hidden)
+clear.onclick = async () => {
+  const { state, viewer } = current()
+  const last = notesFor(state, viewer).at(-1).id
+  clear.disabled = true
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await Promise.all([...list.children].map((row, index) =>
+    row.animate({ opacity: 0, transform: 'translateX(28px)' }, { duration: 220, delay: Math.min(index, 8) * 35, easing: 'ease-in', fill: 'forwards' }).finished))
+  clear.disabled = false
+  mark(viewer, 'cleared', last)
+  button.focus()
+  render()
+}
 function dismiss(event) {
   if (!panel.hidden && !root.contains(event.target)) open(false)
 }

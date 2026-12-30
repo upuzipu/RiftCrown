@@ -1,3 +1,5 @@
+import { localClock, localDate, moment } from './local-time.js'
+
 // Demo scrims. Teams, players and opponents' hours are fictional until the
 // player draft exists. Slots are Moscow hours, 'YYYY-MM-DDTHH', so they sort as text.
 export const tournamentStart = '2027-03-13'
@@ -55,7 +57,7 @@ export const home = teams[0]
 export const captain = home.players[0].id
 export const teamById = id => teams.find(team => team.id === id)
 
-const isCaptain = viewer => teams.some(team => team.players[0].id === viewer)
+export const isCaptain = viewer => teams.some(team => team.players[0].id === viewer)
 export const teamOf = viewer => teams.find(team => team.players.some(item => item.id === viewer))
 // The demo can be viewed as our whole roster and as the other captains.
 export const viewers = [...home.players, ...teams.slice(1).map(team => team.players[0])].map(item => item.id)
@@ -78,14 +80,25 @@ export const nowSlot = (date = Date.now()) => new Date(date + 3 * 3600000).toISO
 export const slot = (day, hour) => day + 'T' + String(hour).padStart(2, '0')
 export const addDays = (day, count) => new Date(Date.parse(day) + count * 86400000).toISOString().slice(0, 10)
 export const weekday = day => new Date(day).getUTCDay()
+const slotTime = item => moment(item.slice(0, 10), item.slice(11) + ':00')
+// A slot is shown in the time zone of the visitor, a bare 'YYYY-MM-DD' stays the same day everywhere.
 const format = options => {
-  const formatter = new Intl.DateTimeFormat('ru', { ...options, timeZone: 'UTC' })
-  return day => formatter.format(new Date(day.slice(0, 10)))
+  const local = new Intl.DateTimeFormat('ru', options)
+  const plain = new Intl.DateTimeFormat('ru', { ...options, timeZone: 'UTC' })
+  return item => item.length > 10 ? local.format(slotTime(item)) : plain.format(new Date(item))
 }
 export const longDay = format({ weekday: 'long', day: 'numeric', month: 'long' })
 export const shortDay = format({ weekday: 'short', day: 'numeric', month: 'long' })
-export const timeRange = slots =>
-  slots[0].slice(11) + ':00–' + String(Number(slots.at(-1).slice(11)) + 1).padStart(2, '0') + ':00'
+export const slotClock = item => localClock(slotTime(item))
+export const timeRange = slots => slotClock(slots[0]) + '–' + localClock(slotTime(slots.at(-1)).getTime() + 3600000)
+// The calendar asks for the day of every hour on each render.
+const slotDays = new Map()
+export function slotDay(item) {
+  if (!slotDays.has(item)) slotDays.set(item, localDate(slotTime(item)))
+  return slotDays.get(item)
+}
+// All playing hours that fall on one day of the visitor.
+export const daySlots = day => [-1, 0, 1].flatMap(shift => hours.map(hour => slot(addDays(day, shift), hour))).filter(item => slotDay(item) === day)
 
 function weekly(pattern, now) {
   const result = []
@@ -118,7 +131,9 @@ export function restore(value) {
       .map(item => ({ ...item, sign: validSign(item.sign) ? item.sign : null }))
   if (Array.isArray(value.notes))
     state.notes = value.notes.filter(item => item && Number.isInteger(item.id) && Number.isFinite(item.at) && Array.isArray(item.teams) &&
-      typeof item.title === 'string' && typeof item.text === 'string')
+      typeof item.title === 'string' && typeof item.text === 'string' &&
+      // Older notes have a Moscow time inside the text.
+      (item.slots ? validSlots(item.slots) && item.slots.length : !item.text.endsWith(' МСК.')))
   for (const [room, messages] of Object.entries(value.chats ?? {})) {
     if (!room.startsWith('scrim:') || !Array.isArray(messages)) continue
     state.chats[room] = messages.slice(-chatLimit).filter(message =>
@@ -153,9 +168,13 @@ export function freeHours(state, id, now) {
   return teamHours(state, id, now).filter(item => !busy.has(item))
 }
 
+// Every offer on the page asks for it, so the last answer is kept.
+let ready = {}
 export function readiness(state, now) {
-  const missing = home.players.filter(({ id }) => !memberHours(state, id, now).length)
-  return { missing, common: commonHours(state, now) }
+  if (ready.state !== state || ready.now !== now) ready = {
+    state, now, missing: home.players.filter(({ id }) => !memberHours(state, id, now).length), common: commonHours(state, now),
+  }
+  return ready
 }
 
 // Consecutive hours of one day become one range.
@@ -229,10 +248,11 @@ function notify(state, notes, at) {
   const last = Math.max(state.notes.at(-1)?.id ?? 0, at)
   return { ...state, notes: [...state.notes, ...notes.map((item, index) => ({ ...item, id: last + index + 1, at }))].slice(-60) }
 }
+// The time is added when a note is shown, because the teams may live in different time zones.
 export const notesFor = (state, viewer) => state.notes
   .filter(item => item.teams.includes(teamOf(viewer).id) && (!item.captain || isCaptain(viewer)))
-const describe = ({ from, to, slots }) =>
-  teamById(to).name + ' — ' + teamById(from).name + ', ' + longDay(slots[0]) + ', ' + timeRange(slots) + ' МСК.'
+  .map(item => item.slots ? { ...item, text: item.text + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots) } : item)
+const describe = ({ from, to, slots }) => ({ text: teamById(to).name + ' — ' + teamById(from).name, slots })
 
 // Why the viewer cannot accept this offer. Empty when they can.
 export function refusal(state, viewer, offer, now) {
@@ -253,7 +273,7 @@ export function accept(state, viewer, id, now, at = Date.now()) {
   const booking = { id, from, to: offer.team, slots: offer.shared, sign: offer.sign, acceptedAt: at }
   return { state: notify({ ...state, bookings: [...state.bookings, booking] }, [
     { teams: [offer.team], captain: true, title: 'Противник найден', text: 'Команда «' + teamById(from).name + '» приняла ваш оффер.' },
-    { teams: [from, offer.team], title: 'Скрим состоится', text: describe(booking) },
+    { teams: [from, offer.team], title: 'Скрим состоится', ...describe(booking) },
   ], at) }
 }
 
@@ -265,7 +285,7 @@ export function cancel(state, viewer, id, now, at = Date.now()) {
   const chats = { ...state.chats }
   delete chats[chatRoom(booking)]
   return notify({ ...state, bookings: state.bookings.filter(item => item !== booking), chats },
-    [{ teams: [booking.from, booking.to], title: 'Скрим отменён', text: describe(booking) }], at)
+    [{ teams: [booking.from, booking.to], title: 'Скрим отменён', ...describe(booking) }], at)
 }
 
 // Offer IDs can be reused after cancellation. Demo fixtures also repeat every week.
