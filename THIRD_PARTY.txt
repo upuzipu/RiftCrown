@@ -17,12 +17,8 @@ Bencho (Tilt card: shading and pointer springs, without the rotation)
 https://bencho.dev/blocks/tilt
 Copyright (c) 2026 Lorenzo Cabra
 
-Bencho (Image Compare: the line, its spring and the flick)
-https://bencho.dev/blocks/image-compare
 Bencho (Slide to confirm: the handle, its trail and the spring)
 https://bencho.dev/blocks/slide-confirm
-Bencho (Signature pad: the nib, the rewind and the signed pill)
-https://bencho.dev/blocks/signature
 Copyright (c) 2026 Lorenzo Cabra
 
 beUI (animated badge, task check, metallic button rim, sliding tabs and count-up)
@@ -47,17 +43,19 @@ https://github.com/Leonxlnx/earshot
 Copyright (c) 2026 Leon Lin
 Made from public domain recordings (CC0 1.0): "Pages that Turn #5", "#6" and "#9" by BigSoundBank, VCSL by Versilian Studios.
 
-React Bits (Dot Grid and Liquid Chrome backgrounds, Bounce Cards and Flip Card, used as a part of this site)
+React Bits (Dot Grid and Liquid Chrome backgrounds, Bounce Cards, Flip Card and Swipe Row, used as a part of this site)
 https://reactbits.dev/backgrounds/dot-grid
 https://reactbits.dev/c/backgrounds/liquid-chrome
 https://reactbits.dev/components/bounce-cards
 https://reactbits.dev/micro/flip-card
+https://reactbits.dev/micro/swipe-row
 Copyright (c) 2026 David Haz
 MIT + Commons Clause License Condition v1.0: the components may be used in an application, website, or product,
 and may not be sold, sublicensed, or redistributed themselves, alone, in a bundle, or as a ported version.
 Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 
-Riot Games (position icons in src/role-icon.jsx)
+Riot Games (position icons in src/role-icon.jsx, ranked emblems in src/ranks, trimmed and resized from the official archive)
+https://static.developer.riotgames.com/docs/lol/ranked-emblems-latest.zip
 Copyright Riot Games, Inc. Used under the Riot developer policies, https://developer.riotgames.com/policies/general
 
 The MIT License below covers Arc UI, Evil Charts, the Bencho blocks, beUI, Tremor Blocks, and earshot. Its text also applies to React Bits

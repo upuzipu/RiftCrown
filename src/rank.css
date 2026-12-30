@@ -1,15 +1,6 @@
-.crest.crest {
+.crest {
   flex: none;
-  width: calc(var(--crest, 64px) * 1.5);
+  width: calc(var(--crest, 64px) * 1.35);
   height: var(--crest, 64px);
-  fill: currentcolor;
-  stroke: none;
+  object-fit: contain;
 }
-.crest { color: #8d8a94; }
-.crest[data-tier='bronze'] { color: #c98a5e; }
-.crest[data-tier='silver'] { color: #c3ccd6; }
-.crest[data-tier='gold'] { color: #eebb5c; }
-.crest[data-tier='platinum'] { color: #4fc7cd; }
-.crest[data-tier='emerald'] { color: #35cf80; }
-.crest[data-tier='diamond'] { color: #8aa2ff; }
-.crest[data-tier='master'] { color: #c877f2; }

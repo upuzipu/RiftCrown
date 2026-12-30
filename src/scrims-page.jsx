@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as Tabs from '@radix-ui/react-tabs'
-import { ArrowLeft, ArrowRight, CalendarX2, ExternalLink, Lock, Radio, Swords, X } from 'lucide-react'
+import { CalendarX2, Copy, ExternalLink, Lock, Radio, Swords, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   accept, addDays, averageRank, canCancel, cancel, captain, chatRoom, home, isCaptain, listing, longDay, multisearch, postLot, refusal, shortDay, slotDay, teamById,
@@ -9,13 +9,12 @@ import {
 } from './scrims.js'
 import { update } from './scrims-store.js'
 import { AnimatedBadge, CheckButton } from './beui.jsx'
-import { Compare, Lineup } from './compare.jsx'
 import { MetalRim, useDepth } from './depth.jsx'
 import { AddLot } from './lots.jsx'
-import { Ink } from './signature.jsx'
-import { DemoBar, Emblem, EmblemIcon, useScrims } from './scrims-ui.jsx'
+import { DemoBar, EmblemIcon, useScrims } from './scrims-ui.jsx'
 import { ScrimChat } from './scrim-chat.jsx'
 import { RankCrest } from './rank.jsx'
+import RoleIcon from './role-icon.jsx'
 
 // beUI badge status, label and icon of a taken scrim.
 const badges = {
@@ -38,7 +37,8 @@ const parts = item => {
 }
 // The champion drafter knows the teams of a scrim by their names.
 const draftUrl = item => import.meta.env.BASE_URL + 'draft.html?' + new URLSearchParams({
-  match: 'Скрим', team0: teamById(item.team).name, team1: teamById(item.opponent).name, bestOf: 1,
+  // The day tells two scrims of the same teams apart. It is the Moscow day, so both teams get one link.
+  match: 'Скрим ' + shortDay(item.slots[0].slice(0, 10)).split(', ')[1], team0: teamById(item.team).name, team1: teamById(item.opponent).name, bestOf: 1,
 })
 const DraftLink = ({ item }) => <a className="draft-link" href={draftUrl(item)}><Swords aria-hidden="true"/>Драфт</a>
 
@@ -117,7 +117,6 @@ function Days({ items, ctx }) {
   const days = [...new Set(items.map(dayOf))].sort()
   // The last offer of a day can be taken, then the nearest day opens.
   const day = days.includes(picked) ? picked : days.find(value => value > picked) ?? days.at(-1)
-  const index = days.indexOf(day)
   const shown = items.filter(item => dayOf(item) === day)
   function show(next) {
     setSide(next > day ? 1 : -1)
@@ -132,7 +131,6 @@ function Days({ items, ctx }) {
     if (added && dayOf(added) !== day) show(dayOf(added))
   }, [items])
   return <Tabs.Root value={day} onValueChange={show} className="offer-days">
-    <div className="days-head">
       <Tabs.List className="days-list" aria-label="Дни">{days.map(value => {
         const { week, number, month } = parts({ slots: [value] })
         const count = items.filter(item => dayOf(item) === value).length
@@ -140,11 +138,6 @@ function Days({ items, ctx }) {
           {value === day && <motion.i layoutId="day" transition={{ type: 'spring', stiffness: 420, damping: 36 }}/>}
           <b>{number}</b><span>{week}</span><small>{count}</small></Tabs.Trigger>
       })}</Tabs.List>
-      {days.length > 1 && <div className="days-turn">
-        <button type="button" aria-label="Предыдущий день" disabled={!index} onClick={() => show(days[index - 1])}><ArrowLeft/></button>
-        <button type="button" aria-label="Следующий день" disabled={index === days.length - 1} onClick={() => show(days[index + 1])}><ArrowRight/></button>
-      </div>}
-    </div>
     <div className="days-stage"><AnimatePresence mode="popLayout" custom={side}>
       <Tabs.Content key={day} value={day} forceMount asChild>
         <motion.div className="blades" custom={side} variants={dayMotion} initial="before" animate="shown" exit="after">
@@ -176,6 +169,35 @@ function Short({ items, Card, ctx }) {
   </>
 }
 
+// The same link as in the drafter: both teams open the coin toss and the draft of this scrim.
+function DraftRoom({ item }) {
+  const [note, setNote] = useState('')
+  const url = new URL(draftUrl(item), location.origin).href
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setNote('Ссылка скопирована')
+    } catch { setNote('Не удалось скопировать ссылку') }
+  }
+  return <div className="draft-room">
+    <h3>Ссылка на драфт</h3>
+    <div><input readOnly value={decodeURI(url)} aria-label="Ссылка на драфт" onFocus={event => event.target.select()}/>
+      <button type="button" aria-label="Скопировать ссылку на драфт" title="Скопировать" onClick={copy}><Copy aria-hidden="true"/></button>
+      <DraftLink item={item}/></div>
+    <p role="status">{note}</p>
+  </div>
+}
+
+const Lineup = ({ team }) => <div className="lineup" style={{ '--team': team.color }}>
+  <div className="sc-team"><EmblemIcon team={team}/><h3>{team.name}</h3></div>
+  <ul>{team.players.map((player, role) => <li key={player.id}>
+    <RoleIcon role={role}/>
+    <div><strong>{player.riotId.split('#')[0]}<small>#{player.riotId.split('#')[1]}</small></strong>
+      <p>{player.champions.map(([name]) => name).join(', ')}</p></div>
+    <div className="lineup-rank"><RankCrest rank={player.rank}/><span>{player.rank || 'Без ранга'}</span></div>
+  </li>)}</ul>
+</div>
+
 // The native dialog keeps focus inside, closes on Escape and returns focus.
 function TeamCard({ item, viewer, now, onClose }) {
   const dialog = useRef(null)
@@ -186,39 +208,22 @@ function TeamCard({ item, viewer, now, onClose }) {
   }, [shown])
   const own = teamOf(viewer).id
   const team = item && facing(item, own)
-  // Our roster is on the left when we are one of the sides or may become one.
-  const sides = item && (item.current || !item.opponent ? [teamById(own), team] : [team, teamById(item.opponent)])
-  // The request is signed by the captain who made the offer.
-  const signer = item && teamById(item.team).players[0].riotId.split('#')[0]
-  return <dialog ref={dialog} className="team-card" aria-labelledby="team-card-title" onClose={onClose}
+  // Our roster comes first in our own scrim. A free offer has one team so far.
+  const sides = item && (item.current ? [teamById(own), team] : [team, teamById(item.opponent)]).filter(Boolean)
+  return <dialog ref={dialog} className="team-card" data-sides={sides?.length} aria-labelledby="team-card-title" onClose={onClose}
     onClick={event => event.target === dialog.current && dialog.current.close()}>
     {item && <div>
       <div className="card-head">
-        <Emblem team={team}/>
-        <div><h2 id="team-card-title">{team.name}</h2><p>AVG ранг: {averageRank(team)}</p></div>
+        <div><h2 id="team-card-title">{sides.map(side => side.name).join(' — ')}</h2>
+          <p>{longDay(item.slots[0])}, {timeRange(item.slots)}{item.status === 'live' && <Badge status="live"/>}</p></div>
         <button type="button" className="close" aria-label="Закрыть" onClick={() => dialog.current.close()}><X/></button>
       </div>
-      {item.current && <div className="current-scrim">
-        <div>
-          <p>{item.status === 'live' ? 'Скрим идёт' : 'Ваш текущий скрим'}</p>
-          <strong>{teamById(item.team).name} — {teamById(item.opponent).name}</strong>
-          <p>{longDay(item.slots[0])}, {timeRange(item.slots)}</p>
-        </div>
-        {item.status === 'live' && <DraftLink item={item}/>}
-        {canCancel(viewer, item, now) && <button type="button" className="outline-action"
-          onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить скрим</button>}
-      </div>}
-      {sides[0] === sides[1] ? <Lineup team={team}/> : <Compare key={item.id} left={sides[0]} right={sides[1]}/>}
-      <div className="signed">
-        <div>
-          <h3>Заявка на скрим</h3>
-          <p>{longDay(item.slots[0])}, {timeRange(item.slots)}</p>
-          <p>{teamById(item.team).name}, капитан {signer}</p>
-        </div>
-        <div className="signed-ink"><Ink strokes={item.sign ?? null} name={signer}/></div>
-      </div>
+      {item.current && <DraftRoom key={item.id} item={item}/>}
+      <div className="lineups">{sides.map(side => <Lineup key={side.id} team={side}/>)}</div>
       <div className="card-foot">
-        <a className="cta" href={multisearch(team)} target="_blank" rel="noreferrer">Мультипоиск OP.GG<ExternalLink/></a>
+        <a className="outline-action" href={multisearch(team)} target="_blank" rel="noreferrer">Мультипоиск OP.GG<ExternalLink/></a>
+        {canCancel(viewer, item, now) && <button type="button" className="text-link"
+          onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить скрим</button>}
         <p>Ранги и чемпионы в демо вымышлены. OP.GG может не найти эти аккаунты.</p>
       </div>
     </div>}
