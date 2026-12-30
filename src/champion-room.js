@@ -65,9 +65,10 @@ export function serverRoom(room, key) {
     ...store,
     now: () => Date.now() + offset,
     async send(data) {
-      const { state, connected } = store.current()
+      const { state } = store.current()
       const hint = data.action === 'hover'
-      if (!connected || busy && !hint) return false
+      // After a lost poll the press still goes out, a real loss of the server answers with an error.
+      if (!state || busy && !hint) return false
       if (!hint) busy = true
       try {
         show(await request({ ...data, revision: state.revision }))
