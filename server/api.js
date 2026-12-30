@@ -7,7 +7,7 @@ import { themes } from '../src/themes.js'
 import { riotHistory } from './riot.js'
 import { validateAccounts } from '../src/riot-id.js'
 import { createApplications } from './applications.js'
-import { tournaments } from '../src/applications.js'
+import { roles, tournaments } from '../src/applications.js'
 import { createDraftApi } from './draft.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
@@ -23,21 +23,21 @@ export function defaultFile() {
 // session cookie is issued to the browser. Profiles live outside Vite's root.
 export function createApi({ clientId, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
-  const applications = createApplications(db)
   const draft = createDraftApi(db, draftKey, clock)
   db.exec('CREATE TABLE IF NOT EXISTS player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL)')
   // Upgrade single-tag profiles in place. The original column remains a first-tag alias.
   const columns = db.prepare('PRAGMA table_info(player_profiles)').all()
   for (const [name, type] of Object.entries({
-    riot_ids: 'TEXT', avatar: "TEXT NOT NULL DEFAULT 'crown'", version: 'INTEGER NOT NULL DEFAULT 0',
+    riot_ids: 'TEXT', avatar: "TEXT NOT NULL DEFAULT 'crown'", version: 'INTEGER NOT NULL DEFAULT 0', role: 'TEXT',
   })) {
     if (!columns.some(column => column.name === name)) db.exec('ALTER TABLE player_profiles ADD COLUMN ' + name + ' ' + type)
   }
+  const applications = createApplications(db)
   const lookup = db.prepare('SELECT * FROM player_profiles WHERE owner=?')
   function profile(owner) {
     const row = lookup.get(owner)
     const riotIds = row?.riot_ids ? JSON.parse(row.riot_ids) : row?.riot_id ? [row.riot_id] : []
-    return { riotId: riotIds[0] ?? null, riotIds, avatar: row?.avatar ?? 'crown', version: row?.version ?? 0 }
+    return { riotId: riotIds[0] ?? null, riotIds, avatar: row?.avatar ?? 'crown', role: row?.role ?? null, version: row?.version ?? 0 }
   }
   const loadHistory = riotHistory(riotKey, riotRequest)
   const states = new Map(),
@@ -109,8 +109,8 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
           verifier = nonce(),
           browser = nonce()
         const event = url.searchParams.get('register')
-        const destination = Object.hasOwn(tournaments, event) ? '/tournaments/' + event + '/register/' : '/account'
-        states.set(state, { browser, verifier, destination, expires: Date.now() + 600000 })
+        const register = Object.hasOwn(tournaments, event) ? event : null
+        states.set(state, { browser, verifier, register, expires: Date.now() + 600000 })
         res.setHeader('Set-Cookie', cookie('rc_login', browser, 600))
         const params = new URLSearchParams({
           response_type: 'code',
@@ -161,7 +161,10 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
           expires: Date.now() + day * 1000,
         })
         res.setHeader('Set-Cookie', [cookie('rc_login', '', 0), cookie('rc_session', key, day)])
-        return redirect(pending.destination)
+        if (!pending.register) return redirect('/account')
+        // The player pressed the registration button before signing in.
+        applications.register(pending.register, id)
+        return redirect('/tournaments/' + pending.register + '/register/')
       }
       if (req.headers.origin !== root) return send(403, { error: 'origin' })
       if (path === 'POST /api/logout') {
@@ -189,11 +192,14 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         if (input?.owner !== session.user.id)
           return send(409, { error: 'Аккаунт изменился. Обновите страницу.' })
         const owner = session.user.id
+        if (slug && req.method === 'PUT') return send(200, { registration: applications.register(slug, owner) })
+        if (slug) return applications.withdraw(slug, owner, input.id)
+          ? send(200, { registration: null })
+          : send(409, { error: 'Регистрация изменилась. Обновите страницу.' })
         const current = profile(owner)
         const legacy = path === 'PUT /api/profile' && !('riotIds' in input) && 'riotId' in input
         const conflict = () => send(409, { error: 'Профиль обновлён в другой вкладке.' })
         if (!legacy && input.version !== current.version) return conflict()
-        if (slug) return applications.register(slug, owner, current, input, req.method, send)
         if (path === 'POST /api/stats') {
           if (!riotKey) return send(503, { error: 'Загрузка матчей пока недоступна.' })
           if (session.loading) return send(429, { error: 'Загрузка уже запущена в другой вкладке.' })
@@ -214,9 +220,11 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         const riotIds = list.map(id => id.normalize())
         const avatar = legacy ? current.avatar : input.avatar ?? current.avatar
         if (typeof avatar !== 'string' || !Object.hasOwn(themes, avatar)) return send(422, {error: 'Неизвестный аватар.'})
+        const role = input.role === undefined ? current.role : input.role
+        if (role !== null && !roles.includes(role)) return send(422, {error: 'Неизвестная роль.'})
         const version = current.version + 1
-        db.prepare('INSERT OR REPLACE INTO player_profiles(owner,riot_id,riot_ids,avatar,version) VALUES(?,?,?,?,?)')
-          .run(owner, riotIds[0] || '', JSON.stringify(riotIds), avatar, version)
+        db.prepare('INSERT OR REPLACE INTO player_profiles(owner,riot_id,riot_ids,avatar,role,version) VALUES(?,?,?,?,?,?)')
+          .run(owner, riotIds[0] || '', JSON.stringify(riotIds), avatar, role, version)
         for (const item of sessions.values()) {
           if (item.user.id === owner && item.history)
             for (const id of item.history.keys()) if (!riotIds.includes(id)) item.history.delete(id)

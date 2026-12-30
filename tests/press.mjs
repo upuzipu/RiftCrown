@@ -42,7 +42,7 @@ try {
       // Our listener comes first, the handlers of the page don't run.
       document.addEventListener('click', event => { event.preventDefault(); event.stopImmediatePropagation() }, true)
       const own = '.slide, .check-button, .player-card, .ld-trigger'
-      return [...document.querySelectorAll('button:enabled, a[href], summary, .roles label')].filter(node => node.checkVisibility() && !node.matches(own)).flatMap(node => {
+      return [...document.querySelectorAll('button:enabled, a[href], summary')].filter(node => node.checkVisibility() && !node.matches(own)).flatMap(node => {
         const answers = type => {
           window.played.length = 0
           node.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, detail: 1, pointerType: 'mouse' }))
@@ -74,7 +74,6 @@ try {
 
   // The main button throws sparks and cleans them up.
   const apply = await open(event + 'register/?demo')
-  await apply.locator('.roles input').first().check()
   await apply.locator('form .cta').click()
   await apply.locator('.press-sparks').waitFor({ state: 'attached' })
   await apply.locator('.press-sparks').waitFor({ state: 'detached' })

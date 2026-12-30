@@ -49,6 +49,10 @@
             <h3>Аватар и тема</h3>
             <div id="avatars" role="group" aria-label="Выберите аватар и тему сайта"></div>
           </div>
+          <div class="wardrobe">
+            <h3 id="role-title">Роль на турнирах</h3>
+            <div id="roles" role="group" aria-labelledby="role-title"></div>
+          </div>
           <div class="row-head account-head">
             <h3>Аккаунты Riot</h3>
             <button type="button" class="inline-action" id="add-id" aria-controls="riot-profile" aria-expanded="false">Добавить</button>
@@ -65,8 +69,8 @@
             </div>
           </form>
           <p id="save-note" role="status"></p>
-          <p id="id-hint">Только вы видите список своих аккаунтов и статистику в личном кабинете.</p>
-          <a class="text-link" id="register" href="%BASE_URL%tournaments/rift-crown/register/">Rift Crown · Заявка игрока</a>
+          <p id="id-hint">Организаторы турниров, где вы зарегистрированы, увидят роль и основной аккаунт со звёздочкой. Остальные аккаунты и статистика видны только вам.</p>
+          <a class="text-link" id="register" href="%BASE_URL%tournaments/rift-crown/register/">Rift Crown · Регистрация</a>
         </div>
       </article>
       <aside aria-label="Информация для игрока">
