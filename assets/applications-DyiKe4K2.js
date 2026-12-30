@@ -1,0 +1,1 @@
+var e=[`Верх`,`Лес`,`Центр`,`Низ`,`Поддержка`],t={"rift-crown":{name:`Rift Crown`,dates:`13–14 марта 2027`,roles:e}};export{t as n,e as t};
