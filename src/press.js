@@ -17,7 +17,7 @@ const kinds = [
   ['hop', '[role="tab"], [role="switch"], [aria-pressed], label'],
   ['rewind', ':has(> .lucide-rotate-ccw, > .lucide-undo-2)'],
   ['shuffle', ':has(> .lucide-shuffle)'],
-  ['main', '.cta, .go, .primary, .specular-button, .discord-button, .request-sign, [type="submit"]'],
+  ['main', '.cta, .go, .primary, .hex-button, .discord-button, .request-sign, [type="submit"]'],
   ['slide', '.text-link, .inline-action, .topbar a, summary'],
 ]
 const soft = 'cubic-bezier(0.22, 1, 0.36, 1)'

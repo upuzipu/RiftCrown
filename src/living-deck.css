@@ -55,13 +55,13 @@
   backface-visibility: hidden;
 }
 
-/* The edge of every second card is darker, so the pile reads as a pile. */
+/* The edges of the pile are the colours of the ranks. */
 .ld-root .ld-surface {
-  background: var(--paper);
+  background: var(--edge);
   clip-path: var(--cut);
 }
-.ld-root .ld-card:nth-child(odd) .ld-surface {
-  background: color-mix(in srgb, var(--paper) 72%, #3a322b);
+.ld-root.is-scattered:not(.is-gathering) .ld-pile {
+  visibility: hidden;
 }
 .ld-root .ld-front {
   transform: rotateY(180deg);

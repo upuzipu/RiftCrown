@@ -3,14 +3,14 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import {
-  canRedeal, captainAt, captains, details, finished, hand, initialState, pause, pick, players, ranks, redeal, restore, roles, running, shuffleTime, shuffling, skipTo, start, step,
+  allReady, canRedeal, captainAt, captains, details, finished, hand, initialState, openTime, pause, pick, players, ranks, readyNext, redeal, restore, roles, running, setBots, setReady, shuffleTime, shuffling, skipTo, start, step,
   takenBy, team, timeLeft, turnTime,
 } from '../src/player-draft.js'
 import { faces } from '../src/champion-faces.js'
 
 const begin = 1_800_000_000_000
-// The first captain chooses after the shuffle.
-const now = begin + shuffleTime
+// The first captain chooses after the packs are open.
+const now = begin + openTime
 assert.equal(captains.length, 8)
 assert.equal(players.length, 32)
 assert.equal(new Set(players.map(item => item.riotId)).size, 32)
@@ -30,7 +30,24 @@ for (const player of players) {
 assert.deepEqual([0, 7, 8, 15, 16, 31].map(turn => captainAt(turn).id), [0, 7, 7, 0, 0, 0], 'the queue is a snake')
 assert.equal(captainAt(32), undefined)
 
-let state = start(initialState(), begin)
+// The draft starts only when every captain agrees.
+const everyone = captains.map(item => item.id)
+const agreed = seed => ({ ...initialState(seed), ready: everyone })
+const lobby = initialState()
+assert.equal(start(lobby, begin), lobby)
+assert.deepEqual(setReady(lobby, 3, true).ready, [3])
+assert.deepEqual(setReady(setReady(lobby, 3, true), 3, false).ready, [])
+assert.equal(setReady(lobby, -1, true), lobby, 'a spectator has no say')
+assert.equal(start({ ...lobby, ready: everyone.slice(1) }, begin).ends, null)
+let waits = lobby
+for (let i = 0; i < 9; i++) waits = readyNext(waits, 0)
+assert.deepEqual(waits.ready, everyone.slice(1), 'the demo never agrees for the viewer')
+assert(!allReady(waits) && allReady(setReady(waits, 0, true)))
+assert.equal(readyNext({ ...lobby, bots: false }, 0).ready.length, 0)
+assert.deepEqual(setBots(setReady(waits, 0, true), 0, false).ready, [0])
+assert.deepEqual(restore({ ...lobby, ready: [2, 2, 99, 'x'] }).ready, [2])
+
+let state = start(agreed(), begin)
 assert(shuffling(state, now - 1) && !shuffling(state, now))
 assert.equal(timeLeft(state, begin), turnTime, 'the shuffle takes no time from the captain')
 assert.equal(pick(state, 0, 0, hand(state)[0].id, now - 1), state, 'nobody chooses during the shuffle')
@@ -68,13 +85,13 @@ assert.equal(players[late.picks[0]].strength, Math.min(...hand(state).map(item =
 // Many drafts end with complete teams, whatever the captains take.
 for (let seed = 1; seed <= 40; seed++) {
   let time = begin
-  let draft = start(initialState(seed), time)
+  let draft = start(agreed(seed), time)
   while (!finished(draft)) {
     const turn = draft.picks.length
     const captain = captainAt(turn)
     if ((seed + turn) % 3 === 0 && canRedeal(draft)) draft = redeal(draft, captain.id, turn)
     assert.equal(shuffling(draft, time), turn % 8 === 0, 'the deck is shuffled once a round')
-    time += shuffleTime
+    time += turn ? shuffleTime : openTime
     const cards = hand(draft)
     assert(cards.length, 'there is always a card')
     draft = pick(draft, captain.id, turn, cards[(seed + turn) % cards.length].id, time)
@@ -105,24 +122,19 @@ try {
     target.setDefaultTimeout(10000)
     target.on('pageerror', error => errors.push(error.message))
     await target.goto(url)
-    await target.locator('.queue').waitFor()
+    await target.locator('.queue, .lobby').waitFor()
   }
   const button = (target, name) => target.getByRole('button', { name })
   const active = target => target.locator('.queue [aria-current="step"]:not([inert])').getAttribute('data-captain')
   const shot = name => page.screenshot({ path: '.local/player-draft/' + name + '.png', fullPage: true })
+  // All eight teams fit one screen under the bar of the site.
+  const teamsFit = async () => assert(await page.locator('.teams').evaluate(node => node.offsetHeight < innerHeight - 130), 'the teams are higher than the screen')
   const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'horizontal overflow')
   await open(page)
-  assert.equal(await page.locator('.queue li').count(), 5)
+  assert.equal(await page.locator('.lobby li').count(), 8)
   await shot('waiting')
 
-  // Probe the shadow's hit area on both sides of the capped content column.
   await page.setViewportSize({ width: 2560, height: 1440 })
-  const probe = await page.addStyleTag({ content: '.deal-area::before { pointer-events: auto }' })
-  assert(await page.locator('.deal-area').evaluate(area => {
-    const { top, height } = area.getBoundingClientRect()
-    return [1, innerWidth - 2].every(x => document.elementFromPoint(x, top + height / 2) === area)
-  }), 'The deck backdrop must reach both edges of a wide viewport')
-  await probe.evaluate(node => node.remove())
   await fits()
   await page.setViewportSize({ width: 1512, height: 945 })
 
@@ -134,7 +146,21 @@ try {
   const guest = await context.newPage()
   await open(guest)
   await guest.getByLabel('Смотреть как').selectOption('-1')
+  // Everyone sees who is ready. The start appears after the last captain.
+  await button(page, 'Я готов').press('Enter')
+  assert.equal(await button(page, 'Вы готовы').getAttribute('aria-pressed'), 'true')
+  await button(rival, 'Я готов').click()
+  await page.getByText('Готовы 2 из 8').waitFor()
+  assert.equal(await guest.getByRole('button', { name: /готов|Начать драфт/ }).count(), 0, 'a spectator only watches')
+  for (let id = 2; id < 8; id++) {
+    assert.equal(await button(page, 'Начать драфт').count(), 0)
+    await guest.getByLabel('Смотреть как').selectOption(String(id))
+    await button(guest, 'Я готов').click()
+  }
+  await guest.getByLabel('Смотреть как').selectOption('-1')
+  assert.equal(await guest.locator('.lobby [data-ready]').count(), 8)
   await button(page, 'Начать драфт').press('Enter')
+  assert.equal(await page.locator('.queue li').count(), 5)
   await page.getByText('Собираем колоду').waitFor()
   const cards = page.locator('.player-card')
   await page.locator('.player-card:not([aria-disabled])').first().waitFor()
@@ -215,7 +241,7 @@ try {
   await pile.press('Enter')
   const deck = page.getByRole('dialog', { name: 'Колода игроков' })
   await deck.waitFor()
-  const tiles = deck.locator('.deck-grid button')
+  const tiles = deck.locator('.shelf li button')
   assert.equal(await tiles.count(), 32)
   assert.equal(await deck.locator('[data-taken]').count(), 2)
   await deck.getByRole('button', { name: new RegExp('^' + name + '.*Капитан Вега') }).click()
@@ -223,7 +249,7 @@ try {
   await page.keyboard.press('Escape')
   await deck.getByRole('dialog', { name }).waitFor({ state: 'detached' })
   assert(await deck.isVisible(), 'the first Escape closes only the details')
-  assert(await deck.locator('.deck-grid').evaluate(node => node.scrollHeight > node.clientHeight), 'the grid scrolls inside the window')
+  assert(await deck.locator('.shelves').evaluate(node => node.scrollHeight > node.clientHeight), 'the shelves scroll inside the window')
   await shot('deck')
   await page.setViewportSize({ width: 390, height: 844 })
   assert(await deck.evaluate(node => node.scrollWidth <= node.clientWidth), 'the deck fits a phone')
@@ -231,7 +257,8 @@ try {
   await deck.getByRole('searchbox').fill('ВОл')
   const named = players.filter(item => item.name.toLowerCase().includes('вол'))
   assert.equal(await tiles.count(), named.length)
-  await deck.getByLabel('Роль', { exact: true }).selectOption('1')
+  await deck.getByRole('button', { name: 'Лес', exact: true }).click()
+  assert.equal(await deck.locator('.shelf').count(), named.some(item => item.role === 1) ? 1 : 0)
   const found = named.filter(item => item.role === 1).length
   assert.equal(await tiles.count(), found)
   await deck.getByRole('searchbox').fill('нет такого')
@@ -242,7 +269,7 @@ try {
 
   // A new round closes the open deck and shuffles it.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  let late = start(initialState(7), begin)
+  let late = start(agreed(7), begin)
   while (late.picks.length < 7) late = pick(late, late.picks.length, late.picks.length, hand(late)[0].id, late.ends - 1)
   await guest.evaluate(value => localStorage.setItem('rift-crown:player-draft', JSON.stringify({ ...value, bots: false, ends: Date.now() + 6000 })), late)
   await page.waitForFunction(() => document.querySelector('.queue [aria-current]').dataset.captain === '7')
@@ -280,8 +307,8 @@ try {
   await near.waitFor({ state: 'detached' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
-  // A theme chosen in the account recolours the open draft: the silk, the back of the cards and its paper.
-  const colors = () => page.evaluate(() => ['.ld-back', '.ld-surface'].map((name, index) => getComputedStyle(document.querySelector(name), index ? null : '::before').backgroundColor))
+  // A theme chosen in the account recolours the open draft: the back of the cards.
+  const colors = () => page.evaluate(() => ['.ld-surface .back'].map(name => getComputedStyle(document.querySelector(name)).backgroundColor))
   const crown = await colors()
   await guest.evaluate(() => localStorage.setItem('rift-crown:theme', 'aqua'))
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'aqua')
@@ -290,16 +317,19 @@ try {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'crown')
   assert.deepEqual(await colors(), crown)
 
-  // At the start the posters over the table fly into the deck one by one.
+  // At the start the packs are torn and the cards fly into the deck one by one.
   const opening = await browser.newPage({ viewport: { width: 1512, height: 945 }, reducedMotion: 'no-preference' })
   await opening.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
   await open(opening)
-  await opening.locator('.ld-front .poster').nth(15).waitFor({ state: 'attached' })
+  assert.equal(await opening.locator('.pack').count(), 3)
   assert(await opening.locator('.ld-trigger').isDisabled())
+  await button(opening, 'Я готов').click()
   await button(opening, 'Начать драфт').click()
   await opening.locator('.is-gathering').waitFor()
+  await opening.locator('.packs[data-opening]').waitFor()
+  await opening.locator('.ld-front .poster').nth(15).waitFor({ state: 'attached' })
   await opening.locator('.player-card').first().waitFor()
-  assert.equal(await opening.locator('.is-gathering, .is-scattered, .ld-front .poster').count(), 0)
+  assert.equal(await opening.locator('.is-gathering, .is-scattered, .packs, .ld-front .poster').count(), 0)
   assert(await opening.locator('.ld-trigger').isEnabled())
   assert.equal(await opening.locator('.row [data-rarity="forbidden"]').count(), 1)
   await opening.close()
@@ -309,6 +339,7 @@ try {
   assert.equal(await active(page), '0')
   await page.setViewportSize({ width: 390, height: 844 })
   await fits()
+  await teamsFit()
   await shot('phone')
   await page.setViewportSize({ width: 820, height: 1100 })
   await fits()
@@ -319,9 +350,10 @@ try {
   assert.equal(await page.locator('.team-card em').count(), 32)
   await fits()
   await page.setViewportSize({ width: 1512, height: 945 })
+  await teamsFit()
   await shot('teams')
   await button(page, 'Сначала').click()
-  await button(page, 'Начать драфт').waitFor()
+  await button(page, 'Я готов').waitFor()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
-  ChevronLeft, ChevronRight, Crown, ExternalLink, FastForward, Info, Pause, Play, RotateCcw, Search, Shuffle, Undo2, Volume2, VolumeX, X,
+  ChevronLeft, ChevronRight, Crown, FastForward, Info, Pause, Play, RotateCcw, Shuffle, Undo2, Volume2, VolumeX, X,
 } from 'lucide-react'
-import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, MotionConfig, animate, motion } from 'motion/react'
 import {
-  canRedeal, captainAt, captains, details, finished, hand, pause, pick, players, random, redeal, roles, rounds, running, shuffle, shuffling, skipTo, start, step,
-  takenBy, team, timeLeft, turnTime,
+  canRedeal, captainAt, captains, finished, hand, pause, pick, players, random, redeal, roles, rounds, running, setBots, shuffle, shuffling, skipTo, start, step,
+  team, timeLeft, turnTime,
 } from './player-draft.js'
 import { current, organizer, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
 import { LivingDeck } from './living-deck.js'
@@ -16,10 +16,11 @@ import { currentTheme } from './theme.js'
 import { mix } from './themes.js'
 import { play, setSound, soundOn } from './sounds.js'
 import DotGrid from './dot-grid.jsx'
-import PlayerCard, { Grades, Hero, Suit, shows } from './player-card.jsx'
-import FlipCard from './flip-card.jsx'
-import Silk from './silk.jsx'
-import SpecularButton from './specular-button.jsx'
+import PlayerCard, { CardBack, Grades, Hero, shows } from './player-card.jsx'
+import RoleIcon from './role-icon.jsx'
+import { Lobby, Packs, StartActions, packNodes } from './draft-start.jsx'
+import DeckWindow from './deck-window.jsx'
+import { useModal, usePlayerInfo } from './player-info.jsx'
 import { create, formats } from './tournament.js'
 import * as tournament from './tournament-store.js'
 import { SettingsButton, bestOf } from './tournament-settings.jsx'
@@ -48,7 +49,7 @@ function DemoBar({ state, viewer }) {
         <optgroup label="Капитаны">{captains.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
       </select>
     </label>
-    <label><input type="checkbox" checked={state.bots} onChange={event => { const bots = event.target.checked; update(value => ({ ...value, bots })) }}/>Соперники выбирают сами</label>
+    <label><input type="checkbox" checked={state.bots} onChange={event => { const bots = event.target.checked; update(value => setBots(value, viewer, bots)) }}/>Соперники выбирают сами</label>
     <div className="demo-actions">
       <button type="button" aria-pressed={sound} onClick={() => { setSound(!sound); setOn(!sound) }}>{sound ? <Volume2/> : <VolumeX/>}Звук</button>
       {running(state)
@@ -59,89 +60,6 @@ function DemoBar({ state, viewer }) {
       <button type="button" onClick={restart}><RotateCcw/>Сначала</button>
     </div>
   </div>
-}
-
-// A right click on a card brings it closer and turns it over: the numbers of the player are on its back.
-function usePlayerInfo() {
-  const [shown, show] = useState(null)
-  const open = useCallback((event, player) => {
-    event.preventDefault()
-    show({ player, from: event.currentTarget })
-  }, [])
-  const hide = useCallback(() => show(null), [])
-  return [open, shown && <PlayerInfo key={shown.player.id} from={shown.from} player={shown.player} onClose={hide}/>, hide]
-}
-// The way from the middle of the window to the place where the card lies.
-function wayBack(from, width) {
-  const box = from.getBoundingClientRect()
-  if (!box.width) return { x: 0, y: 0, scale: 0.6 }
-  return { x: box.left + box.width / 2 - innerWidth / 2, y: box.top + box.height / 2 - innerHeight / 2, scale: Math.min(1, from.offsetWidth / width) }
-}
-function PlayerInfo({ from, player, onClose }) {
-  const dialog = useRef(null)
-  const flight = useRef(null)
-  const [flipped, flip] = useState(false)
-  const [leaving, leave] = useState(false)
-  const reduce = useReducedMotion()
-  useModal(dialog)
-  // After useModal: a closed window has no size.
-  useEffect(() => {
-    // The card itself flies to the front, its place stays empty.
-    const card = from.querySelector('.card-face') ? from : null
-    if (card) card.style.visibility = 'hidden'
-    flip(true)
-    const start = wayBack(from, flight.current.offsetWidth)
-    const way = reduce ? null : animate(flight.current, { x: [start.x, 0], y: [start.y, 0], scale: [start.scale, 1] }, { duration: 0.65, ease: [0.16, 1, 0.3, 1] })
-    return () => {
-      way?.stop()
-      if (card) card.style.visibility = ''
-    }
-  }, [from, reduce])
-  const close = () => {
-    if (leaving) return
-    if (reduce) return onClose()
-    flip(false)
-    leave(true)
-    animate(flight.current, wayBack(from, flight.current.offsetWidth), { duration: 0.34, ease: [0.4, 0, 0.3, 1] }).then(onClose)
-  }
-  return <dialog ref={dialog} className="player-info" aria-label={player.name} data-leaving={leaving || undefined} tabIndex={-1}
-    onCancel={event => { event.preventDefault(); close() }} onKeyDown={event => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      event.stopPropagation()
-      close()
-    }}
-    onContextMenu={event => { event.preventDefault(); close() }} onClick={event => { event.stopPropagation(); if (event.target === dialog.current) close() }}>
-    <div ref={flight} className="info-card">
-      <FlipCard flipped={flipped} onFlipChange={flip} front={<PlayerCard player={player}/>} back={<PlayerStats player={player}/>}/>
-      <button type="button" className="close" aria-label="Закрыть" onClick={close}><X/></button>
-    </div>
-  </dialog>
-}
-function PlayerStats({ player }) {
-  const stats = details(player)
-  const number = value => value.toFixed(1).replace('.', ',')
-  return <div className="card-stats" data-rarity={player.tier.rarity} style={{ '--rank': player.color }}>
-    <h3>{player.name}</h3>
-    <p>{roles[player.role]}<span>{player.rank}</span></p>
-    <dl>
-      <div><dt>КДА</dt><dd>{number(stats.kda)}</dd><dd>{[stats.kills, stats.deaths, stats.assists].map(number).join(' / ')}</dd></div>
-      <div><dt>Победы</dt><dd>{stats.wins}%</dd><dd>{stats.games} игр</dd></div>
-    </dl>
-    <h4>Чемпионы</h4>
-    <ul>{player.champions.map(item => <li key={item.id}><img src={`https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${item.id}_0.jpg`} alt="" width="56" height="56"/>{item.name}</li>)}</ul>
-    <h4>Аккаунты на турнире</h4>
-    {stats.accounts.map(item => <a key={item.riotId} href={item.url} target="_blank" rel="noreferrer">{item.riotId}<ExternalLink aria-hidden="true"/></a>)}
-  </div>
-}
-
-// Opens at once and gives the focus back to the button that opened it.
-function useModal(dialog) {
-  useEffect(() => {
-    const from = document.activeElement
-    dialog.current.showModal()
-    return () => from?.focus({ preventScroll: true })
-  }, [dialog])
 }
 
 // The captain and the four players of the team, in the order of the rounds.
@@ -191,7 +109,7 @@ function Queue({ state, viewer }) {
           <span className="queue-hero" aria-hidden="true"><Hero champion={captain.champion}/></span>
           <b>{captain.id === viewer ? 'Вы' : captain.name}</b>
           <span className="queue-picks" aria-hidden="true">{Array.from({ length: rounds }, (_, index) => <i key={index} data-suit={taken[index]?.role} style={{ '--rank': taken[index]?.color }}>
-            {taken[index] && <Suit role={taken[index].role}/>}</i>)}</span>
+            {taken[index] && <RoleIcon role={taken[index].role}/>}</i>)}</span>
           <button type="button" aria-haspopup="dialog" onClick={() => setOpen(captain)}
             aria-label={`${captain.name}${captain.id === viewer ? ', это вы' : ''}, ${roles[captain.role]}, ход ${place + 1}, выбрано игроков: ${taken.length}`}/>
         </motion.li>
@@ -268,7 +186,7 @@ function Card({ player, index, chosen, away, disabled, onChoose, onInfo, onFocus
   return <motion.button ref={node} type="button" className="player-card" style={{ '--deal': index }} variants={variants} aria-disabled={disabled || undefined} data-chosen={chosen || undefined}
     aria-pressed={chosen} aria-label={away ? 'Вернуть карту: ' + player.name : `${player.name}, ${roles[player.role]}, ${player.rank}`}
     onPointerMove={tilt} onPointerLeave={level} onClick={() => onChoose(disabled)} onContextMenu={event => onInfo(event, player)} onFocus={event => event.currentTarget.matches(':focus-visible') && onFocus()}>
-    <span className="tilt-card"><span className="card-glow"/><PlayerCard player={player}/><span className="card-back"/><span className="tilt-glare"/></span>
+    <span className="tilt-card"><span className="card-glow"/><PlayerCard player={player}/><span className="card-back"><CardBack/></span><span className="tilt-glare"/></span>
   </motion.button>
 }
 
@@ -302,53 +220,14 @@ function Row({ cards, choice, disabled, onSelect, onInfo }) {
   </div>
 }
 
-// All players in one grid that scrolls inside the window. A taken player shows the captain.
-function DeckDialog({ picks, onClose }) {
-  const dialog = useRef(null)
-  const [query, search] = useState('')
-  const [role, filter] = useState('')
-  const [info, infoBox] = usePlayerInfo()
-  useModal(dialog)
-  const text = query.trim().toLocaleLowerCase('ru')
-  const found = players.filter(item => (!role || item.role === Number(role)) && item.name.toLocaleLowerCase('ru').includes(text))
-  return <dialog ref={dialog} className="deck-dialog" aria-labelledby="deck-title" onClose={onClose}
-    onKeyDown={event => {
-      // A filled search field would keep the key for itself.
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      onClose()
-    }}
-    onClick={event => event.target === dialog.current && onClose()}>
-    <div className="deck-window">
-      <div className="deck-head">
-        <h2 id="deck-title">Колода игроков</h2>
-        <p>Свободно {players.length - picks.length} из {players.length}</p>
-        <label><Search aria-hidden="true"/><input type="search" aria-label="Найти игрока" placeholder="Найти игрока" autoComplete="off" value={query} onChange={event => search(event.target.value)}/></label>
-        <select aria-label="Роль" value={role} onChange={event => filter(event.target.value)}>
-          <option value="">Все роли</option>{roles.map((item, index) => <option key={item} value={index}>{item}</option>)}</select>
-        <button type="button" className="close" aria-label="Закрыть" onClick={onClose}><X/></button>
-      </div>
-      <ul className="deck-grid" tabIndex={-1}>{found.map(player => {
-        const captain = takenBy(picks, player.id)
-        return <li key={player.id}><button type="button" data-taken={!!captain || undefined} data-rarity={player.tier.rarity} style={{ '--rank': player.color }}
-          onClick={event => info(event, player)} onContextMenu={event => info(event, player)}>
-          <b aria-hidden="true">{player.short}</b><Suit role={player.role}/><strong>{player.name}</strong><span>{roles[player.role]}</span><span>{player.rank}</span>{captain && <span className="owner" style={{ '--team': captain.color }}>Капитан {captain.name}</span>}
-        </button></li>
-      })}</ul>
-      {!found.length && <p className="deck-empty">Никого не нашли. Попробуйте другое имя или роль.</p>}
-    </div>
-    {infoBox}
-  </dialog>
-}
-
-// Before the draft the posters of some players hang over the table: every second one from the strongest to the weakest.
+// The cards that fly out of the packs: every second player from the strongest to the weakest.
 const gallery = shuffle([...players].sort((a, b) => a.strength - b.strength).filter((_, index) => index % 2 === 0), random(5))
 
 // The deck lies on the table for the whole draft. The cards fly into it one by one at the start, it moves to the middle for every later shuffle.
 function Deck({ picks, round, waiting, mixing }) {
   const root = useRef(null)
   const deck = useRef(null)
-  const [fronts, setFronts] = useState([])
+  const [sides, setSides] = useState({ fronts: [], backs: [] })
   const [open, setOpen] = useState(false)
   const [mixed, setMixed] = useState(false)
   const count = players.length - picks.length
@@ -358,7 +237,7 @@ function Deck({ picks, round, waiting, mixing }) {
     const living = deck.current = new LivingDeck(node, { playerCount: players.length })
     const show = () => setOpen(true)
     node.addEventListener('deck:opened', show)
-    setFronts(living.fronts)
+    setSides({ fronts: living.fronts, backs: living.backs })
     return () => {
       node.removeEventListener('deck:opened', show)
       living.destroy()
@@ -370,14 +249,8 @@ function Deck({ picks, round, waiting, mixing }) {
   }, [count, round])
   useLayoutEffect(() => {
     const living = deck.current
-    if (!waiting) {
-      if (!mixing) living.settle()
-      return
-    }
-    living.scatter()
-    const again = () => living.scatter()
-    window.addEventListener('resize', again)
-    return () => window.removeEventListener('resize', again)
+    if (waiting) living.hide()
+    else if (!mixing) living.settle()
   }, [waiting, mixing])
   useEffect(() => {
     if (!mixing) return
@@ -385,7 +258,7 @@ function Deck({ picks, round, waiting, mixing }) {
     const living = deck.current
     living.setInteractionEnabled(false)
     let again
-    if (gathering) living.gather(index => play('deal', { volume: 0.3, rate: 0.9 + index * 0.015 }))
+    if (gathering) living.gather(packNodes(document.querySelector('.packs')), index => play('deal', { volume: 0.3, rate: 0.9 + index * 0.015 }))
     else {
       play('shuffle')
       again = setTimeout(play, 1250, 'shuffle')
@@ -401,9 +274,11 @@ function Deck({ picks, round, waiting, mixing }) {
   }, [mixing, gathering, round])
   return <>
     <div ref={root} className="living-deck" data-waiting={waiting || undefined} data-centre={mixing && !gathering && !mixed || undefined}/>
-    {(waiting || gathering) && fronts.map((front, index) => createPortal(<PlayerCard player={gallery[index]}/>, front, gallery[index].id))}
+    {(waiting || gathering) && <Packs opening={gathering}/>}
+    {sides.backs.map((back, index) => createPortal(<CardBack/>, back, index))}
+    {gathering && sides.fronts.map((front, index) => createPortal(<PlayerCard player={gallery[index]}/>, front, gallery[index].id))}
     <p className="deck-count" data-hidden={waiting || mixing || undefined}>В колоде <b>{count}</b></p>
-    {open && !mixing && <DeckDialog picks={picks} onClose={() => setOpen(false)}/>}
+    {open && !mixing && <DeckWindow picks={picks} onClose={() => setOpen(false)}/>}
   </>
 }
 
@@ -416,7 +291,7 @@ function Teams({ picks, active }) {
       <div className="team-art" aria-hidden="true"><b>{captain.name}</b><Hero champion={captain.champion}/></div>
       <h3>{captain.name}<span aria-label={`Выбрано ${lineup.filter(Boolean).length} из 4`}>{lineup.filter(Boolean).length}/4</span></h3>
       <ul>{lineup.map((player, role) => <li key={role} data-vacant={!player && role !== captain.role || undefined}>
-        <Suit role={role}/>
+        <RoleIcon role={role}/>
         {role === captain.role ? <><span>{captain.name}</span><Crown role="img" aria-label="Капитан"/></>
           : player ? <><button type="button" onClick={event => info(event, player)} onContextMenu={event => info(event, player)}>{player.name}</button><em title={player.rank} style={{ '--rank': player.color }}>{player.short}</em></>
             : <span>{roles[role]}</span>}
@@ -491,8 +366,8 @@ function useColors() {
   return useMemo(() => {
     const style = getComputedStyle(document.documentElement)
     // The build shortens colours, #ffffff becomes #fff.
-    const [silk, sheen] = ['--silk', '--sheen'].map(name => style.getPropertyValue(name).trim().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'))
-    return { silk, sheen, dots: mix(silk, '#8c8c8c', 0.35), lit: mix(silk, sheen, 0.7), rim: mix(silk, '#141416', 0.5) }
+    const [glow, sheen] = ['--glow', '--sheen'].map(name => style.getPropertyValue(name).trim().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'))
+    return { dots: mix(glow, '#8c8c8c', 0.35), lit: mix(glow, sheen, 0.7) }
   }, [theme])
 }
 
@@ -528,16 +403,15 @@ function Draft() {
   }
 
   return <MotionConfig reducedMotion="user">
-    {createPortal(<div className="backdrop" aria-hidden="true"><Silk color={colors.silk} sheenColor={colors.sheen} speed={3} scale={0.9} rotation={0.35} noiseIntensity={0.6} sheen={0.35} depth={0.5} glow={0.25} dpr={1}
-      mouseInteraction={false} clickRipple={false}/></div>, document.body)}
+    {createPortal(<div className="backdrop" aria-hidden="true"/>, document.body)}
     <Grades/>
     <DemoBar state={state} viewer={viewer}/>
     <TournamentPlan viewer={viewer}/>
     {over && <DraftEnd picks={state.picks} viewer={viewer}/>}
     {!over && <>
-      <Queue state={state} viewer={viewer}/>
+      {waiting ? <Lobby state={state} viewer={viewer}/> : <><Queue state={state} viewer={viewer}/>
       <div className="turn-line"><p>Круг {round} из {rounds}</p><Clock state={state}/><p>Выбор {turn + 1} из {total}</p></div>
-      <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p>
+      <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p></>}
       <div className="deal-area">
         <DotGrid className="floor" dotSize={3} gap={17} baseColor={colors.dots} activeColor={colors.lit} proximity={170} strength={0.7} glow={0.35} fade={0.5} intro={false}/>
         <Deck picks={state.picks} round={round} waiting={waiting} mixing={mixing}/>
@@ -548,9 +422,8 @@ function Draft() {
             </motion.div>}
           </AnimatePresence>
         </div>
-        <div className="deal-actions" data-wide={waiting || mixing || undefined} data-start={waiting || undefined}>
-          {waiting ? <SpecularButton radius={14} tint="#0b0d10" tintOpacity={0.55} lineColor={colors.sheen} baseColor={colors.rim} intensity={1.2} thickness={1.6}
-            onClick={() => update(value => start(value, Date.now()))}>Начать драфт</SpecularButton>
+        <div className="deal-actions" data-wide={waiting || mixing || undefined}>
+          {waiting ? <StartActions state={state} viewer={viewer}/>
             : mixing ? <p className="round-news"><strong>Круг {round}</strong>{turn ? 'Перемешиваем колоду' : 'Собираем колоду'}</p> : mine ? <>
               <button type="button" className="cta" disabled={!choice || !live} onClick={() => update(value => pick(value, viewer, turn, choice.id, Date.now()))}>
                 {choice ? 'Забрать: ' + choice.name : 'Выберите карту'}</button>
