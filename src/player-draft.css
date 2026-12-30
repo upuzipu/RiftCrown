@@ -204,7 +204,7 @@
   height: var(--size);
   mask: linear-gradient(#0000, #000 14% 68%, #0000 98%), linear-gradient(90deg, #0000, #000 18% 82%, #0000);
   mask-composite: intersect;
-  filter: brightness(0.62) saturate(0.7);
+  filter: brightness(0.9) saturate(0.85);
   transform-origin: 50% 100%;
   transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1), filter 300ms;
 }
@@ -311,7 +311,7 @@
 
 /* The deck takes about 15% of the width, the ring of cards takes the rest. */
 .deal-area {
-  --card: clamp(150px, min(14.8vw, 23dvh), 256px);
+  --card: min(13vw, 23dvh, 256px);
   --deck: clamp(96px, 9.4vw, 160px);
 
   position: relative;
@@ -376,22 +376,22 @@
   height: 100%;
 }
 .row {
-  --step: min(var(--card) * 0.72, (100cqw - var(--card) * 1.12) / 4);
-
-  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--card) * 0.11);
   pointer-events: auto;
 }
-.deal {
-  container-type: inline-size;
+.row,
+.spot {
+  position: relative;
 }
 .spot {
-  position: absolute;
-  left: calc(50% + var(--place) * var(--step) - var(--card) / 2);
-  top: calc(50% - var(--card) * 0.8);
+  flex: none;
   width: var(--card);
   aspect-ratio: 5 / 8;
   perspective: 900px;
-  transform: translate(calc(var(--aside) * min(var(--card) * 0.4, 12cqw)), 0) rotate(var(--slant));
+  transform: translateX(calc(var(--aside) * 7%)) rotate(var(--slant));
   transition: transform 480ms cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 .spot[data-front] {
@@ -887,75 +887,136 @@
 }
 .player-draft .results h2 {
   margin: 0;
-  font-size: clamp(22px, 1.7vw, 30px);
+  font: 850 clamp(20px, 1.9vw, 34px)/1.1 'Unbounded Variable';
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
 }
-.teams {
+.player-draft .teams {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 34px clamp(24px, 3vw, 56px);
-  margin-top: 18px;
+  gap: clamp(16px, 1.7vw, 32px);
+  margin-top: 22px;
 }
-.teams table {
-  width: 100%;
-  border-collapse: collapse;
+.teams > li {
+  min-width: 0;
+}
+.teams > [data-active] {
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--swatch) 80%, #0000));
+}
+.team-card {
+  --sheet-color: color-mix(in srgb, var(--sheet) 78%, #857d78);
+
+  container-type: inline-size;
+  height: 100%;
+  padding-bottom: 14px;
+  color: #101013;
+  background: var(--sheet-color);
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+}
+.team-art {
+  position: relative;
+  height: 52cqw;
+  overflow: hidden;
+}
+.team-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #10101340 34%, #0000 38%) 0 0 / 8px 8px;
+  mask: linear-gradient(to top right, #000c 8%, #0000 58%);
+}
+.team-art::after {
+  content: '';
+  position: absolute;
+  inset: 60% 0 0;
+  background: linear-gradient(#0000, var(--sheet-color) 92%);
+}
+.team-art b {
+  position: absolute;
+  top: 6cqw;
+  left: 5cqw;
+  color: #fff9;
+  font: 900 24cqw/0.8 'Unbounded Variable';
+  letter-spacing: -0.07em;
+  text-transform: uppercase;
+}
+.team-art .hero {
+  --at-x: 58cqw;
+  --at-y: 27cqw;
+  --head: 22cqw;
+
+  filter: brightness(1.2);
+}
+.player-draft .teams h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 2px 18px 12px;
+  font: 850 clamp(19px, 8.4cqw, 28px)/1 'Unbounded Variable';
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+.teams h3 span {
+  font: 500 14px/1 'IBM Plex Mono';
+  letter-spacing: 0;
+}
+.player-draft .team-card ul {
+  margin: 0 10px;
+  color: #f6f1ec;
+  background: #101013;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+.team-card li {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-left: 12px;
   font-size: 14px;
-  text-align: left;
-}
-.teams caption {
-  padding-bottom: 6px;
-  font-size: 16px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  text-align: left;
-}
-.teams [data-active] caption {
-  color: color-mix(in srgb, var(--swatch) 70%, #fff);
-}
-.teams :is(th, td) {
-  height: 36px;
-  padding: 0;
-  border-bottom: 1px solid #ffffff1f;
-}
-.teams tr:last-child td {
-  border: 0;
-}
-.teams th {
-  border-color: #ffffff4d;
-  font-weight: 600;
-}
-.teams :is(th, td):last-child {
-  width: 92px;
-  color: var(--muted);
-}
-.teams td:first-child {
   font-weight: 650;
 }
-.teams [data-vacant] td {
-  color: #8d94a0;
+.team-card li + li {
+  border-top: 1px solid #ffffff1f;
+}
+.player-draft .team-card svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentcolor;
+}
+.player-draft .team-card svg[role="img"] {
+  margin-right: 16px;
+  color: var(--sheet-color);
+}
+.player-draft .team-card button {
+  overflow: hidden;
+  min-height: 43px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-card li:has(button:hover) {
+  background: #26262b;
+}
+.team-card em {
+  display: grid;
+  place-content: center;
+  align-self: stretch;
+  width: 50px;
+  color: #101013;
+  background: var(--rank);
+  font: 850 15px 'Unbounded Variable';
+  letter-spacing: -0.05em;
+}
+.team-card [data-vacant] {
+  color: #ffffff8c;
   font-weight: 500;
 }
-.player-draft .teams button {
-  width: 100%;
-  min-height: 35px;
-  font-size: 14px;
-  font-weight: 650;
-  text-align: left;
-}
-.teams button:hover {
-  color: var(--swatch);
-}
-.leader {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.player-draft .leader svg {
-  width: 15px;
-  height: 15px;
-  color: var(--swatch);
-}
 @media (max-width: 1180px) {
-  .teams {
+  .player-draft .teams {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -984,7 +1045,7 @@
     gap: 12px;
   }
   .deal-area {
-    --card: 158px;
+    --card: min(27.5vw, 158px);
     --deck: 84px;
 
     grid-template-columns: minmax(0, 1fr);
@@ -1004,6 +1065,11 @@
   }
   .hand {
     grid-area: 1 / 1;
+    height: calc(var(--card) * 3.6);
+  }
+  .row {
+    flex-wrap: wrap;
+    align-content: center;
   }
   .deal-actions,
   .deal-actions[data-wide] {
@@ -1040,8 +1106,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-inline: 14px;
   }
-  .teams {
+  .player-draft .teams {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .team-art {
+    height: 44cqw;
+  }
+  .team-art .hero {
+    --at-y: 23cqw;
+    --head: 19cqw;
   }
   .player-draft .info-card .close {
     inset: 14px 14px auto auto;

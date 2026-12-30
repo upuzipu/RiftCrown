@@ -16,19 +16,19 @@ export function Suit({ role }) {
 }
 
 const ink = '#101013'
-// Colour grading: the light of the picture is mapped to the colours of the rank, from ink through the rank to its pale tint.
-// `keep` is the share of the picture's own colours, it grows with the rank.
+// Colour grading: the shadows of the picture are lifted and take a little of the rank, the rest of the colours stay natural.
 const channel = (color, at) => parseInt(color.slice(at, at + 2), 16) / 255
 export function Grades() {
-  return <svg width="0" height="0" className="grades" aria-hidden="true">{ranks.filter(rank => rank.rarity !== 'forbidden').map(({ id, color, keep }) => {
-    const ramp = [ink, mix(color, ink, 0.66), mix(color, ink, 0.12), mix(color, '#fff6ea', 0.58), mix(color, '#fff6ea', 0.86)]
+  return <svg width="0" height="0" className="grades" aria-hidden="true">{ranks.map(({ id, color }) => {
+    const ramp = [mix(color, ink, 0.72), mix(color, ink, 0.2), mix(color, '#fff6ea', 0.5), '#fffaf2']
     return <filter key={id} id={'grade-' + id} colorInterpolationFilters="sRGB" x="0" y="0" width="1" height="1">
+      <feComponentTransfer result="light">{['R', 'G', 'B'].map(name => { const Part = 'feFunc' + name; return <Part key={name} type="gamma" amplitude="1.12" exponent="0.68" offset="0.02"/> })}</feComponentTransfer>
       <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer result="graded">{[['R', 1], ['G', 3], ['B', 5]].map(([name, at]) => {
+      <feComponentTransfer result="tint">{[['R', 1], ['G', 3], ['B', 5]].map(([name, at]) => {
         const Part = 'feFunc' + name
         return <Part key={name} type="table" tableValues={ramp.map(tone => channel(tone, at).toFixed(3)).join(' ')}/>
       })}</feComponentTransfer>
-      <feComposite in="graded" in2="SourceGraphic" operator="arithmetic" k2={1 - keep} k3={keep}/>
+      <feComposite in="tint" in2="light" operator="arithmetic" k2="0.24" k3="0.76"/>
     </filter>
   })}</svg>
 }
@@ -43,15 +43,20 @@ const Rank = ({ short, over }) => <b className="poster-rank" data-over={over} da
 const Rows = ({ word }) => <span className="poster-rows" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} style={{ '--i': index }}>{(word + ' ').repeat(3)}</i>)}</span>
 const Spark = () => <svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10Q1.200-1.200 10 0 1.200 1.200 0 10-1.200 1.200-10 0-1.200-1.200 0-10Z"/></svg>
 
+// How many splinters fly out when a rare card arrives.
+export const shows = { epic: 8, legendary: 12, forbidden: 18 }
+
 export default function PlayerCard({ player }) {
   const { tier, short, name, role, rank, champions: [champion] } = player
+  const show = shows[tier.rarity]
   const top = tier.rarity === 'legendary' || tier.rarity === 'forbidden'
   return <span className="card-face poster" data-rarity={tier.rarity} style={{ '--rank': tier.color, '--grade': `url(#grade-${tier.id})` }}>
-    {tier.rarity === 'forbidden' && <span className="poster-flash"/>}
+    {show && <span className="poster-show" aria-hidden="true"><b/>{Array.from({ length: show }, (_, index) => <i key={index} style={{ '--turn': index / show + 'turn', '--far': 0.8 + index * 7 % 5 / 8, '--big': 1 + index * 3 % 4 / 3 }}/>)}</span>}
     <span className="poster-sheet"><span className="poster-window">
       {top ? <Rows word={tier.name}/> : <Rank short={short}/>}
       <Hero champion={champion}/>
       {!top && <Rank short={short} over/>}
+      {tier.rarity === 'epic' && <span className="poster-blade"/>}
     </span></span>
     {tier.rarity === 'forbidden' && <><Hero champion={champion} className="outside"/><span className="poster-sparks">{[0, 1, 2, 3].map(index => <Spark key={index}/>)}</span></>}
     <span className="poster-label">{tier.rarity}</span>

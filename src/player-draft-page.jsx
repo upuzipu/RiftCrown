@@ -16,7 +16,7 @@ import { currentTheme } from './theme.js'
 import { mix } from './themes.js'
 import { play, setSound, soundOn } from './sounds.js'
 import DotGrid from './dot-grid.jsx'
-import PlayerCard, { Grades, Hero, Suit } from './player-card.jsx'
+import PlayerCard, { Grades, Hero, Suit, shows } from './player-card.jsx'
 import FlipCard from './flip-card.jsx'
 import Silk from './silk.jsx'
 import SpecularButton from './specular-button.jsx'
@@ -272,9 +272,9 @@ function Card({ player, index, chosen, away, disabled, onChoose, onInfo, onFocus
   </motion.button>
 }
 
-// Five overlapping cards like Bounce Cards of React Bits (https://reactbits.dev/components/bounce-cards). They lie still:
+// Five cards side by side like Bounce Cards of React Bits (https://reactbits.dev/components/bounce-cards). They lie still:
 // a card under the pointer straightens up and pushes the others away.
-const slants = [6, -3, 2, -4, 5]
+const slants = [-2.5, 1.5, -1, 2, -1.5]
 function Row({ cards, choice, disabled, onSelect, onInfo }) {
   const row = useRef(null)
   const [over, hover] = useState(-1)
@@ -295,7 +295,7 @@ function Row({ cards, choice, disabled, onSelect, onInfo }) {
   }
   return <div ref={row} className="row" role="group" aria-label="Карты на выбор" onPointerMove={look} onPointerLeave={() => hover(-1)} onBlur={() => focus(-1)}>
     {cards.map((player, index) => <div key={player.id} className="spot" data-front={index === front || undefined}
-      style={{ '--place': index - (cards.length - 1) / 2, '--slant': slants[index] + 'deg', '--aside': front < 0 ? 0 : Math.sign(index - front), zIndex: index === front ? 9 : index }}>
+      style={{ '--slant': slants[index] + 'deg', '--aside': front < 0 ? 0 : Math.sign(index - front), zIndex: index === front ? 9 : player.tier.rarity in shows ? 5 : 1 }}>
       <Card player={player} index={index} chosen={player === choice} away={!!choice && player !== choice} disabled={disabled} onInfo={onInfo}
         onFocus={() => focus(index)} onChoose={off => off || onSelect(choice ? null : player.id)}/>
     </div>)}
@@ -407,20 +407,22 @@ function Deck({ picks, round, waiting, mixing }) {
   </>
 }
 
-// Small tables after the Table blocks of Tremor (https://blocks.tremor.so/blocks/tables): two columns and thin lines.
+// One large card for a team: the captain on top, the five roles below.
 function Teams({ picks, active }) {
   const [info, infoBox] = usePlayerInfo()
-  return <div className="results"><h2>Составы команд</h2><div className="teams">{captains.map(captain => {
+  return <div className="results"><h2>Составы команд</h2><ul className="teams">{captains.map(captain => {
     const lineup = team(picks, captain)
-    return <table key={captain.id} data-active={captain === active || undefined}>
-      <caption>{captain.name}</caption>
-      <thead><tr><th scope="col">Ник</th><th scope="col">Роль</th></tr></thead>
-      <tbody>{lineup.map((player, role) => <tr key={role} data-vacant={!player && role !== captain.role || undefined}>
-        <td>{role === captain.role ? <span className="leader">{captain.name}<Crown role="img" aria-label="Капитан"/></span>
-          : player ? <button type="button" onClick={event => info(event, player)} onContextMenu={event => info(event, player)}>{player.name}</button> : 'Не выбран'}</td>
-        <td>{roles[role]}</td></tr>)}</tbody>
-    </table>
-  })}</div>{infoBox}</div>
+    return <li key={captain.id} data-active={captain === active || undefined}><div className="team-card" style={{ '--sheet': captain.color }}>
+      <div className="team-art" aria-hidden="true"><b>{captain.name}</b><Hero champion={captain.champion}/></div>
+      <h3>{captain.name}<span aria-label={`Выбрано ${lineup.filter(Boolean).length} из 4`}>{lineup.filter(Boolean).length}/4</span></h3>
+      <ul>{lineup.map((player, role) => <li key={role} data-vacant={!player && role !== captain.role || undefined}>
+        <Suit role={role}/>
+        {role === captain.role ? <><span>{captain.name}</span><Crown role="img" aria-label="Капитан"/></>
+          : player ? <><button type="button" onClick={event => info(event, player)} onContextMenu={event => info(event, player)}>{player.name}</button><em title={player.rank} style={{ '--rank': player.color }}>{player.short}</em></>
+            : <span>{roles[role]}</span>}
+      </li>)}</ul>
+    </div></li>
+  })}</ul>{infoBox}</div>
 }
 
 // Tells when the shuffle is over: the state itself doesn't change at that moment.
