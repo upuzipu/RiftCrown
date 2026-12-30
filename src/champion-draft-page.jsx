@@ -274,21 +274,26 @@ function useModelLimit(count) {
   useEffect(() => {
     if (live <= 2) return
     let raf = 0
+    let timer = 0
     let bad = 0
     let slow
-    const step = (now) => {
+    function step(now) {
       const answer = slow(now)
-      if (answer === null) raf = requestAnimationFrame(step)
-      else if (!answer) bad = 0
+      if (answer === null) {
+        raf = requestAnimationFrame(step)
+        return
+      }
       // One slow second may come from loading a model.
-      else if (++bad > 1) setLimit(Math.max(2, Math.floor(live / 2)))
+      bad = answer ? bad + 1 : 0
+      if (bad > 1) setLimit(Math.max(2, Math.floor(live / 2)))
+      else timer = setTimeout(measure, 2000)
     }
-    const timer = setInterval(() => {
-      cancelAnimationFrame(raf)
+    function measure() {
       slow = slowFrames()
       raf = requestAnimationFrame(step)
-    }, 3000)
-    return () => { clearInterval(timer); cancelAnimationFrame(raf) }
+    }
+    timer = setTimeout(measure, 2000)
+    return () => { clearTimeout(timer); cancelAnimationFrame(raf) }
   }, [live])
   return limit
 }

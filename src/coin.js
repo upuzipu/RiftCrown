@@ -441,7 +441,8 @@ export async function createScene(canvas, stage, onLand) {
       budget *= 0.6
       resize()
     }
-    const passed = last ? Math.min(0.05, (now - last) / 1000) : 0
+    // On a slow computer the coin skips frames, but it lands in time for everybody.
+    const passed = last ? Math.min(0.5, (now - last) / 1000) : 0
     last = now
     clock += passed
     hit += passed
