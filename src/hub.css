@@ -151,9 +151,6 @@
   inset: 0;
   z-index: 1;
 }
-.program {
-  margin-top: 3vw;
-}
 .row-head,
 .profile-heading,
 .identity,
@@ -232,46 +229,6 @@
   font-size: clamp(18px, 1.48vw, 30px);
   letter-spacing: -0.035em;
   line-height: 1.25;
-}
-.help {
-  border-top: 1px solid var(--line);
-  margin-top: 3vw;
-  padding-top: 2.3vw;
-}
-.tournaments .help {
-  display: grid;
-  grid-template-columns: 37% 1fr;
-}
-.help h2 {
-  margin-bottom: 0.6em;
-}
-.help h3 {
-  margin: 0;
-}
-.help button {
-  justify-content: space-between;
-  width: 100%;
-  min-height: 56px;
-  text-align: left;
-  padding: 0.8em 0;
-  font-size: clamp(17px, 1.35vw, 24px);
-}
-.help svg {
-  transition: transform 180ms ease;
-}
-.help button[data-state='open'] svg {
-  transform: rotate(180deg);
-  color: var(--swatch);
-}
-.answer {
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-}
-.answer p {
-  color: var(--muted);
-  font-size: var(--small);
-  line-height: 1.6;
-  padding: 0 2em 1.5em 0;
 }
 .profile-heading {
   justify-content: space-between;
@@ -554,10 +511,6 @@
   margin-top: 1em;
   color: var(--bright);
 }
-.next-event + .help {
-  border: none;
-  padding: 0;
-}
 .stats .row-head p {
   margin-top: 0.6em;
 }
@@ -668,8 +621,7 @@
   .hub main {
     padding-block: calc(var(--top) + 22px) 40px;
   }
-  .player-layout,
-  .tournaments .help {
+  .player-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
@@ -681,8 +633,6 @@
     flex-wrap: wrap;
     gap: 12px;
   }
-  .program,
-  .help,
   .activity {
     margin-top: 24px;
     padding-top: 20px;
@@ -772,9 +722,6 @@
   }
   .timeline {
     margin-top: 20px;
-  }
-  .program .row-head h2 {
-    width: 100%;
   }
   .timezone {
     margin-right: auto;

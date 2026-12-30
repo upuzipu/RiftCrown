@@ -1,16 +1,16 @@
 # Турниры по League of Legends
 
-[Главная CTL](https://upuzipu.github.io/RiftCrown/) знакомит игроков с турнирами и ведёт к форме письма для организаторов. В [каталоге](https://upuzipu.github.io/RiftCrown/tournaments/) первым показан текущий или ближайший турнир. После последнего игрового дня по московскому времени его место занимает следующий. Hextech Cup, Nexus Open и Void Series — демонстрационные анонсы с примерными датами. Регистрация на них закрыта.
+[Главная CTL](https://upuzipu.github.io/RiftCrown/) знакомит игроков с турнирами и ведёт к форме письма для организаторов. В [каталоге](https://upuzipu.github.io/RiftCrown/tournaments/) первым показан текущий или ближайший турнир. После последнего игрового дня по московскому времени его место занимает следующий. [Hextech Cup](tournaments/hextech-cup/), [Nexus Open](tournaments/nexus-open/) и [Void Series](tournaments/void-series/) — демонстрационные анонсы с примерными датами. По карточке открывается страница турнира с его форматом и расписанием. Регистрация на них закрыта.
 
 На [Rift Crown](https://upuzipu.github.io/RiftCrown/tournaments/rift-crown/) капитаны будут выбирать игроков из общего пула. Кнопка «[Драфт игроков](https://upuzipu.github.io/RiftCrown/tournaments/rift-crown/draft/)» открывает демонстрацию выбора игроков. Даты, расписание и выплаты демонстрационные.
 
 ## Запуск
 
-Для запуска нужен Node.js 24. В PowerShell из корня проекта выполните `npm ci`, затем `npm run dev`. По умолчанию каталог доступен на [127.0.0.1:5174](http://127.0.0.1:5174/).
+Для запуска нужен Node.js 24. В PowerShell из корня проекта выполните `npm ci`, затем `npm run dev`. По умолчанию главная CTL доступна на [127.0.0.1:5174](http://127.0.0.1:5174/).
 
 Если порт занят, команда `npm run dev -- --port 5175 --strictPort` запустит сайт на [127.0.0.1:5175](http://127.0.0.1:5175/). Для этого порта в приложении Discord нужен адрес возврата `http://127.0.0.1:5175/api/discord/callback`.
 
-- `npm run build` собирает отдельные документы для каталога, кабинета, Rift Crown и комнаты выбора чемпионов.
+- `npm run build` собирает отдельные документы для главной, каталога, кабинета, страниц турниров и комнаты выбора чемпионов.
 - `npm run preview` запускает локальный просмотр сборки с API.
 - `npm run build:pages` собирает статическое демо GitHub Pages в `.local/pages-build`. В нём доступен демопрофиль. Вход через Discord и комната драфта для капитанов на разных компьютерах требуют сервера.
 - `npm test` проверяет профили, драфт чемпионов, переходы между страницами, шесть разделов турнира, прокрутку и режим уменьшенного движения в Chrome.
@@ -55,11 +55,11 @@ API подключён к локальным серверам Vite для раз
 
 [Каталог турниров](preview/tournaments.jpg) · [Личный кабинет в деморежиме](preview/demo-profile.jpg)
 
-Каталог и кабинет сохраняют свои HTML-документы. Интерактивные части используют React, а лендинг турнира загружается отдельно. [Расписание](src/schedule.js) едино для каталога, лендинга и календаря. На странице турниров дни переключаются кнопками, стрелками клавиатуры или горизонтальным жестом. При уменьшенном движении остаются кнопки и клавиатура.
+Каталог и кабинет сохраняют свои HTML-документы. Интерактивные части используют React, а лендинг турнира загружается отдельно. [Расписание](src/schedule.js) показано на странице каждого турнира. На лендинге Rift Crown можно переключаться между днями и скачать календарь матчей.
 
 | Компонент | Реализация |
 | --- | --- |
-| Профиль, кнопка сохранения и вопросы | Подходы [Arc UI](https://uiarc.dev/components/action-button), собственная форма, адаптированный [аккордеон](https://uiarc.dev/components/accordion) с Radix UI и Motion |
+| Профиль и кнопка сохранения | Собственная форма и кнопка по примеру [Arc UI](https://uiarc.dev/components/action-button) |
 | Смена дня и периода | Radix Tabs, Motion и иконки Lucide React |
 | Статистика игр | Recharts и адаптация календарной сетки [Evil Charts](https://evilcharts.com/docs/recharts/heatmap-chart/static) |
 | Бейджи и кнопка-галочка на странице скримов | [Animated Badge](https://beui.dev/components/motion/animated-badge) и [Task Check](https://beui.dev/micro-interactions/task-check) из beUI, перенесены в JSX и CSS |
@@ -74,7 +74,7 @@ API подключён к локальным серверам Vite для раз
 | Шлемы игроков | Собственные координаты пластин, вращение в Three.js и перспективная проекция на Canvas 2D |
 | Пролёт Rift Crown | Lenis, GSAP и ScrollTrigger. Все страницы используют Manrope |
 
-Визуальные решения реализованы в проекте. Ориентирами послужили [HorizonX](https://horizonx.so/textures) для растрового узора, [Libraries.dev](https://libraries.dev/introduction) для металлических граней, [Bencho](https://bencho.dev/blocks/faq-frames) для вопросов, [Designlang](https://designlang.app/library/card-carousel) для жестов, [Transitions.DEV](https://transitions.dev/library.html) и [beUI](https://beui.dev/docs/motion-patterns.md) для движения. Для обратной связи, полей и переключателей использованы принципы [affectUI](https://www.affectui.com/), [BoardUI](https://www.boardui.com/components/input) и [Kobra](https://kobra.systems/). Эти каталоги не загружаются браузером.
+Визуальные решения реализованы в проекте. Ориентирами послужили [HorizonX](https://horizonx.so/textures) для растрового узора, [Libraries.dev](https://libraries.dev/introduction) для металлических граней, [Designlang](https://designlang.app/library/card-carousel) для жестов, [Transitions.DEV](https://transitions.dev/library.html) и [beUI](https://beui.dev/docs/motion-patterns.md) для движения. Для обратной связи, полей и переключателей использованы принципы [affectUI](https://www.affectui.com/), [BoardUI](https://www.boardui.com/components/input) и [Kobra](https://kobra.systems/). Эти каталоги не загружаются браузером.
 
 Уведомления об авторстве находятся в [THIRD_PARTY.txt](THIRD_PARTY.txt). В сборку также попадает `dependencies.txt` с лицензиями зависимостей.
 

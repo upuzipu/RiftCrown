@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/src/catalog.css">
   <title>Турниры по League of Legends · CTL</title>
   <script>
-    if (/^#(home|about|schedule|prizes|faq|join)$/.test(location.hash))
+    if (/^#(home|about|schedule|prizes|draft|join)$/.test(location.hash))
       location.replace('%BASE_URL%tournaments/rift-crown/' + location.search + location.hash)
   </script>
 </head>
@@ -34,7 +34,6 @@
         <div class="actions">
           <a class="cta" href="%BASE_URL%tournaments/rift-crown/register/">Регистрация</a>
           <a class="text-link" href="%BASE_URL%tournaments/rift-crown/">О турнире</a>
-          <a class="text-link" href="%BASE_URL%tournaments/rift-crown/#schedule">Расписание игр</a>
         </div>
         <p class="entry-status">Заявку подаёт каждый игрок отдельно</p>
       </div>
@@ -42,7 +41,7 @@
         <canvas class="art" data-art="trophy" aria-hidden="true"></canvas>
       </a>
     </article>
-    <div id="program"></div>
+    <div id="catalog"></div>
   </main>
   <script type="module" src="/src/catalog.jsx"></script>
 </body>
