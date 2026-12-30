@@ -1,9 +1,9 @@
 // One interface for two places where a draft lives: a room of the server and this browser.
 // Both give { state, seat, local, connected, error } and take actions of src/champion-draft.js.
-import { act, createRoom, expire, minimumPool, upgrade, view } from './champion-draft.js'
+import { act, createRoom, expire, idlePhase, minimumPool, upgrade, view } from './champion-draft.js'
 import { botMove } from './champion-bot.js'
 import { champions } from './champions.js'
-import { teamsOf, tournament } from './tournament.js'
+import { series, teamsOf, tournament } from './tournament.js'
 import { current as tournamentState } from './tournament-store.js'
 
 export const params = new URLSearchParams(location.search)
@@ -86,9 +86,12 @@ export function serverRoom(room, key) {
 const storage = 'rift-crown:champion-draft'
 const seatKey = storage + ':seat'
 export const seats = ['team0', 'team1', 'judge', 'viewer']
-const judged = ['toss', 'start', 'sides', 'pause', 'resume', 'undo', 'reveal', 'result', 'configure']
+const judged = ['toss', 'sides', 'pause', 'resume', 'undo', 'reveal', 'result', 'configure']
 
-export function newRoom({ ids = [0, 3], bestOf = 3, mode = 'fearless', seconds = 30, banned = [], match = 'Тренировочный драфт', bot = true } = {}) {
+// The organizer sets the mode, the time and the banned champions in the settings of the tournament.
+export function newRoom({ ids = [0, 3], bestOf = 3, match = 'Тренировочный драфт', bot = true } = {}) {
+  const { mode, seconds, banned: chosen } = tournamentState().draft
+  const banned = chosen.slice(0, champions.length - minimumPool(mode, bestOf))
   const teams = ids.map((id) => demoTeams[id] ?? demoTeams[0])
   const pool = champions.map((champion) => champion.id).filter((id) => !banned.includes(id))
   return {
@@ -98,10 +101,14 @@ export function newRoom({ ids = [0, 3], bestOf = 3, mode = 'fearless', seconds =
     }), ids, bot,
   }
 }
-export const maxBanned = (mode, bestOf) => champions.length - minimumPool(mode, bestOf)
 
-// The match page of the bracket passes the id of a match.
+// The match page of the bracket passes the id of a match, a scrim passes the names of its teams.
 function fromMatch() {
+  const ids = ['team0', 'team1'].map((key) => demoTeams.findIndex((team) => team.name === params.get(key)))
+  if (ids.every((id) => id >= 0) && ids[0] !== ids[1]) {
+    const bestOf = Number(params.get('bestOf'))
+    return newRoom({ ids, bestOf: series.includes(bestOf) ? bestOf : 1, match: params.get('match')?.trim().slice(0, 80) || 'Скрим' })
+  }
   const id = params.get('id')
   const event = id && tournament(tournamentState())
   const match = event && event.matches.find((item) => item.id === id)
@@ -122,8 +129,16 @@ export function localRoom() {
   let raw = read()
   // Another pair of teams came from the bracket, so the saved draft is not theirs.
   if (fallback && (raw.match !== fallback.match || raw.teams.join() !== fallback.teams.join())) write(fallback)
-  // Nobody was here while the time ran out.
-  if (raw.phase === 'draft' && Date.now() > raw.deadline + 3000) write({ ...raw, deadline: Date.now() + raw.seconds * 1000 })
+  // The organizer changed the settings before the first map. The sides stay.
+  else if (raw.phase === 'waiting') {
+    const { ids, bestOf, match, bot, toss, blue, first } = raw
+    write({ ...newRoom({ ids, bestOf: fallback?.bestOf ?? bestOf, match, bot }), toss, blue, first })
+  }
+  // Nobody was here while the time ran out: a draft never goes on by itself.
+  if (Date.now() > raw.deadline + 3000) {
+    if (raw.phase === 'draft') write({ ...raw, phase: 'paused', remaining: raw.seconds * 1000, deadline: null })
+    if (raw.phase === 'countdown') write({ ...raw, phase: idlePhase(raw), ready: [false, false], deadline: null })
+  }
   let seat = 'team0'
   try {
     const saved = sessionStorage.getItem(seatKey)
@@ -159,8 +174,9 @@ export function localRoom() {
     if (expire(state, now)) return
     if (!state.bot) return false
     // A judge or a viewer watches two bots.
-    for (const team of [0, 1].filter((item) => 'team' + item !== seat)) {
-      const move = botMove(state, team, now)
+    const teams = [0, 1].filter((item) => 'team' + item !== seat)
+    for (const team of teams) {
+      const move = botMove(state, team, now, teams.length > 1)
       if (move) return play('team' + team, move, state)
     }
     return false
@@ -184,17 +200,11 @@ export function localRoom() {
       store.set(picture())
     },
     setBot: (bot) => change((state) => { state.bot = bot }),
-    setup(settings) {
-      try {
-        const { ids, bestOf, mode, seconds, match, bot, pool, toss, blue, first, phase } = raw
-        const banned = champions.map((item) => item.id).filter((id) => !pool.includes(id))
-        // New teams and a new series need a new toss, the other settings keep the old one.
-        const keep = phase === 'waiting' && !settings.ids && Object.keys(settings).length > 0
-        write({ ...newRoom({ ids, bestOf, mode, seconds, match, bot, banned, ...settings }), ...(keep ? { toss, blue, first } : {}) })
-        store.set({ ...picture(), error: '' })
-      } catch (error) {
-        store.set({ error: error.message })
-      }
+    // The same series from the beginning, with a new toss.
+    restart() {
+      const { ids, bestOf, match, bot } = raw
+      write(newRoom({ ids, bestOf, match, bot }))
+      store.set({ ...picture(), error: '' })
     },
   }
 }

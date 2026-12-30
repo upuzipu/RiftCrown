@@ -455,18 +455,13 @@
 .round:hover { color: var(--bg); background: var(--swatch); }
 [data-prelude] > :is(.strip, .deck) { display: none; }
 .lobby > .action { width: min(100%, 340px); }
-.lobby[data-coin] { place-self: stretch; grid-template-rows: minmax(170px, 1fr); grid-auto-rows: auto; gap: 14px; width: auto; margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
+.lobby[data-coin] { position: relative; isolation: isolate; place-self: stretch; grid-template-rows: minmax(170px, 1fr); grid-auto-rows: auto; gap: 14px; width: auto; margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
 .lobby[data-coin] .side-toss-stage { margin-inline: calc(-1 * var(--gutter)); }
 .corner-line { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 [data-side="red"] > .corner-line { flex-direction: row-reverse; }
 [data-undecided] :is(.strip, .deck) [data-side] { --side: #a5a3ab; }
-.settings { display: flex; align-items: end; justify-content: center; gap: 12px; flex-wrap: wrap; }
-.settings label { display: grid; gap: 5px; color: var(--muted); font-size: 14px; }
+.create .settings label { display: grid; gap: 5px; color: var(--muted); font-size: 14px; }
 .hint { max-width: 110ch; text-wrap: balance; color: var(--muted); font-size: 15px; text-align: center; }
-.banlist { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 5px; justify-content: center; width: 100%; }
-.banlist button { width: 40px; height: 40px; overflow: hidden; border-radius: 4px; }
-.banlist button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--swatch); }
-.banlist button[aria-pressed="true"] .face { filter: grayscale(1) brightness(0.5); }
 .lineups { gap: 8px; }
 .lineups h2 { font-size: clamp(24px, 2.2vw, 36px); letter-spacing: -0.045em; }
 .lineups ul { width: 100%; }
@@ -490,7 +485,7 @@
 .create p { color: var(--muted); }
 .create p a { display: inline; color: var(--bright); font: inherit; }
 .create [role="alert"] { color: #ffb0a0; }
-.create .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); width: 100%; }
+.create .settings { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); width: 100%; }
 .create .settings :is(input, select, textarea) { width: 100%; }
 .create details { grid-column: 1 / -1; }
 .create summary { min-height: 44px; line-height: 44px; }

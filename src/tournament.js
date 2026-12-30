@@ -1,3 +1,4 @@
+import { minimumPool, modes } from './champion-draft.js'
 import { captains, champion, finished, initialState as newDraft, pools, random, restore as restoreDraft, roles, shuffle, skipTo, team as lineup } from './player-draft.js'
 
 // A tournament after the player draft: five formats for 8 or 16 teams. Teams beyond the draft and all results are fictional.
@@ -14,18 +15,26 @@ export const stageNames = {
 }
 export const sizes = [8, 16]
 export const series = [1, 3, 5]
+export const turnTimes = [15, 30, 45, 60, 90]
 
 // `picks` are the picks of the finished draft, null shows the example. `played` counts finished matches, null is the middle of the tournament.
 export const initialState = () => ({
   format: 'single', size: 8, seed: 1, picks: null, played: null,
   bo: { early: 3, semi: 3, final: 5, upper: 3, lower: 3, swiss: 1, decider: 3, playoff: 3, all: 1, group: 1 },
+  // The rules of the champion draft in every match.
+  draft: { mode: 'fearless', seconds: 30, banned: [] },
 })
+// How many champions of `total` the organizer may ban: the longest series still needs enough of them.
+export const maxBanned = ({ draft, bo }, total) => total - minimumPool(draft.mode, Math.max(...Object.values(bo)))
 export function restore(value) {
   const state = initialState()
   if (!value || typeof value !== 'object') return state
   for (const key of Object.keys(state.bo)) if (series.includes(value.bo?.[key])) state.bo[key] = value.bo[key]
   if (Object.hasOwn(formats, value.format)) state.format = value.format
   if (sizes.includes(value.size)) state.size = value.size
+  if (Object.hasOwn(modes, value.draft?.mode ?? '')) state.draft.mode = value.draft.mode
+  if (turnTimes.includes(value.draft?.seconds)) state.draft.seconds = value.draft.seconds
+  if (Array.isArray(value.draft?.banned)) state.draft.banned = value.draft.banned.filter(id => typeof id === 'string')
   if (Number.isInteger(value.seed)) state.seed = value.seed
   if (Number.isInteger(value.played) && value.played >= 0) state.played = value.played
   // Damaged picks fall back to an empty draft.

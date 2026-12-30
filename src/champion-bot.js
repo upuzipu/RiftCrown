@@ -5,11 +5,15 @@ import { championOf, lanes } from './champions.js'
 const choose = (list, seed) => list[(Math.imul(seed + 7, 2654435761) >>> 0) % list.length]
 
 // Returns the next action of the team, or nothing while it is still thinking.
-export function botMove(state, team, now) {
+// `alone` is true when nobody plays for the rival either, so the bots don't wait for a person.
+export function botMove(state, team, now, alone) {
   const { phase, request, deadline, seconds, moves, revision } = state
   const acted = state.events.at(-1)?.at ?? 0
   if (request && request.team !== team) return now - acted > 2200 ? { action: 'answer', accept: true } : null
-  if (['waiting', 'break'].includes(phase)) return !state.ready[team] && state.ready[1 - team] ? { action: 'ready' } : null
+  if (['waiting', 'break'].includes(phase)) {
+    if (state.toss === null || state.ready[team]) return null
+    return state.ready[1 - team] || alone && now - acted > 7000 ? { action: 'ready' } : null
+  }
   if (phase === 'roles') {
     if (state.confirmed[team]) return null
     // Sort the picks by lane: the first pick that fits a lane takes it.
