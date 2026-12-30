@@ -3,6 +3,7 @@ import {
   ACESFilmicToneMapping, AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Camera, Color, ExtrudeGeometry, Group, LatheGeometry, LinearSRGBColorSpace, Mesh, MeshBasicMaterial,
   MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RingGeometry, Scene, ShaderMaterial, Shape, SphereGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three'
+import { slowFrames } from './frame-rate.js'
 import { createChrome } from './liquid-chrome.js'
 import { motionOff } from './motion.js'
 
@@ -248,7 +249,7 @@ function createGrains(count, color) {
 }
 
 // Draws into `canvas` until `dispose`, the coin is in the middle of the element `stage`. `onLand` runs when a tossed coin has stopped: on blue for 0, on red for 1.
-export function createScene(canvas, stage, onLand) {
+export async function createScene(canvas, stage, onLand) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
@@ -284,6 +285,11 @@ export function createScene(canvas, stage, onLand) {
   let last = 0
   let seen = true
   let narrow = 0
+  let held = false
+  // How many pixels the card draws. A slow one gets fewer of them, step by step.
+  let budget = 2e6
+  let odd = false
+  const slow = slowFrames()
   // `close` brings the camera down to the floor, `lift` then takes it up over the coin.
   const pose = { y: 0.1, close: 0, lift: 0, turn: turned(across, -0.12) }
   let from = { ...pose }
@@ -406,7 +412,9 @@ export function createScene(canvas, stage, onLand) {
       bits.glow.setX(index, clamp(1 - item.age / item.life))
     }
     for (const attribute of [...Object.values(spots), ...Object.values(bits)]) attribute.needsUpdate = true
-    chrome.render(renderer)
+    // The metal flows slowly, half of the frames are enough for it while the coin waits.
+    odd = !odd
+    if (odd || mode === 'toss' || motionOff()) chrome.render(renderer)
     renderer.render(scene, camera)
   }
 
@@ -428,7 +436,11 @@ export function createScene(canvas, stage, onLand) {
 
   function frame(now) {
     raf = 0
-    if (!seen || document.hidden) return
+    if (!seen || held || document.hidden) return
+    if (budget > 6e5 && slow(now)) {
+      budget *= 0.6
+      resize()
+    }
     const passed = last ? Math.min(0.05, (now - last) / 1000) : 0
     last = now
     clock += passed
@@ -448,7 +460,7 @@ export function createScene(canvas, stage, onLand) {
   }
   function wake() {
     if (motionOff()) draw()
-    else if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame)
+    else if (!raf && seen && !held && !document.hidden) raf = requestAnimationFrame(frame)
   }
   const visible = () => {
     last = 0
@@ -461,7 +473,7 @@ export function createScene(canvas, stage, onLand) {
     const { width, height, top } = canvas.getBoundingClientRect()
     if (!wide || !tall || !width || !height) return
     // A large screen gets fewer pixels, the picture is soft anyway.
-    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / (canvas.clientWidth * canvas.clientHeight)))
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(budget / (canvas.clientWidth * canvas.clientHeight)))
     renderer.setPixelRatio(ratio)
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
     camera.aspect = wide / tall
@@ -472,6 +484,9 @@ export function createScene(canvas, stage, onLand) {
     for (const points of [dust, sparks]) points.material.uniforms.scale.value = tall * ratio * 1.86
     draw()
   }
+  paint()
+  // The shaders are compiled aside, the page doesn't freeze.
+  await renderer.compileAsync(scene, camera)
   const sizes = new ResizeObserver(resize)
   sizes.observe(stage)
   sizes.observe(canvas)
@@ -482,7 +497,6 @@ export function createScene(canvas, stage, onLand) {
   watch.observe(canvas)
   document.addEventListener('visibilitychange', visible)
   addEventListener('themechange', repaint)
-  paint()
   resize()
   wake()
 
@@ -511,6 +525,11 @@ export function createScene(canvas, stage, onLand) {
     },
     lean(x, y) { Object.assign(look, { goalX: x, goalY: y }) },
     wake: visible,
+    // Nobody sees the coin under the countdown.
+    hold(value) {
+      held = value
+      visible()
+    },
     dispose() {
       cancelAnimationFrame(raf)
       seen = false

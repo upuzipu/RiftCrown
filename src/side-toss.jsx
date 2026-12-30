@@ -6,8 +6,8 @@ import './side-toss.css'
 const sides = ['Синяя сторона', 'Красная сторона']
 
 // `result` is null before the toss, then the team on the blue side. The face that is up is the side of the team 0.
-// `onFly` tells the page when to keep the result to itself. `corner` adds details under the name of a team.
-export function SideToss({ teams, result, onToss, onFly, corner }) {
+// `onFly` tells the page when to keep the result to itself. `corner` adds details under the name of a team, `hidden` stops the picture.
+export function SideToss({ teams, result, onToss, onFly, corner, hidden }) {
   const canvas = useRef(null)
   const stage = useRef(null)
   const coin = useRef(null)
@@ -38,8 +38,11 @@ export function SideToss({ teams, result, onToss, onFly, corner }) {
     coin.current?.wake()
   }), [result])
 
+  useEffect(() => coin.current?.hold(hidden), [hidden])
+
   const ready = useEffectEvent((scene) => {
     coin.current = scene
+    scene.hold(hidden)
     if (result !== null) scene.show(result)
   })
   const leave = useEffectEvent(() => onFly(false))
@@ -50,7 +53,9 @@ export function SideToss({ teams, result, onToss, onFly, corner }) {
       try {
         const [{ createScene }] = await Promise.all([import('./coin.js'), document.fonts.load('750 50px "Manrope Variable"', 'Синяя RIFT').catch(() => {})])
         if (gone) return
-        scene = createScene(canvas.current, stage.current, () => land())
+        const made = await createScene(canvas.current, stage.current, () => land())
+        if (gone) return made.dispose()
+        scene = made
         ready(scene)
       } catch { /* Without WebGL the names appear at once. */ }
     }

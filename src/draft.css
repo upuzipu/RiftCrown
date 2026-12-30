@@ -326,11 +326,18 @@
   left: 50%;
   width: 84%;
   aspect-ratio: 1;
-  background: conic-gradient(from 0deg, transparent, var(--side) 18%, transparent 36% 50%, var(--side) 68%, transparent 86%);
-  mask: radial-gradient(closest-side, transparent 80%, #000 82% 98%, transparent);
-  transform: translate(-50%, -50%) scaleY(var(--flat, 0.16)) rotate(var(--turn, 0deg));
+  transform: translate(-50%, -50%) scaleY(0.16);
   opacity: 0.35;
   transition: opacity 700ms;
+}
+
+/* The flat ring stays, the light inside it turns: the graphics card does that without a repaint. */
+.disc i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(from 0deg, transparent, var(--side) 18%, transparent 36% 50%, var(--side) 68%, transparent 86%);
+  mask: radial-gradient(closest-side, transparent 80%, #000 82% 98%, transparent);
 }
 .slot:is([data-locked], [data-active]) .disc i { opacity: 1; }
 .podium strong, .podium .player { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -370,7 +377,8 @@
 .clock { align-self: center; display: grid; justify-items: center; gap: 6px; }
 .clock time { height: 1em; overflow: hidden; font-size: clamp(50px, 7.4dvh, 82px); font-weight: 800; line-height: 1; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
 .clock b { display: block; font-weight: inherit; }
-.clock > i { width: 78%; height: 3px; background: linear-gradient(90deg, var(--edge) calc(var(--left) * 100%), #ffffff1f 0); }
+.clock > i { width: 78%; height: 3px; background: #ffffff1f; }
+.clock > i::before { content: ''; display: block; height: 100%; background: var(--edge); transform: scaleX(var(--left)); transform-origin: left; transition: transform 200ms linear; }
 .clock .score { display: flex; gap: 0.18em; font-size: clamp(46px, 6.4dvh, 74px); font-weight: 800; line-height: 1; letter-spacing: -0.06em; }
 .score span { color: var(--side); }
 .clock[data-late] time { color: var(--bright); }
@@ -507,7 +515,7 @@ body[data-stream] .strip { align-self: end; }
 
 /* Motion. Every button of the page also answers a press, see press.js. */
 html:not([data-static]) .drafter {
-  .disc i { animation: ring 13s linear infinite; }
+  .slot:is([data-locked], [data-active]) .disc i::before { animation: ring 13s linear infinite; }
   .slot[data-locked] .case-art { animation: arrive 1100ms var(--soft); }
   .slot[data-locked] .podium { animation: rise 900ms var(--soft); }
   .slot[data-locked] .case::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--side) 70%, white)); opacity: 0; pointer-events: none; animation: flash 1000ms var(--soft); }
@@ -531,12 +539,7 @@ html:not([data-static]) .drafter {
   .go:hover:not(:disabled) svg { scale: 1.2; rotate: -8deg; }
   .chip:hover:not(:disabled) svg { rotate: -14deg; scale: 1.15; }
 }
-@property --turn {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@keyframes ring { to { --turn: 360deg; } }
+@keyframes ring { to { rotate: 360deg; } }
 @keyframes arrive { from { scale: 1.22; filter: brightness(2.4) saturate(0); } }
 @keyframes rise { from { translate: 0 16px; } }
 @keyframes flash { from { opacity: 0.85; } }
