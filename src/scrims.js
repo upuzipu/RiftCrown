@@ -108,27 +108,24 @@ function weekly(pattern, now) {
 }
 
 // Bookings keep the accepting team in `from` and the offering team in `to`.
-// `lots` are the hours our captain offers to other teams. `sign` holds the strokes of the captain's
-// signature, null means that the captain signed with the name.
+// `lots` are the hours our captain offers to other teams.
 export const initialState = () => ({ lots: [], hours: {}, bookings: [], notes: [], chats: {} })
 
 const validSlots = list => Array.isArray(list) && list.every(item => /^\d{4}-\d\d-\d\dT\d\d$/.test(item))
-const validSign = list => Array.isArray(list) && list.length > 0 && list.every(points => Array.isArray(points) &&
-  points.length > 0 && points.every(item => item && [item.x, item.y, item.w].every(Number.isFinite)))
 // Unknown or damaged browser data falls back to the example.
 export function restore(value) {
   const state = initialState()
   if (!value || typeof value !== 'object') return state
-  // Lots saved before signatures were kept are plain lists of slots.
+  // Older lots are plain lists of slots or carry a signature.
   if (Array.isArray(value.lots))
     state.lots = value.lots.map(item => Array.isArray(item) ? { slots: item } : item)
       .filter(item => validSlots(item?.slots) && item.slots.length)
-      .map(({ slots, sign }) => ({ slots, sign: validSign(sign) ? sign : null }))
+      .map(({ slots }) => ({ slots }))
   for (const { id } of home.players) if (validSlots(value.hours?.[id])) state.hours[id] = value.hours[id]
   if (Array.isArray(value.bookings))
     state.bookings = value.bookings.filter(item => item && item.from !== item.to && teamById(item.from) && teamById(item.to) &&
       typeof item.id === 'string' && validSlots(item.slots) && item.slots.length)
-      .map(item => ({ ...item, sign: validSign(item.sign) ? item.sign : null }))
+      .map(({ sign: _, ...item }) => item)
   if (Array.isArray(value.notes))
     state.notes = value.notes.filter(item => item && Number.isInteger(item.id) && Number.isFinite(item.at) && Array.isArray(item.teams) &&
       typeof item.title === 'string' && typeof item.text === 'string' &&
@@ -201,12 +198,12 @@ export function lots(state, now) {
   return [...posted.map(({ slots }) => ({ slots, posted: true })), ...ranges(rest).map(slots => ({ slots, posted: false }))]
     .sort((a, b) => a.slots[0].localeCompare(b.slots[0]))
 }
-export function postLot(state, viewer, slots, on, now, sign = null) {
+export function postLot(state, viewer, slots, on, now) {
   if (viewer !== captain) return state
   const others = state.lots.filter(item => !item.slots.some(value => slots.includes(value)))
   const open = freeHours(state, home.id, now)
   if (on && !slots.every(item => open.includes(item))) return state
-  return { ...state, lots: on ? [...others, { slots, sign }] : others }
+  return { ...state, lots: on ? [...others, { slots }] : others }
 }
 
 // Own scrims are pinned first, then own and other free offers, then running and booked ones.
@@ -222,9 +219,9 @@ export function listing(state, viewer, now) {
     const busy = busyHours(all, team.id)
     // An accepted offer is taken as a whole, also when the scrim is shorter.
     const open = team.id === home.id ? postedLots(state, now)
-      : ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item))).map(slots => ({ slots, sign: null }))
-    return open.map(({ slots, sign }) => ({
-      id: team.id + slots[0], team: team.id, slots, sign, status: 'free', own: team.id === own,
+      : ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item))).map(slots => ({ slots }))
+    return open.map(({ slots }) => ({
+      id: team.id + slots[0], team: team.id, slots, status: 'free', own: team.id === own,
       shared: team.id === own ? [] : ranges(slots.filter(item => mine.includes(item))).sort((a, b) => b.length - a.length)[0] || [],
     }))
   })
@@ -270,7 +267,7 @@ export function accept(state, viewer, id, now, at = Date.now()) {
   const error = refusal(state, viewer, offer, now)
   if (error) return { state, error }
   const from = teamOf(viewer).id
-  const booking = { id, from, to: offer.team, slots: offer.shared, sign: offer.sign, acceptedAt: at }
+  const booking = { id, from, to: offer.team, slots: offer.shared, acceptedAt: at }
   return { state: notify({ ...state, bookings: [...state.bookings, booking] }, [
     { teams: [offer.team], captain: true, title: 'Противник найден', text: 'Команда «' + teamById(from).name + '» приняла ваш оффер.' },
     { teams: [from, offer.team], title: 'Скрим состоится', ...describe(booking) },

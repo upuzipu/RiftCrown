@@ -94,21 +94,35 @@
 .toast {
   position: relative;
   overflow: hidden;
+  max-width: 100%;
+  margin-top: 8px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #0006;
+  animation: toast-in 420ms cubic-bezier(0.2, 1.25, 0.4, 1);
+  transition: opacity 180ms, transform 240ms ease-in, height 240ms ease-in, margin 240ms ease-in;
+}
+.toast[data-swiped] {
+  background: #e5484d;
+}
+.toast-surface {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   box-sizing: border-box;
-  max-width: 100%;
-  margin-top: 8px;
-  padding: 9px 6px 9px 14px;
+  min-height: 48px;
+  padding: 9px 14px;
   background: #1f1f23;
   color: #faf8f4;
   border: 1px solid #ffffff1f;
-  border-radius: 14px;
-  box-shadow: 0 8px 24px #0006;
+  border-radius: inherit;
   overflow-wrap: anywhere;
-  animation: toast-in 420ms cubic-bezier(0.2, 1.25, 0.4, 1);
-  transition: opacity 180ms, transform 240ms ease-in, height 240ms ease-in, margin 240ms ease-in, padding 240ms ease-in;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.toast-surface:active {
+  cursor: grabbing;
 }
 .toast strong,
 .toast p {
@@ -125,30 +139,46 @@
   text-wrap: balance;
   color: #b9b7bf;
 }
-.toast button {
-  position: relative;
-  flex-shrink: 0;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  color: #b9b7bf;
-  font-size: 18px;
+.toast:not([data-swiped]) .toast-remove {
+  visibility: hidden;
 }
-.toast button::after {
-  content: '';
+.toast .toast-remove {
   position: absolute;
-  inset: -8px;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+  transition: translate 260ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.toast button:hover {
-  color: #faf8f4;
+.toast .toast-remove svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: scale 260ms cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.toast .undo {
-  width: auto;
-  margin-left: 4px;
-  padding: 0 10px;
+.toast[data-ready] .toast-remove svg {
+  scale: 1.25;
+}
+.toast .undo,
+.toast .toast-key {
+  flex: none;
+  min-height: 32px;
+  padding: 0 4px;
   color: var(--bright);
   font-size: 13px;
   font-weight: 700;
+}
+.toast .toast-key:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .account .toasts {
   left: 0;
@@ -178,8 +208,6 @@
 .toast.leaving {
   height: 0 !important;
   margin-top: 0;
-  padding-block: 0;
-  border-color: #0000;
   opacity: 0;
   transform: translateX(28px) scale(0.96);
 }
@@ -197,7 +225,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast,
+  .toast .toast-remove,
+  .toast .toast-remove svg {
     animation: none;
     transition: none;
   }

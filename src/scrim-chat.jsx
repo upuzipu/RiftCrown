@@ -8,15 +8,20 @@ import './scrim-chat.css'
 
 const clock = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit' })
 
-// Inspired by https://bencho.dev/blocks/eye-tracker. Only visible faces follow the pointer.
-export function Eyes() {
+// Inspired by https://bencho.dev/blocks/eye-tracker. The face in the corner of the site follows the pointer everywhere,
+// a face inside a card or a chat only while the pointer is inside that block.
+export function Eyes({ everywhere }) {
   const face = useRef(null)
   const reduce = useReducedMotion()
   useEffect(() => {
     if (reduce) return
     const node = face.current
+    const area = everywhere ? window : node.closest('.scrim-chat, .offer')
+    const rest = () => node.style.removeProperty('--look')
     function look(event) {
       if (event.pointerType !== 'mouse') return
+      // The chat opens above the page but still belongs to its card.
+      if (!everywhere && event.target.closest('.scrim-chat, .offer') !== area) return rest()
       const box = node.getBoundingClientRect()
       const x = event.clientX - box.left - box.width / 2
       const y = event.clientY - box.top - box.height / 2
@@ -24,16 +29,18 @@ export function Eyes() {
       node.style.setProperty('--look', 'translate(' + x * scale + 'px, ' + y * scale + 'px)')
     }
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) window.addEventListener('pointermove', look)
-      else window.removeEventListener('pointermove', look)
+      if (entry.isIntersecting) area.addEventListener('pointermove', look)
+      else area.removeEventListener('pointermove', look)
     })
     observer.observe(node)
+    if (!everywhere) area.addEventListener('pointerleave', rest)
     return () => {
       observer.disconnect()
-      window.removeEventListener('pointermove', look)
-      node.style.removeProperty('--look')
+      area.removeEventListener('pointermove', look)
+      area.removeEventListener('pointerleave', rest)
+      rest()
     }
-  }, [reduce])
+  }, [reduce, everywhere])
   return <span aria-hidden="true" className="chat-eyes" ref={face}/>
 }
 

@@ -3,6 +3,7 @@ import './chat-entry.js'
 import './press.js'
 import { notesFor } from './scrims.js'
 import { current, subscribe } from './scrims-store.js'
+import { swipe } from './swipe.js'
 
 // One notification centre for every page. It works without React on the landing page.
 const time = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -18,8 +19,9 @@ const seen = {}
 function marks(viewer) {
   let saved
   try { saved = JSON.parse(localStorage.getItem('rift-crown:bell:' + viewer)) } catch { /* Storage is disabled. */ }
-  const known = seen[viewer] ??= { read: 0, toasted: 0, cleared: 0 }
-  for (const field of Object.keys(known)) if (saved?.[field] > known[field]) known[field] = saved[field]
+  const known = seen[viewer] ??= { read: 0, toasted: 0, cleared: 0, gone: [] }
+  if (Array.isArray(saved?.gone)) known.gone = [...new Set([...known.gone, ...saved.gone])].slice(-60)
+  for (const field of ['read', 'toasted', 'cleared']) if (saved?.[field] > known[field]) known[field] = saved[field]
   return known
 }
 function mark(viewer, field, id) {
@@ -41,25 +43,28 @@ const toasts = node('div', 'toasts')
 toasts.setAttribute('role', 'status')
 document.body.append(toasts)
 
-export function toast({ title, text, undo }) {
+const bin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
+
+export function toast({ title, text, undo, onRemove }) {
   const item = node('div', 'toast')
+  const surface = node('div', 'toast-surface')
   const copy = node('div')
   copy.append(node('strong', '', title), node('p', '', text))
-  item.append(copy)
   const progress = node('span', 'toast-time')
   progress.setAttribute('aria-hidden', 'true')
-  const hide = () => {
-    timer.cancel()
-    // The place of the toast closes together with it, so the others slide down.
-    item.style.height = item.offsetHeight + 'px'
-    item.getBoundingClientRect()
-    item.classList.add('leaving')
-    setTimeout(() => item.remove(), 260)
-  }
+  const remove = node('button', 'toast-remove')
+  remove.type = 'button'
+  remove.innerHTML = bin
+  remove.setAttribute('aria-label', 'Удалить уведомление')
+  // The keyboard and screen readers delete without a swipe.
+  const key = node('button', 'toast-key', 'Удалить')
+  key.type = 'button'
+  key.onclick = () => row.commit()
+  surface.append(copy, key, progress)
   if (undo) {
     const icon = node('span', 'toast-done')
     icon.setAttribute('aria-hidden', 'true')
-    item.prepend(icon)
+    surface.prepend(icon)
     const action = node('button', 'undo', 'Отменить')
     action.type = 'button'
     action.onclick = async () => {
@@ -67,20 +72,33 @@ export function toast({ title, text, undo }) {
       if (await undo()) hide()
       else action.disabled = false
     }
-    item.append(action)
-  } else {
-    const close = node('button', '', '×')
-    close.type = 'button'
-    close.setAttribute('aria-label', 'Закрыть уведомление')
-    close.onclick = hide
-    item.append(close)
+    key.before(action)
   }
-  item.append(progress)
+  item.append(remove, surface)
   toasts.append(item)
+
+  function hide() {
+    timer.cancel()
+    // The place of the toast closes together with it, so the others slide down.
+    item.style.height = item.offsetHeight + 'px'
+    item.getBoundingClientRect()
+    item.classList.add('leaving')
+    setTimeout(() => item.remove(), 260)
+  }
   // One clock for both the countdown and dismissal, including pauses.
   const timer = progress.animate({transform: ['scaleX(1)', 'scaleX(0)']}, {duration: undo ? 8000 : 5000, fill: 'forwards'})
   timer.onfinish = hide
   let hovered = false
+  const resume = () => {
+    if (!hovered && !row.held() && !item.contains(document.activeElement) && timer.playState === 'paused') timer.play()
+  }
+  const row = swipe(item, surface, remove, {
+    onHold: () => timer.pause(), onRest: resume,
+    onCommit: () => {
+      onRemove?.()
+      hide()
+    },
+  })
   item.onpointerenter = event => {
     if (event.pointerType === 'touch') return
     hovered = true
@@ -88,22 +106,26 @@ export function toast({ title, text, undo }) {
   }
   item.onpointerleave = () => {
     hovered = false
-    if (!item.contains(document.activeElement) && timer.playState === 'paused') timer.play()
+    resume()
   }
   item.addEventListener('focusin', () => timer.pause())
   item.addEventListener('focusout', event => {
-    if (!hovered && !item.contains(event.relatedTarget) && timer.playState === 'paused') timer.play()
+    if (!hovered && !row.held() && !item.contains(event.relatedTarget) && timer.playState === 'paused') timer.play()
   })
 }
 
 function render() {
   const { state, viewer } = current()
-  const notes = notesFor(state, viewer).filter(item => item.id > marks(viewer).cleared)
+  const { cleared, gone } = marks(viewer)
+  const notes = notesFor(state, viewer).filter(item => item.id > cleared && !gone.includes(item.id))
   const latest = notes.at(-1)?.id ?? 0
   const { toasted } = marks(viewer)
   if (latest > toasted && !document.hidden) {
     mark(viewer, 'toasted', latest)
-    notes.filter(item => item.id > toasted).slice(-3).forEach(toast)
+    notes.filter(item => item.id > toasted).slice(-3).forEach(item => toast({ ...item, onRemove: () => {
+      mark(viewer, 'gone', [...marks(viewer).gone, item.id])
+      render()
+    } }))
   }
   if (!panel.hidden && latest > marks(viewer).read) mark(viewer, 'read', latest)
   const unread = notes.filter(item => item.id > marks(viewer).read).length

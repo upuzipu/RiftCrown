@@ -30,7 +30,7 @@ function Inbox({ rooms, viewer }) {
   return <>
     <button className="chat-launcher" type="button" aria-haspopup="dialog" popoverTarget={id}
       aria-label={label + (unread ? ', непрочитанных: ' + unread : '')} title={label}>
-      {open ? <ChevronDown/> : <Eyes/>}
+      {open ? <ChevronDown/> : <Eyes everywhere/>}
       {unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
     </button>
     <div id={id} className="scrim-chat" popover="auto" role="dialog" data-lenis-prevent=""
