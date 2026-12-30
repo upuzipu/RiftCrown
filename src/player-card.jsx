@@ -1,19 +1,12 @@
 // The poster on the face of a player's card. The higher the rank, the more is going on: a dark sheet with coloured letters, a sheet in the colour
 // of the rank, cut letters, rows of words behind a grandmaster and a challenger who doesn't fit the card.
-import { Crosshair, HeartPulse, Swords, Trees, WandSparkles } from 'lucide-react'
-import { roles, ranks } from './player-draft.js'
+import RoleIcon from './role-icon.jsx'
+import { ranks } from './player-draft.js'
 import { mix } from './themes.js'
 import { faces } from './champion-faces.js'
 import './player-card.css'
 
 const masks = import.meta.glob('./captains/*.webp', { eager: true, query: '?url', import: 'default' })
-
-// Roles are the suits of this deck.
-const suits = [Swords, Trees, WandSparkles, Crosshair, HeartPulse]
-export function Suit({ role }) {
-  const Icon = suits[role]
-  return <Icon aria-hidden="true"/>
-}
 
 const ink = '#101013'
 // Colour grading: the shadows of the picture are lifted and take a little of the rank, the rest of the colours stay natural.
@@ -60,6 +53,13 @@ export default function PlayerCard({ player }) {
     </span></span>
     {tier.rarity === 'forbidden' && <><Hero champion={champion} className="outside"/><span className="poster-sparks">{[0, 1, 2, 3].map(index => <Spark key={index}/>)}</span></>}
     <span className="poster-label">{tier.rarity}</span>
-    <span className="poster-foot"><strong>{name}</strong><Suit role={role}/><span className="poster-line"><span>{rank}</span><span>{roles[role]}</span></span></span>
+    <span className="poster-foot"><strong>{name}</strong><span className="poster-line">{rank}</span><RoleIcon role={role}/></span>
   </span>
+}
+
+// The back of every card and of the deck: a poster of the tournament in the colour of the theme.
+export function CardBack() {
+  return <span className="poster back" aria-hidden="true"><Rows word="Rift Crown"/>
+    <svg className="back-mark" viewBox="0 0 100 100"><path d="M6 27 26 15V59L46 71V94L6 71ZM94 27 74 15V59L54 71V94L94 71ZM32 26 50 5 68 26V54L50 65 32 54Z"/></svg>
+    <span className="poster-label">draft</span></span>
 }

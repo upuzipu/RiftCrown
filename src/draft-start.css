@@ -1,0 +1,373 @@
+/* Captains before the draft: a sheet takes the colour of the team when its captain is ready. */
+.player-draft .lobby {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(8px, 0.9vw, 16px);
+  margin-top: 14px;
+}
+.lobby li {
+  position: relative;
+  container-type: inline-size;
+  height: clamp(104px, 14dvh, 156px);
+  color: #f6f1ec;
+}
+.lobby-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #24252b;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  transition: background 350ms;
+}
+.lobby-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 42% 0 0;
+  background: linear-gradient(#0000, #24252b 62%);
+}
+.lobby [data-ready] .lobby-sheet::after {
+  background: linear-gradient(#0000, var(--sheet) 62%);
+}
+.lobby li {
+  --sheet: color-mix(in srgb, var(--team) 82%, #857d78);
+}
+.lobby [data-ready] {
+  color: #101013;
+}
+.lobby [data-ready] .lobby-sheet {
+  background: var(--sheet);
+}
+.lobby .hero {
+  --at-x: 50cqw;
+  --at-y: 38%;
+  --head: min(34cqw, 58px);
+
+  top: calc(48px - var(--face-y) * var(--head) * var(--heads) * 9 / 16);
+  filter: grayscale(1) brightness(0.7);
+  transition: filter 350ms;
+}
+.lobby [data-ready] .hero {
+  filter: brightness(1.15);
+}
+.lobby :is(b, .lobby-state) {
+  position: absolute;
+  left: 12px;
+}
+.lobby b {
+  bottom: 30px;
+  font: 850 clamp(12px, 11cqw, 19px)/1 'Unbounded Variable';
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+.lobby-state {
+  bottom: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  font: 500 13px/1 'IBM Plex Mono';
+}
+.player-draft .lobby-state svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3.5;
+}
+.lobby [data-mine]::before {
+  content: '';
+  position: absolute;
+  inset: -7px 0 auto;
+  height: 3px;
+  background: var(--swatch);
+}
+
+/* The button of the client of the game: a gold rim, cut ends and a light that runs over it. */
+.start-actions {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.player-draft .hex-button {
+  position: relative;
+  justify-content: center;
+  min-width: min(340px, 82vw);
+  height: 64px;
+  padding: 0;
+  color: #cdbe91;
+  background: linear-gradient(#c8aa6e, #785a28);
+  clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 20px 100%, 0 50%);
+  transition: filter 160ms;
+}
+.hex-button span {
+  position: absolute;
+  inset: 2.5px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font: 800 17px/1 'Unbounded Variable';
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  background: linear-gradient(#1e2328, #13171c);
+  clip-path: polygon(19px 0, calc(100% - 19px) 0, 100% 50%, calc(100% - 19px) 100%, 19px 100%, 0 50%);
+}
+.hex-button[data-lit] {
+  background: linear-gradient(#fff3cf, #c8aa6e 45%, #8b6a2f);
+}
+.hex-button[data-lit] span {
+  color: #0c1418;
+  background: linear-gradient(100deg, #0000 40%, #fff9 50%, #0000 60%) 160% 0 / 260% 100% no-repeat, linear-gradient(#f3dfa6, #c89b3c);
+}
+.hex-button[aria-pressed="true"] {
+  background: linear-gradient(#0ac8b9, #005a82);
+}
+.hex-button[aria-pressed="true"] span {
+  color: #a9f3ec;
+}
+.hex-button:hover {
+  filter: brightness(1.14);
+}
+.start-actions p {
+  font: 500 14px/1.2 'IBM Plex Mono';
+}
+
+/* Packs */
+.deal-area {
+  --pack: min(18.5dvh, 230px, 38vw);
+}
+.deal-area:has(.hand[data-waiting]) {
+  gap: 8px 0;
+  padding-top: 4px;
+}
+.hand[data-waiting] {
+  height: calc(var(--pack) * 1.72);
+}
+.packs {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1 / 2 / -1;
+  place-self: center;
+  width: var(--pack);
+  aspect-ratio: 5 / 8;
+  pointer-events: none;
+}
+.pack {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  rotate: var(--roll);
+}
+.pack[data-pack="left"] {
+  translate: -66% 6%;
+
+  --foil: #3a1d5c;
+  --deep: #150b2b;
+  --lit: #f06fae;
+}
+.pack[data-pack="right"] {
+  translate: 66% 6%;
+
+  --foil: #5c1d2c;
+  --deep: #22090f;
+  --lit: #ff9a6b;
+}
+.pack[data-pack="middle"] {
+  --foil: #0a4a5c;
+  --deep: #06121f;
+  --lit: #5fe3dc;
+}
+.pack > span,
+.pack-top > span {
+  position: absolute;
+  inset: 0;
+}
+.pack-body {
+  filter: none;
+}
+.pack::before {
+  content: '';
+  position: absolute;
+  inset: 8% 4% -3%;
+  background: #000b;
+  filter: blur(18px);
+}
+.pack-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, var(--lit), var(--foil) 34%, var(--deep) 78%);
+}
+.pack-art > * {
+  position: absolute;
+}
+.pack-rays {
+  inset: -30%;
+  background: repeating-conic-gradient(from 4deg at 50% 45%, #ffffff17 0 7deg, #0000 7deg 18deg);
+}
+.pack-art .hero {
+  --at-x: 50cqw;
+  --at-y: 82cqw;
+  --head: 38cqw;
+
+  filter: brightness(1.22) contrast(1.05) saturate(1.12);
+}
+.pack-fade {
+  inset: 58% 0 0;
+  background: linear-gradient(#0000, var(--deep) 62%);
+}
+
+/* A gold frame with cut corners, like in the client of the game. */
+.pack-frame {
+  inset: 9% 5.5% 7%;
+  background: linear-gradient(#f6e3a8, #c89b3c 40%, #785a28);
+  clip-path: polygon(evenodd, 0 0, 91% 0, 100% 5.5%, 100% 100%, 9% 100%, 0 94.5%, 0 0, 1.6% 1%, 1.6% 94%, 9.7% 99%, 98.4% 99%, 98.4% 6%, 90.3% 1%, 1.6% 1%);
+}
+.pack-logo {
+  inset: 14.5% 0 auto;
+  display: grid;
+  justify-items: center;
+  font: 900 19cqw/0.86 'Unbounded Variable';
+  letter-spacing: -0.07em;
+  text-transform: uppercase;
+  filter: drop-shadow(0 0.9cqw 0 #1a0f04) drop-shadow(0 1cqw 3cqw #000a);
+}
+.pack-logo b,
+.pack-title b {
+  font-weight: inherit;
+  color: #0000;
+  background: linear-gradient(#fff7da 18%, #e2bd63 52%, #9a6a1f 86%);
+  background-clip: text;
+}
+.pack-title {
+  inset: auto 0 11.5%;
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqw;
+  font: 900 13cqw/1 'Unbounded Variable';
+  letter-spacing: -0.06em;
+  text-transform: uppercase;
+}
+.pack-title i {
+  padding: 1.6cqw 4cqw;
+  color: #0c1418;
+  background: #e2bd63;
+  font: 600 6cqw/1 'IBM Plex Mono';
+  letter-spacing: 0;
+  text-transform: none;
+  clip-path: polygon(0 0, 94% 0, 100% 40%, 100% 100%, 6% 100%, 0 60%);
+}
+
+/* The seams of the foil and the light on its folds. */
+.pack-foil {
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, #fff5 0 1px, #0004 1px 3px, #0000 3px 5px) 0 0 / 100% 6.5% no-repeat,
+    repeating-linear-gradient(90deg, #fff5 0 1px, #0004 1px 3px, #0000 3px 5px) 0 100% / 100% 5.5% no-repeat,
+    linear-gradient(97deg, #fff6 0, #0000 6% 13%, #fff2 17%, #0000 24% 70%, #fff3 78%, #0000 84% 92%, #0006),
+    linear-gradient(158deg, #0000 28%, #ffffff3d 34%, #ffffff0a 40%, #0000 41% 66%, #ffffff29 71%, #0000 76%);
+}
+.pack-flash,
+.pack-bits i {
+  opacity: 0;
+}
+.pack-flash {
+  inset: -34% -46% auto !important;
+  height: 96%;
+  background: radial-gradient(closest-side, #fff8e0, color-mix(in srgb, var(--lit) 70%, #fff) 28%, #0000);
+}
+.pack .pack-bits {
+  inset: 13% 50% auto;
+}
+.pack-bits i {
+  position: absolute;
+  width: 5cqw;
+  height: 9cqw;
+  margin: -4cqw;
+  background: linear-gradient(110deg, #fff3cf 50%, #c89b3c 51%);
+  clip-path: polygon(0 20%, 70% 0, 100% 74%, 26% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lobby [data-ready] .lobby-sheet {
+    animation: lobby-stamp 380ms cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  .hex-button[data-lit] span {
+    animation: hex-light 2.8s 300ms ease-in-out infinite;
+  }
+  [data-opening] .pack {
+    animation: pack-shake 420ms calc(var(--tear) - 120ms) linear, pack-gone 620ms var(--empty) cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+  }
+  [data-opening] .pack-top {
+    animation: pack-tear 720ms var(--tear) cubic-bezier(0.3, 0, 0.6, 1) forwards;
+    transform-origin: 100% 14%;
+  }
+  [data-opening] .pack-flash {
+    animation: pack-flash 900ms calc(var(--tear) + 180ms) ease-out;
+  }
+  [data-opening] .pack-bits i {
+    animation: pack-bit 900ms calc(var(--tear) + 200ms) cubic-bezier(0.12, 0.8, 0.3, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .packs[data-opening] {
+    display: none;
+  }
+}
+@keyframes lobby-stamp {
+  from { scale: 0.92; }
+}
+@keyframes hex-light {
+  0%, 55% { background-position: 160% 0, 0 0; }
+  100% { background-position: -60% 0, 0 0; }
+}
+@keyframes pack-shake {
+  20% { transform: rotate(-2.4deg) scale(1.03); }
+  45% { transform: rotate(2.2deg) scale(1.05); }
+  70% { transform: rotate(-1.4deg) scale(1.03); }
+}
+@keyframes pack-tear {
+  35% { transform: rotate(9deg) translateY(-3%); opacity: 1; }
+  100% { transform: translate(70%, -46%) rotate(74deg); opacity: 0; }
+}
+@keyframes pack-flash {
+  0% { opacity: 0; scale: 0.4; }
+  25% { opacity: 1; }
+  100% { opacity: 0; scale: 1.25; }
+}
+@keyframes pack-bit {
+  0% { opacity: 1; transform: rotate(var(--turn)); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--turn)) translateY(calc(var(--far) * -120cqw)) rotate(190deg); }
+}
+@keyframes pack-gone {
+  100% { transform: translateY(70%) rotate(calc(var(--roll) * 0.8 + 8deg)) scale(0.82); opacity: 0; }
+}
+@media (width <= 740px) {
+  .player-draft .lobby {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lobby li {
+    height: 112px;
+  }
+  .lobby b {
+    font-size: 11px;
+  }
+  .lobby-state {
+    margin-left: 4px;
+    font-size: 11px;
+  }
+}
+
+/* A low window: the packs and the button stay on the first screen. */
+@media (height < 840px) and (width > 740px) {
+  .deal-area {
+    --pack: 15dvh;
+  }
+  .player-draft .subtitle {
+    display: none;
+  }
+  .player-draft main {
+    padding-top: calc(var(--top) + 4px);
+  }
+  .player-draft .hex-button {
+    height: 54px;
+  }
+}

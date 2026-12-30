@@ -94,27 +94,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 3.4cqw 2cqw;
+  gap: 3.2cqw 4cqw;
 }
 .poster-foot strong {
-  max-width: 7.4em;
-  font: 850 9.4cqw/1 'Unbounded Variable', sans-serif;
+  font: 850 9cqw/1 'Unbounded Variable', sans-serif;
   letter-spacing: -0.055em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 .player-draft .poster-foot svg {
-  width: 9cqw;
-  height: 9cqw;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2.2;
+  grid-area: 1 / 2 / 3 / 3;
+  width: 21cqw;
+  height: 21cqw;
 }
 .poster-line {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  gap: 2cqw;
   padding-top: 2.6cqw;
   font: 500 max(10px, 4.9cqw)/1.1 'IBM Plex Mono', monospace;
   border-top: 1px solid color-mix(in srgb, currentcolor 45%, #0000);
@@ -336,9 +329,35 @@
   50% { scale: 1.8; }
 }
 
-/* On a phone the icon says the role. */
-@container (width < 130px) {
-  .poster-line span + span {
-    display: none;
-  }
+/* The back: the name of the tournament in rows, like on a grandmaster, and the mark of the league over it. */
+.poster.back {
+  --sheet: var(--back);
+  --line: color-mix(in srgb, var(--back) 60%, #101013);
+
+  position: absolute;
+  inset: 3%;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  color: var(--paper);
+  background: var(--back);
+  clip-path: var(--cut);
+}
+.back .poster-rows {
+  inset: -2cqw 0 auto;
+  gap: 2cqw;
+  font-size: 21cqw;
+  color: color-mix(in srgb, var(--back) 60%, #101013);
+}
+.back .poster-label {
+  color: var(--paper);
+}
+.hub .back-mark {
+  left: 17cqw;
+  top: 47cqw;
+  width: 66cqw;
+  height: 66cqw;
+  fill: var(--paper);
+  stroke: none;
+  filter: drop-shadow(0 0 0 #101013) drop-shadow(2.4cqw 2.4cqw 0 #101013);
 }
