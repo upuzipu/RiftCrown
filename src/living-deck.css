@@ -1,10 +1,12 @@
-/* The living deck. --ld-left moves it between the side of the table and the middle, --ld-top puts it on the table. */
+/* The living deck. --ld-left moves it between the side of the table and the middle, --ld-top puts it on the floor.
+   It shares the vanishing point of the floor (.floor in player-draft.css), so its edges run along the rows of dots. */
 .ld-root, .ld-root * {
   box-sizing: border-box;
 }
 .ld-root {
-  --ld-top: 66%;
+  --ld-top: 72cqh;
 
+  container-type: size;
   position: relative;
   color: #f6f1ec;
 }
@@ -15,15 +17,14 @@
   top: var(--ld-top);
   left: var(--ld-left);
   margin: calc(var(--ld-width) * -0.8) 0 0 calc(var(--ld-width) / -2);
-  perspective: 1100px;
-  perspective-origin: 50% -30%;
+  perspective: var(--eye);
+  perspective-origin: calc(50% + 50cqw - var(--ld-left)) calc(50% + 100cqh - var(--ld-top) + var(--below));
 }
 
-/* The same tilt as the floor under the cards. living-deck.js repeats these angles. */
 .ld-root .ld-camera {
   position: absolute;
   inset: 0;
-  transform: rotateX(56deg) rotateZ(-16deg);
+  transform: rotateX(var(--lean));
   transform-style: preserve-3d;
 }
 .ld-root .ld-pile, .ld-root .ld-life {
@@ -153,7 +154,7 @@
   display: block;
 }
 .ld-root :is(.ld-anchor, .ld-trigger) {
-  transition: left 520ms cubic-bezier(.4,0,.2,1);
+  transition: left 520ms cubic-bezier(.4,0,.2,1), perspective-origin 520ms cubic-bezier(.4,0,.2,1);
 }
 @media (prefers-reduced-motion: reduce) {
   .ld-root *, .ld-root *::after {

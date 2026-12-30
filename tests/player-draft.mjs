@@ -332,6 +332,14 @@ try {
   assert.equal(await opening.locator('.is-gathering, .is-scattered, .packs, .ld-front .poster').count(), 0)
   assert(await opening.locator('.ld-trigger').isEnabled())
   assert.equal(await opening.locator('.row [data-rarity="forbidden"]').count(), 1)
+  // The old hand lifts off, falls on the deck and leaves nothing behind before the new one is dealt.
+  await opening.locator('.player-card').nth(4).click()
+  await button(opening, /^Забрать/).click()
+  await opening.locator('.ld-card.is-flying').nth(3).waitFor({ state: 'attached' })
+  assert.equal(await opening.locator('.ld-card.is-flying').count(), 4, 'the taken card does not return')
+  await opening.locator('.ld-card.is-flying').first().waitFor({ state: 'detached' })
+  await opening.waitForFunction(() => [...document.querySelectorAll('.player-card')].filter(node => getComputedStyle(node).visibility === 'visible').length === 5)
+  assert.equal(await opening.locator('.ld-card').count(), 16)
   await opening.close()
 
   // The rest of the draft is played by the demo.

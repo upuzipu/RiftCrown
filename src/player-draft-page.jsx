@@ -4,13 +4,13 @@ import { createRoot } from 'react-dom/client'
 import {
   ChevronLeft, ChevronRight, Crown, FastForward, Info, Pause, Play, RotateCcw, Shuffle, Undo2, Volume2, VolumeX, X,
 } from 'lucide-react'
-import { AnimatePresence, MotionConfig, animate, motion } from 'motion/react'
+import { AnimatePresence, MotionConfig, animate, motion, usePresence, usePresenceData } from 'motion/react'
 import {
   canRedeal, captainAt, captains, finished, hand, pause, pick, players, random, redeal, roles, rounds, running, setBots, shuffle, shuffling, skipTo, start, step,
   team, timeLeft, turnTime,
 } from './player-draft.js'
 import { current, organizer, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
-import { LivingDeck } from './living-deck.js'
+import { LivingDeck, lean as floorLean } from './living-deck.js'
 import { motionOff } from './motion.js'
 import { currentTheme } from './theme.js'
 import { mix } from './themes.js'
@@ -124,11 +124,11 @@ function Queue({ state, viewer }) {
 function deckPose(node) {
   const place = node?.parentElement.getBoundingClientRect()
   const deck = document.querySelector('.ld-anchor')?.getBoundingClientRect()
-  if (!place?.width || !deck) return { x: -300, y: 0, scale: 0.8, rotate: -14, rotateX: 54 }
+  if (!place?.width || !deck) return { x: -300, y: 0, scale: 0.8, rotateX: floorLean }
   const zoom = node.offsetWidth / place.width
   return {
     x: (deck.left + deck.width / 2 - place.left - place.width / 2) * zoom, y: (deck.top + deck.height / 2 - place.top - place.height / 2) * zoom,
-    scale: deck.width / node.offsetWidth * zoom, rotate: -14, rotateX: 54,
+    scale: deck.width / node.offsetWidth * zoom, rotateX: floorLean,
   }
 }
 
@@ -165,25 +165,28 @@ function level(event) {
 function Card({ player, index, chosen, away, disabled, onChoose, onInfo, onFocus }) {
   const node = useRef(null)
   const variants = {
-    // No opacity here: it would flatten the card and show its mirrored face.
-    dealt: () => ({ ...deckPose(node.current), rotateY: 180 }),
+    // No opacity here: it would flatten the card and show its mirrored face. A card is out of sight until it leaves the deck.
+    dealt: () => ({ ...deckPose(node.current), rotateY: 180, visibility: 'hidden' }),
     // The cards jump out of the deck one after another, like Bounce Cards.
-    open: { x: 0, y: 0, scale: 1, rotate: 0, rotateX: 0, rotateY: 0, transition: { type: 'spring', stiffness: 170, damping: 15, delay: index * 0.06, rotateY: { duration: 0.45, delay: index * 0.06 } } },
-    picked: { x: 0, y: 0, scale: chosen ? 1.05 : 0.96, rotate: 0, rotateX: 0, rotateY: chosen ? 0 : 180, transition: { duration: 0.4, delay: chosen ? 0 : index * 0.03 } },
-    // The taken card flies to its captain, the others go back to the deck.
+    open: {
+      x: 0, y: 0, scale: 1, rotateX: 0, rotateY: 0, visibility: 'visible',
+      transition: { type: 'spring', stiffness: 170, damping: 15, delay: index * 0.06, rotateY: { duration: 0.45, delay: index * 0.06 }, visibility: { duration: 0, delay: index * 0.06 } },
+    },
+    picked: { x: 0, y: 0, scale: chosen ? 1.05 : 0.96, rotateX: 0, rotateY: chosen ? 0 : 180, visibility: 'visible', transition: { duration: 0.4, delay: chosen ? 0 : index * 0.03 } },
+    // The taken card flies to its captain, the living deck takes the others back.
     gone: taken => {
       const target = taken?.id === player.id && document.querySelector(`.queue [data-captain="${taken.captain}"]`)
-      if (!target) return { ...deckPose(node.current), rotateY: 180, transition: { duration: 0.4, delay: index * 0.03, ease: [0.5, 0, 0.7, 1] } }
+      if (!target) return { visibility: 'hidden', transition: { duration: 0 } }
       const from = node.current.parentElement.getBoundingClientRect()
       const to = target.getBoundingClientRect()
       const zoom = node.current.offsetWidth / from.width
       return {
         x: [null, 0, (to.left + to.width / 2 - from.left - from.width / 2) * zoom], y: [null, -14, (to.top + to.height / 2 - from.top - from.height / 2) * zoom],
-        scale: [null, 1.08, 0.12], rotate: 0, rotateX: 0, rotateY: 0, transition: { duration: 0.85, times: [0, 0.35, 1], ease: ['easeOut', [0.5, 0, 0.3, 1]] },
+        scale: [null, 1.08, 0.12], rotateX: 0, rotateY: 0, transition: { duration: 0.85, times: [0, 0.35, 1], ease: ['easeOut', [0.5, 0, 0.3, 1]] },
       }
     },
   }
-  return <motion.button ref={node} type="button" className="player-card" style={{ '--deal': index }} variants={variants} aria-disabled={disabled || undefined} data-chosen={chosen || undefined}
+  return <motion.button ref={node} type="button" className="player-card" style={{ '--deal': index }} variants={variants} aria-disabled={disabled || undefined} data-chosen={chosen || undefined} data-down={away || undefined} data-player={player.id}
     aria-pressed={chosen} aria-label={away ? 'Вернуть карту: ' + player.name : `${player.name}, ${roles[player.role]}, ${player.rank}`}
     onPointerMove={tilt} onPointerLeave={level} onClick={() => onChoose(disabled)} onContextMenu={event => onInfo(event, player)} onFocus={event => event.currentTarget.matches(':focus-visible') && onFocus()}>
     <span className="tilt-card"><span className="card-glow"/><PlayerCard player={player}/><span className="card-back"><CardBack/></span><span className="tilt-glare"/></span>
@@ -193,8 +196,16 @@ function Card({ player, index, chosen, away, disabled, onChoose, onInfo, onFocus
 // Five cards side by side like Bounce Cards of React Bits (https://reactbits.dev/components/bounce-cards). They lie still:
 // a card under the pointer straightens up and pushes the others away.
 const slants = [-2.5, 1.5, -1, 2, -1.5]
-function Row({ cards, choice, disabled, onSelect, onInfo }) {
+function Row({ living, cards, choice, disabled, onSelect, onInfo }) {
   const row = useRef(null)
+  const [present, remove] = usePresence()
+  const taken = usePresenceData()
+  // The old hand leaves only when its last card is on the deck.
+  useLayoutEffect(() => {
+    if (present) return
+    const nodes = [...row.current.querySelectorAll('.player-card')].filter(node => node.dataset.player !== String(taken?.id))
+    living.current.takeBack(nodes, index => play('deal', { volume: 0.35, rate: 0.82 + index * 0.03 })).then(remove)
+  }, [present])
   const [over, hover] = useState(-1)
   const [focused, focus] = useState(-1)
   const front = choice ? cards.indexOf(choice) : over < 0 ? focused : over
@@ -224,12 +235,11 @@ function Row({ cards, choice, disabled, onSelect, onInfo }) {
 const gallery = shuffle([...players].sort((a, b) => a.strength - b.strength).filter((_, index) => index % 2 === 0), random(5))
 
 // The deck lies on the table for the whole draft. The cards fly into it one by one at the start, it moves to the middle for every later shuffle.
-function Deck({ picks, round, waiting, mixing }) {
+function Deck({ living: deck, picks, round, waiting, mixing }) {
   const root = useRef(null)
-  const deck = useRef(null)
   const [sides, setSides] = useState({ fronts: [], backs: [] })
   const [open, setOpen] = useState(false)
-  const [mixed, setMixed] = useState(false)
+  const [centre, setCentre] = useState(false)
   const count = players.length - picks.length
   const gathering = mixing && !picks.length
   useLayoutEffect(() => {
@@ -260,20 +270,24 @@ function Deck({ picks, round, waiting, mixing }) {
     let again
     if (gathering) living.gather(packNodes(document.querySelector('.packs')), index => play('deal', { volume: 0.3, rate: 0.9 + index * 0.015 }))
     else {
-      play('shuffle')
-      again = setTimeout(play, 1250, 'shuffle')
-      living.reshuffle({ round, force: true }).then(() => gone || setMixed(true))
+      living.returned.then(() => {
+        if (gone) return
+        setCentre(true)
+        play('shuffle')
+        again = setTimeout(play, 1250, 'shuffle')
+        return living.reshuffle({ round, force: true }).then(() => gone || setCentre(false))
+      })
     }
     return () => {
       gone = true
       clearTimeout(again)
       living.setInteractionEnabled(true)
-      setMixed(false)
+      setCentre(false)
       setOpen(false)
     }
   }, [mixing, gathering, round])
   return <>
-    <div ref={root} className="living-deck" data-waiting={waiting || undefined} data-centre={mixing && !gathering && !mixed || undefined}/>
+    <div ref={root} className="living-deck" data-waiting={waiting || undefined} data-centre={centre || undefined}/>
     {(waiting || gathering) && <Packs opening={gathering}/>}
     {sides.backs.map((back, index) => createPortal(<CardBack/>, back, index))}
     {gathering && sides.fronts.map((front, index) => createPortal(<PlayerCard player={gallery[index]}/>, front, gallery[index].id))}
@@ -375,6 +389,7 @@ function Draft() {
   const colors = useColors()
   const { state, viewer } = useSyncExternalStore(subscribe, current)
   const [selected, select] = useState(null)
+  const living = useRef(null)
   const [info, infoBox, hideInfo] = usePlayerInfo()
   const turn = state.picks.length
   const over = finished(state)
@@ -414,11 +429,11 @@ function Draft() {
       <p className="turn-news" role="status">{mine && live && !mixing ? 'Ваш ход: выберите карту' : ''}</p></>}
       <div className="deal-area">
         <DotGrid className="floor" dotSize={3} gap={17} baseColor={colors.dots} activeColor={colors.lit} proximity={170} strength={0.7} glow={0.35} fade={0.5} intro={false}/>
-        <Deck picks={state.picks} round={round} waiting={waiting} mixing={mixing}/>
+        <Deck living={living} picks={state.picks} round={round} waiting={waiting} mixing={mixing}/>
         <div className="hand" data-waiting={waiting || undefined}>
           <AnimatePresence mode="wait" custom={last}>
             {!waiting && !mixing && <motion.div key={deal} className="deal" initial="dealt" animate={choice ? 'picked' : 'open'} exit="gone">
-              <Row cards={cards} choice={choice} disabled={!mine || !live} onSelect={choose} onInfo={info}/>
+              <Row living={living} cards={cards} choice={choice} disabled={!mine || !live} onSelect={choose} onInfo={info}/>
             </motion.div>}
           </AnimatePresence>
         </div>
