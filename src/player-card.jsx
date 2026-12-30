@@ -1,5 +1,6 @@
 // The poster on the face of a player's card. The higher the rank, the more is going on: a dark sheet with coloured letters, a sheet in the colour
 // of the rank, cut letters, rows of words behind a grandmaster and a challenger who doesn't fit the card.
+import { memo } from 'react'
 import RoleIcon from './role-icon.jsx'
 import { ranks } from './player-draft.js'
 import { mix } from './themes.js'
@@ -39,7 +40,7 @@ const Spark = () => <svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-
 // How many splinters fly out when a rare card arrives.
 export const shows = { epic: 8, legendary: 12, forbidden: 18 }
 
-export default function PlayerCard({ player }) {
+export default memo(function PlayerCard({ player }) {
   const { tier, short, name, role, rank, champions: [champion] } = player
   const show = shows[tier.rarity]
   const top = tier.rarity === 'legendary' || tier.rarity === 'forbidden'
@@ -55,11 +56,11 @@ export default function PlayerCard({ player }) {
     <span className="poster-label">{tier.rarity}</span>
     <span className="poster-foot"><strong>{name}</strong><span className="poster-line">{rank}</span><RoleIcon role={role}/></span>
   </span>
-}
+})
 
 // The back of every card and of the deck: a poster of the tournament in the colour of the theme.
-export function CardBack() {
+export const CardBack = memo(function CardBack() {
   return <span className="poster back" aria-hidden="true"><Rows word="Rift Crown"/>
     <svg className="back-mark" viewBox="0 0 100 100"><path d="M6 27 26 15V59L46 71V94L6 71ZM94 27 74 15V59L54 71V94L94 71ZM32 26 50 5 68 26V54L50 65 32 54Z"/></svg>
     <span className="poster-label">draft</span></span>
-}
+})

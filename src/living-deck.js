@@ -27,7 +27,6 @@ export class LivingDeck {
     this.activeKey = null
     this.completedKeys = new Set()
     this.interactionEnabled = true
-    this.pointerFrame = 0
     this.phase = 'idle'
     root.classList.add('ld-root')
     root.setAttribute('role', 'group')
@@ -57,18 +56,7 @@ export class LivingDeck {
     const options = { signal: this.abort.signal }
     this.trigger.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') this.hover(true); }, options)
     this.trigger.addEventListener('pointerleave', () => { this.hover(false); this.root.classList.remove('is-pressed'); }, options)
-    this.trigger.addEventListener('pointermove', event => {
-      if (event.pointerType === 'touch') return
-      if (!root.classList.contains('is-hovered')) this.hover(true)
-      if (this.motion.matches || !root.classList.contains('is-hovered')) return
-      cancelAnimationFrame(this.pointerFrame)
-      const { clientX, clientY } = event
-      this.pointerFrame = requestAnimationFrame(() => {
-        const box = this.trigger.getBoundingClientRect()
-        root.style.setProperty('--ld-tilt-x', `${(.5 - (clientY - box.top) / box.height) * 7}deg`)
-        root.style.setProperty('--ld-tilt-y', `${((clientX - box.left) / box.width - .5) * 8}deg`)
-      })
-    }, options)
+    this.trigger.addEventListener('pointermove', event => { if (event.pointerType !== 'touch' && !root.classList.contains('is-hovered')) this.hover(true); }, options)
     this.trigger.addEventListener('focus', () => { if (this.trigger.matches(':focus-visible')) this.hover(true); }, options)
     this.trigger.addEventListener('blur', () => this.hover(false), options)
     this.trigger.addEventListener('pointerdown', () => { if (!this.trigger.disabled) root.classList.add('is-pressed'); }, options)
@@ -112,10 +100,8 @@ export class LivingDeck {
     this.syncTrigger()
   }
   hover(active) {
-    cancelAnimationFrame(this.pointerFrame)
     const allowed = active && !this.destroyed && !this.running && this.interactionEnabled && this.playerCount > 0 && !this.root.classList.contains('is-scattered')
     this.root.classList.toggle('is-hovered', Boolean(allowed))
-    if (!allowed) { this.root.style.removeProperty('--ld-tilt-x'); this.root.style.removeProperty('--ld-tilt-y'); }
   }
   // The list opens at once, the deck itself only moves under the pointer.
   open() {
@@ -313,7 +299,6 @@ export class LivingDeck {
   }
   destroy() {
     this.destroyed = true
-    cancelAnimationFrame(this.pointerFrame)
     this.abort.abort(); this.observer.disconnect()
     this.animations.forEach(animation => animation.cancel()); this.animations.clear()
     this.root.classList.add('is-suspended'); this.root.classList.remove('is-running')
