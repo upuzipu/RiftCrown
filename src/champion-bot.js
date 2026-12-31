@@ -1,4 +1,4 @@
-import { available, picksOf, turn } from './champion-draft.js'
+import { allPicked, available, picksOf, turn } from './champion-draft.js'
 import { championOf, lanes } from './champions.js'
 
 // A stand-in for a missing captain in the draft without a server. Any tab may run it: the choice depends only on the state.
@@ -15,7 +15,7 @@ export function botMove(state, team, now, alone) {
     return state.ready[1 - team] || alone && now - acted > 7000 ? { action: 'ready' } : null
   }
   if (phase === 'roles') {
-    if (state.confirmed[team]) return null
+    if (!allPicked(state) || request || state.confirmed[team]) return null
     // Sort the picks by lane: the first pick that fits a lane takes it.
     const picks = picksOf(moves, team)
     const plan = state.plan[team]
@@ -34,7 +34,7 @@ export function botMove(state, team, now, alone) {
   if (free.includes(state.hover)) return spent > 2600 ? { action: 'lock', champion: state.hover } : null
   let options = free
   if (turn(state).kind === 'pick') {
-    const taken = picksOf(moves, team).map((move) => championOf(move.champion).roles)
+    const taken = picksOf(moves, team).filter(move => move.champion).map((move) => championOf(move.champion).roles)
     const open = lanes.map(([lane]) => lane).filter((lane) => !taken.some((roles) => roles.startsWith(lane)))
     const fitting = free.filter((id) => open.some((lane) => championOf(id).roles.startsWith(lane)))
     if (fitting.length) options = fitting

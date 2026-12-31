@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useIsPresent } from 'motion/react'
 import { poster } from './champions.js'
 
 // Live models come from the free embed of Khada, https://modelviewer.lol/embed-a-model
@@ -6,29 +7,36 @@ import { poster } from './champions.js'
 const embed = 'https://modelviewer.lol/embed'
 // The bar of the embed needs this width. A narrower podium shows the whole frame smaller.
 const minimum = 190
+const publicKey = import.meta.env.VITE_KHADA_EMBED_PUBLIC_KEY
 let reachable
 // A blocked or missing site would put an error page on the podium, so the frame appears only after one answer.
 const reach = () => reachable ??= fetch(embed + '?id=103000', { mode: 'no-cors', signal: AbortSignal.timeout(8000) }).then(() => true, () => false)
 
-function Model({ champion, spin }) {
+function Model({ champion }) {
   const holder = useRef(null)
   const [size, setSize] = useState(null)
   const [ready, setReady] = useState(false)
+  const present = useIsPresent()
   const [allowed, allow] = useState(false)
   useEffect(() => {
     let here = true
-    reach().then((answer) => { if (here) allow(answer) })
-    return () => { here = false }
+    const update = () => {
+      if (document.hidden) return allow(false)
+      reach().then(answer => { if (here && !document.hidden) allow(answer) })
+    }
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => { here = false; document.removeEventListener('visibilitychange', update) }
   }, [])
   useEffect(() => {
     let timer
     // The model starts to load after the podium has moved in.
     let wait = 900
-    // The podium widens smoothly. The model is resized once, when the width settles. Under the pointer it keeps its size.
+    // Resize the iframe only after the podium settles.
     const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
       clearTimeout(timer)
       timer = setTimeout(() => {
-        if (!width || wait < 900 && holder.current.closest('.slot').matches(':hover')) return
+        if (!width || !height) return
         wait = 180
         setSize([Math.round(width), Math.round(height)])
       }, wait)
@@ -37,20 +45,26 @@ function Model({ champion, spin }) {
     return () => { observer.disconnect(); clearTimeout(timer) }
   }, [])
   const scale = size && Math.min(1, size[0] / minimum)
-  const query = new URLSearchParams({ id: champion.key + '000', dark: true, background: '101015', shadow: false, lang: 'ru-RU', ...(spin ? { autoRotate: 0.5 } : {}) })
+  const query = new URLSearchParams({ id: champion.key + '000', dark: true, background: '101015', shadow: false, lang: 'ru-RU' })
+  // Named clips and a locked camera require an authorised Khada Pro embed.
+  if (publicKey) {
+    query.set('key', publicKey)
+    query.set('animation', 'Idle1')
+    query.set('interactable', 'false')
+  }
   return <div className="model" ref={holder} data-ready={ready || undefined}>
-    {allowed && size && <iframe src={embed + '?' + query} title={'3D-модель: ' + champion.name} referrerPolicy="strict-origin" tabIndex={-1}
+    {present && allowed && size && <iframe src={embed + '?' + query} title={'3D-модель: ' + champion.name} referrerPolicy="strict-origin" tabIndex={-1}
       sandbox="allow-scripts allow-same-origin allow-popups" style={{ width: size[0] / scale, height: size[1] / scale, transform: `translateX(-50%) scale(${scale})` }}
       onLoad={() => setReady(true)}/>}
   </div>
 }
 
-// A glass case on a round podium. `champion` is empty before the pick, `sure` is false while the captain is still choosing.
-export function Podium({ champion, sure, live, spin, empty, children }) {
+// A glass case on a round podium. `champion` is empty before the pick.
+export function Podium({ champion, live, empty, children }) {
   return <>
     <div className="case">
-      {champion ? <img key={champion.id} className="case-art" src={poster(champion.id)} alt="" onError={(event) => { event.currentTarget.hidden = true }}/> : <span className="case-empty">{empty}</span>}
-      {champion?.key && sure && live && <Model key={champion.id + spin} champion={champion} spin={spin}/>}
+      {champion ? <img decoding="async" key={champion.id} className="case-art" src={poster(champion.id)} alt="" onError={(event) => { event.currentTarget.hidden = true }}/> : <span className="case-empty">{empty}</span>}
+      {champion?.key && live && <Model key={'model-' + champion.id} champion={champion}/>}
     </div>
     <div className="podium">
       <span className="disc" aria-hidden="true"><i/></span>
