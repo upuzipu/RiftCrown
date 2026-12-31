@@ -78,6 +78,41 @@ async function layout() {
   assert.deepEqual(issues, [])
 }
 
+async function checkTickets() {
+  const tickets = page.locator('.coupon')
+  assert.equal(await tickets.count(), 4)
+  for (const ticket of await tickets.all()) {
+    if (!await ticket.evaluate(el => el.classList.contains('opened'))) await ticket.locator('.fold').click()
+    const name = await ticket.getAttribute('aria-label')
+    const station = page.locator('.station[aria-pressed=true]')
+    assert.equal(await station.getAttribute('aria-label'), 'Перевернуть билет ' + name)
+    for (const side of ['obverse', 'verso']) {
+      const face = ticket.locator('.' + side + ':not([inert])')
+      await inside(face)
+      const problems = await face.evaluate(node => {
+        const issues = []
+        let bottom = 0
+        for (const child of node.querySelectorAll('.issue > *, .ticket-actions')) {
+          const box = child.getBoundingClientRect()
+          if (!box.height) continue
+          if (box.top < bottom - 1 || child.scrollWidth > child.clientWidth + 1) issues.push(child.tagName)
+          bottom = box.bottom
+        }
+        for (const control of node.querySelectorAll('a, button')) {
+          const r = control.getBoundingClientRect()
+          if (!control.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) {
+            issues.push(control.textContent)
+          }
+        }
+        return issues
+      })
+      assert.deepEqual(problems, [], name + ' / ' + side + ': ' + problems.join(', '))
+      assert.equal(await face.locator('.register').count(), name === 'Rift Crown' ? 1 : 0)
+      await face.locator('.turn').click()
+    }
+  }
+}
+
 async function audit(path) {
   const response = await page.goto(base + path)
   assert.equal(response.status(), 200)
@@ -93,6 +128,7 @@ async function audit(path) {
   for (const size of sizes) {
     await resize(size)
     await layout()
+    if (path === 'tournaments/') await checkTickets()
     if (path === 'account/') {
       await page.waitForFunction(() => {
         const chart = document.querySelector('.bars .recharts-surface')
@@ -201,6 +237,11 @@ try {
   await scrims()
   await page.close()
   page = await openPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' })
+  await page.goto(base + 'tournaments/')
+  await page.locator('[data-event=hextech] .fold').tap()
+  await page.locator('.opened[data-event=hextech] .obverse .turn').tap()
+  await page.locator('.opened .verso:not([inert]) .open-event').tap()
+  await page.waitForURL(base + 'tournaments/hextech-cup/')
   await mobileCup()
   assert.deepEqual(errors, [])
   console.log(routes.length + ' страниц, ' + sizes.length + ' размеров окна, карточка турнира и чат проверены')

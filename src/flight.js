@@ -264,7 +264,7 @@ export function animateArt() {
   )
   const size = new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) {
-      const ratio = Math.min(devicePixelRatio, 1.5, 1440 / Math.max(1, contentRect.width))
+      const ratio = target.dataset.art === 'cup' ? 2 : Math.min(devicePixelRatio, 1.5, 1440 / Math.max(1, contentRect.width))
       target.width = Math.round(contentRect.width * ratio)
       target.height = Math.round(contentRect.height * ratio)
       render(target, 0)
@@ -273,9 +273,16 @@ export function animateArt() {
   function render(canvas, t) {
     const ctx = canvas.getContext('2d')
     const { width, height } = canvas
-    const scale = Math.min(width / 825, height / 735)
     ctx.resetTransform()
     ctx.clearRect(0, 0, width, height)
+    if (canvas.dataset.art === 'cup') {
+      const unit = Math.min(width, height) / 695
+      ctx.translate(width / 2, height * 0.45)
+      ctx.scale(unit, unit)
+      trophy(ctx, t)
+      return
+    }
+    const scale = Math.min(width / 825, height / 735)
     ctx.translate(width * 0.51, height * 0.5)
     ctx.scale(scale, scale)
     scene(ctx, canvas.dataset.art, t)

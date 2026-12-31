@@ -43,31 +43,60 @@ async function checkTopbar(page) {
   assert(await page.locator('#bell-panel').isHidden())
 }
 
-async function checkEventPath(page, announcements) {
-  const dates = await announcements.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime))
-  assert.deepEqual(dates, ['2027-04-10', '2027-05-15', '2027-06-12'])
-  const sides = () => announcements.evaluateAll(rows => rows.map(row => {
-    const card = row.querySelector('a').getBoundingClientRect()
-    const stop = row.querySelector('.route-stop').getBoundingClientRect()
-    const track = row.querySelector('.event-path svg').getBoundingClientRect()
-    if (track.height < row.offsetHeight - 1 || stop.x < track.left || stop.right > track.right) return 'detached'
-    if (card.right < stop.left) return 'left'
-    if (card.left > stop.right) return 'right'
-    return 'overlap'
-  }))
-  assert.deepEqual(await sides(), ['left', 'right', 'left'])
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.route-progress')).clipPath.includes('100%'))
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  await page.waitForFunction(() => [...document.querySelectorAll('.route-progress')]
-    .every(path => getComputedStyle(path).clipPath === 'inset(0%)'))
-  await page.evaluate(() => scrollTo(0, 0))
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.waitForFunction(() => [...document.querySelectorAll('.route-progress')]
-    .every(path => getComputedStyle(path).clipPath === 'none'))
-  await page.setViewportSize({ width: 390, height: 844 })
-  assert.deepEqual(await sides(), ['right', 'right', 'right'])
+async function checkEventPath(page) {
+  const dates = await page.locator('.coupon time').evaluateAll(nodes => nodes.map(node => node.dateTime))
+  assert.deepEqual(dates, ['2027-03-13', '2027-04-10', '2027-05-15', '2027-06-12'])
+  const current = page.locator('.coupon.opened')
+  const turn = page.locator('.opened .face:not([inert]) .turn')
+  const station = page.locator('.station[aria-pressed=true]')
+  const settled = async (id, index) => {
+    await page.waitForFunction(([id, index]) => {
+      const active = document.querySelector('.opened')
+      const stop = document.querySelector('.station[aria-pressed=true]')
+      return active.dataset.event === id && stop === document.querySelectorAll('.station')[index] &&
+        Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight) * index / 3) < 2 &&
+        !document.querySelector('.stack').getAnimations({ subtree: true }).length
+    }, [id, index])
+    assert(await page.evaluate(() => {
+      const card = document.querySelector('.opened').getBoundingClientRect()
+      const base = document.querySelector('.station[aria-pressed=true] .base').getBoundingClientRect()
+      const path = document.querySelector('.tether path')
+      const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM())
+      const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM())
+      return Math.abs(card.right - start.x) < 1 && Math.abs(card.y + card.height / 2 - start.y) < 1 &&
+        Math.abs(base.left + base.width * .065 - end.x) < 1 && Math.abs(base.top + base.height * .437 - end.y) < 1
+    }), 'The line must join the active ticket and its platform')
+  }
+  await settled('rift-crown', 0)
+  await page.mouse.wheel(0, Math.round(page.viewportSize().height * .68))
+  await settled('hextech', 1)
+  await page.locator('.station').nth(2).click()
+  await settled('nexus', 2)
+  await station.click()
+  await current.locator('.verso:not([inert])').waitFor()
+  await page.keyboard.press('Escape')
+  await current.locator('.obverse:not([inert])').waitFor()
+  await turn.press('Enter')
+  await turn.press('Escape')
+  await current.locator('.obverse:not([inert]) .turn:focus').waitFor()
+  await turn.press('ArrowDown')
+  await settled('void', 3)
+  await page.setViewportSize({ width: 2560, height: 1440 })
+  await settled('void', 3)
   await page.setViewportSize({ width: 1512, height: 945 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await settled('void', 3)
+  await page.locator('.fold').first().press('Enter')
+  await settled('rift-crown', 0)
+  const motion = page.getByRole('switch', { name: 'Анимации' })
+  await motion.click()
+  await page.waitForFunction(() => !document.querySelector('.catalog-view').getAnimations({subtree:true}).length)
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert(await page.locator('.tether').isHidden())
+  await turn.click()
+  assert.match(await current.locator('.verso').innerText(), /заявка хранится в браузере/)
+  await turn.press('Escape')
+  await page.setViewportSize({ width: 1512, height: 945 })
+  await motion.click()
 }
 
 async function checkCatalogNavigation(page) {
@@ -84,14 +113,16 @@ async function checkCatalogNavigation(page) {
     return getComputedStyle(item).color
   })
   assert.notEqual(await color(toggle), await color(page.locator('header')))
-  assert.equal(await page.locator('.featured h1').innerText(), 'Rift Crown')
-  const announcements = page.locator('.announcement')
+  assert.equal(await page.locator('.opened .obverse h2').textContent(), 'Rift Crown')
+  const announcements = page.locator('.coupon:not([data-event=rift-crown])')
   assert.equal(await page.locator('.timeline, .program, .help, main [href$="#schedule"]').count(), 0)
-  assert.deepEqual(await announcements.locator('h3').allTextContents(), ['Hextech Cup', 'Nexus Open', 'Void Series'])
-  await checkEventPath(page, announcements)
+  assert.deepEqual(await announcements.locator('.fold strong').allTextContents(), ['Hextech Cup', 'Nexus Open', 'Void Series'])
+  await checkEventPath(page)
   for (const [i, slug] of ['hextech-cup', 'nexus-open', 'void-series'].entries()) {
-    const link = announcements.nth(i).locator('a')
-    const title = await link.locator('h3').textContent()
+    const ticket = announcements.nth(i)
+    const title = await ticket.locator('.fold strong').textContent()
+    await ticket.locator('.fold').click()
+    const link = ticket.locator('.leaf:not([inert]) .obverse .open-event')
     const href = '/RiftCrown/tournaments/' + slug + '/'
     assert.equal(await link.getAttribute('href'), href)
     if (i) await link.click()
@@ -191,7 +222,7 @@ async function checkCatalogNavigation(page) {
   await page.waitForSelector('.opening')
   await toggle.click()
   await page.locator('header .catalog-link').click()
-  await page.waitForSelector('.featured')
+  await page.waitForSelector('.coupon.opened')
   assert.equal(new URL(page.url()).pathname, '/RiftCrown/tournaments/')
 }
 
@@ -221,7 +252,7 @@ async function checkApplications(context, base, pages) {
       })
     }
     await page.goto(base + 'tournaments/')
-    await page.click('.featured .cta')
+    await page.click('.opened .date-end .register')
     const enter = page.getByRole('button', {name:'Зарегистрироваться'})
     await enter.waitFor()
     assert.equal(await page.locator('main :is(input, select)').count(), 0)
@@ -347,7 +378,7 @@ async function checkPlatform(page, base) {
   await page.waitForFunction(() => scrollY === 0)
   await page.setViewportSize({width: 1512, height: 945})
   await page.locator('.opening a[href$="/tournaments/"]').click()
-  await page.waitForSelector('.featured')
+  await page.waitForSelector('.coupon.opened')
 }
 
 async function checkPagesDemo(browser) {
@@ -366,9 +397,9 @@ async function checkPagesDemo(browser) {
     await checkPlatform(page, server.resolvedUrls.local[0])
     await checkCatalogNavigation(page)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.hover('.event-art')
-    assert.equal(await page.locator('.event-art').evaluate(el => getComputedStyle(el).transform), 'none')
-    await page.locator('.announcement a').first().click()
+    await page.locator('.coupon[data-event=hextech] .fold').click()
+    assert.equal(await page.locator('.catalog-view').evaluate(el => el.getAnimations({subtree:true}).length), 0)
+    await page.locator('.opened .obverse .open-event').click()
     await page.locator('.event-pattern').waitFor()
     assert(await page.locator('.event-visual').evaluate(el => !el.getAnimations({subtree:true}).length))
     await page.click('header .outline')
@@ -520,17 +551,23 @@ async function checkPagesDemo(browser) {
     assert.equal(await field.inputValue(), 'Другой#RU1')
     await page.clock.setFixedTime(new Date('2027-03-14T21:00:00Z'))
     await page.goto(server.resolvedUrls.local[0] + 'tournaments/')
-    await page.locator('.preview-event').waitFor()
-    assert.equal(await page.locator('.featured h1').innerText(), 'Hextech Cup')
-    assert.equal(await page.locator('.announcement').count(), 2)
+    await page.locator('.coupon.opened').waitFor()
+    assert.equal(await page.locator('.opened .obverse h2').textContent(), 'Hextech Cup')
+    assert.equal(await page.locator('.coupon:not(.opened)').count(), 2)
     assert.equal(await page.locator('main [href*="rift-crown"], .program, .help').count(), 0)
-    await page.locator('.preview-event').click()
+    await page.locator('.opened .obverse .open-event').click()
     await page.waitForSelector('.event-hero')
     assert.equal(await page.locator('main h1').textContent(), 'Hextech Cup')
+    await page.clock.setFixedTime(new Date('2027-06-12T12:00:00Z'))
+    await page.goto(server.resolvedUrls.local[0] + 'tournaments/')
+    await page.locator('.coupon.opened').waitFor()
+    assert.equal(await page.locator('.coupon').count(), 1)
+    assert.equal(await page.locator('.station').count(), 1)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), page.viewportSize().height)
     await page.clock.setFixedTime(new Date('2027-06-14T12:00:00Z'))
     await page.goto(server.resolvedUrls.local[0] + 'tournaments/')
     await page.locator('.empty-catalog').waitFor()
-    assert.equal(await page.locator('.featured, .announcement').count(), 0)
+    assert.equal(await page.locator('.coupon, .station').count(), 0)
     assert.deepEqual(apiCalls, [])
     console.log('Pages demo: validation, local save, isolation, reset and blocked storage passed')
   } finally {
@@ -584,12 +621,12 @@ try {
       assert(frames.length > 0, 'No visible frames sampled')
       assert(frames.every((frame) => frame.text === expected && frame.hub), JSON.stringify(frames))
       assert.equal(await page.locator('main #home').count(), 0)
-      await page.screenshot({ path: `.local/route-checks/${mode}-${expected === 'Rift Crown' ? 'tournaments' : 'account'}.png` })
+      await page.screenshot({ path: `.local/route-checks/${mode}-${expected === 'Турниры 2027' ? 'tournaments' : 'account'}.png` })
     }
     try {
       await checkApplications(context, base, false)
       // HTML itself must contain the route even without JavaScript.
-      for (const [path, title] of [['account', 'Личный кабинет'], ['tournaments', 'Rift Crown']]) {
+      for (const [path, title] of [['account', 'Личный кабинет'], ['tournaments', 'Турниры 2027']]) {
         const html = await (await fetch(base + path)).text()
         const main = html.match(/<main>([\s\S]*?)<\/main>/)[1]
         assert(main.replace(/<[^>]*>/g, '').includes(title))
@@ -601,9 +638,9 @@ try {
       await page.goto(base, { waitUntil: 'networkidle' })
       await check(() => page.locator('header a[href="/account/"]').click(), 'Личный кабинет')
       await page.locator('header .nav-toggle').click()
-      await check(() => page.locator('header a[href="/tournaments/"]').click(), 'Rift Crown')
+      await check(() => page.locator('header a[href="/tournaments/"]').click(), 'Турниры 2027')
       await check(() => page.goBack(), 'Личный кабинет')
-      await check(() => page.goForward(), 'Rift Crown')
+      await check(() => page.goForward(), 'Турниры 2027')
       await page.goto(base + 'tournaments/rift-crown/#schedule')
       await page.locator('#schedule').waitFor()
       await page.waitForFunction(

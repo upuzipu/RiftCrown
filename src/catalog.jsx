@@ -1,116 +1,136 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { motionOff, setupMotion, subscribeMotion } from './motion.js'
+import { ArrowUpRight, Mail, Plus, RotateCcw } from 'lucide-react'
+import { setupMotion } from './motion.js'
 import { catalogEvents } from './catalog-events.js'
-import { Emblem } from './event-emblem.jsx'
 import { playArt } from './play-art.js'
-import { setupHub, tilt } from './hub.jsx'
+import { Artwork, Track, useTrack } from './catalog-track.jsx'
 
-gsap.registerPlugin(ScrollTrigger)
+const events = catalogEvents()
+const base = import.meta.env.BASE_URL
+const demo = import.meta.env.MODE === 'pages'
 
-const eventUrl = event => import.meta.env.BASE_URL + 'tournaments/' + event.slug + '/'
+const barcode = <svg viewBox="0 0 174 32" className="barcode" preserveAspectRatio="none" aria-hidden="true">
+  {Array.from({ length: 60 }, (_, i) =>
+    <rect key={i} x={i * 2.9} width={[1, 1.8, .7, 2.4, .8, 1.2, 2.6, .6][(i * i + 3 * i + Math.floor(i / 7)) % 8]} height="32"/>)}
+</svg>
 
-function animateRoute(list) {
-  const timeline = gsap.timeline({
-    scrollTrigger: { trigger: list, start: 'top 72%', end: 'clamp(bottom 72%)', scrub: true },
-  })
-  Array.from(list.children).forEach((row, i) => {
-    timeline.fromTo(row.querySelector('.route-progress'),
-      { clipPath: 'inset(0% 0% 100% 0%)' },
-      { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'none' }, i)
-    timeline.from(row.querySelector('a'),
-      { y: 14, opacity: 0.78, duration: 0.48, ease: 'power1.out' }, i)
-  })
-  return timeline
-}
-
-function RouteSegment() {
-  // Extend the tangent past both edges so the whole stroke meets its mirrored neighbour.
-  const bend = 'M225 -19 L200 0 C150 38 100 59 100 120 S150 202 200 240 L225 259'
-  return <div className="event-path" aria-hidden="true">
-    <svg viewBox="0 0 400 240" preserveAspectRatio="none">
-      <path d={bend} className="route-bed"/>
-      <path d={bend} className="route-progress"/>
-      <path d={bend} className="route-centre"/>
-      <path d="M100 120 H62 L32 150 H0" className="route-link"/>
-    </svg>
-    <span className="route-stop"/>
-  </div>
-}
-
-function Announcement({ event }) {
-  const [days, ...month] = event.dates.split(' ')
-  const dateId = 'dates-' + event.id
-  return <li className="announcement" data-event={event.id}>
-    <RouteSegment/>
-    <time id={dateId} dateTime={event.start}><b>{days}</b> {month.join(' ')}</time>
-    <a href={eventUrl(event)} aria-describedby={dateId}>
-      <h3>{event.name}</h3>
-      <span>{event.format}</span>
-      <Emblem id={event.id}/>
-      <span className="about-event">О турнире</span>
+function Heading() {
+  return <div className="catalog-head">
+    <h1>Турниры <span>{events[0]?.start.slice(0, 4)}</span></h1>
+    <div data-motion=""/>
+    <a href={base + 'organize/'} aria-label="Написать нам" title="Написать нам">
+      <Mail aria-hidden="true"/><span>Написать нам</span>
     </a>
-  </li>
-}
-
-function Upcoming({ events }) {
-  const list = useRef(null)
-  useLayoutEffect(() => {
-    let timeline
-    function syncMotion() {
-      timeline?.revert()
-      if (!motionOff()) timeline = animateRoute(list.current)
-    }
-    syncMotion()
-    const unsubscribe = subscribeMotion(syncMotion)
-    return () => {
-      unsubscribe()
-      timeline?.revert()
-    }
-  }, [events])
-  return <div className="upcoming">
-    <div className="row-head">
-      <h2 id="upcoming-title">Следующие турниры</h2>
-      <p>Демоанонсы. Даты примерные, регистрация закрыта.</p>
-    </div>
-    <ol className="announcements" aria-labelledby="upcoming-title" ref={list}>
-      {events.map(event => <Announcement key={event.id} event={event}/>)}
-    </ol>
   </div>
 }
 
-function Preview({ event }) {
-  if (!event) return <h1 className="empty-catalog">Пока нет предстоящих турниров</h1>
-  return <a className="featured preview-event" href={eventUrl(event)}>
-    <div className="event-copy">
-      <p className="eyebrow"><span aria-hidden="true"/>Демоанонс · {event.ongoing ? 'Идёт сейчас' : 'Ближайший турнир'}</p>
-      <h1>{event.name}</h1>
-      <p className="format">{event.dates}<i/>{event.format}</p>
-      <p>{event.description}</p>
-      <p className="entry-status">Даты примерные. Регистрация закрыта.</p>
-      <span className="about-event">О турнире</span>
+function Ticket({ event, index, active, flipped, choose, flip }) {
+  const [days, month] = event.date.split(' ')
+  const [first, ...rest] = event.name.split(' ')
+  const href = base + 'tournaments/' + event.slug + '/'
+  const label = event.ongoing ? 'Идёт сейчас' : 'Ближайший турнир'
+  const controls = back => <div className="ticket-actions">
+    <a className="open-event" href={href} aria-label={'О турнире ' + event.name}>
+      О турнире <ArrowUpRight aria-hidden="true"/>
+    </a>
+    {back && event.registration && <a className="register" href={href + 'register/'}>Регистрация</a>}
+    <button className="turn" aria-label={'Перевернуть билет ' + event.name} aria-pressed={back} onClick={flip}>
+      <RotateCcw aria-hidden="true"/><span>{back ? 'Обратно' : 'Перевернуть'}</span>
+    </button>
+  </div>
+  return <article className={'coupon' + (active ? ' opened' : '') + (flipped ? ' flipped' : '')}
+    data-event={event.id} style={{ '--ticket': event.color }} aria-label={event.name}>
+    <button className="fold" inert={active} onClick={choose} aria-label={'Раскрыть билет ' + event.name + ', ' + event.dates}>
+      <Artwork event={event}/>
+      <strong>{event.name}</strong><span>{event.date}</span><Plus aria-hidden="true"/>
+    </button>
+    <div className="leaf" inert={!active}>
+      <div className="ticket-turn">
+        <div className="face obverse" inert={flipped}>
+          <div className="tear">
+            <div className="issue">
+              <div className="eyebrow"><span aria-hidden="true"/>{event.registration ? label : 'Демоанонс'}</div>
+              <h2>{event.id === 'rift-crown' ? <>Rif<span className="kern-t">t</span></> : first} <br/>{rest.join(' ')}</h2>
+              <p>{event.format}<i aria-hidden="true"/>{event.stat}</p>
+            </div>
+            {controls(false)}
+          </div>
+          <div className="date-end">
+            <time dateTime={event.start} aria-label={event.dates}><b>{days}</b>{month}</time>
+            {event.registration && <a className="register" href={href + 'register/'}>
+              {demo && <span>Демо</span>}<u>Регистрация</u>
+            </a>}
+            {barcode}
+            <small aria-hidden="true">CTL–{event.start.slice(2, 4)} / {String(index + 1).padStart(2, '0')}</small>
+          </div>
+        </div>
+        <div className="face verso" inert={!flipped}>
+          <div className="issue">
+            <div className="eyebrow"><span aria-hidden="true"/>{event.name} · {event.date}</div>
+            <h2>Условия участия</h2>
+            <p>{event.description}</p>
+            <strong>{event.registration
+              ? demo ? 'RU · В демо заявка хранится в браузере.' : 'Сервер RU. Нужны Discord и Riot ID.'
+              : 'Даты предварительные. Регистрация закрыта.'}</strong>
+          </div>
+          {controls(true)}
+        </div>
+      </div>
     </div>
-    <div className="event-art print"><Emblem id={event.id}/></div>
-  </a>
+  </article>
 }
 
-const [featured, ...later] = catalogEvents()
-const showCrown = featured?.id === 'rift-crown'
-if (showCrown) {
-  if (featured.ongoing) document.querySelector('.featured .eyebrow').lastChild.textContent = 'Идёт сейчас · League of Legends'
-  setupHub()
-  playArt()
-  tilt(document.querySelector('.event-art'))
-  if (import.meta.env.MODE === 'pages') {
-    document.querySelector('.entry-status').textContent = 'Демо · Регистрация останется в браузере'
+function Catalog() {
+  const view = useRef(null)
+  const [back, setBack] = useState(false)
+  const focusTurn = useRef(false)
+  const [active, go] = useTrack(view, events.length, () => {
+    focusTurn.current = !!document.activeElement?.closest('.coupon')
+    setBack(false)
+  })
+  const event = events[active]
+  function flip() {
+    focusTurn.current = !!document.activeElement?.closest('.coupon')
+    setBack(value => !value)
   }
-} else {
-  document.querySelector('.featured').remove()
-  setupMotion()
+  useLayoutEffect(() => {
+    if (focusTurn.current) view.current.querySelector('.opened .face:not([inert]) .turn').focus({ preventScroll: true })
+    focusTurn.current = false
+  }, [active, back])
+
+  function navigate(e) {
+    if (!e.target.closest('.coupon, .station') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (e.key === 'Escape' && back) flip()
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (step) {
+      e.preventDefault()
+      go(Math.max(0, Math.min(events.length - 1, active + step)))
+    }
+  }
+
+  return <div className="catalog-view" ref={view} onKeyDown={navigate} style={{ '--tint': event.color }}>
+    <div className="rack">
+      <Heading/>
+      <div className="stack">
+        {events.map((item, i) => <Ticket key={item.id} index={i} event={item} active={active === i}
+          flipped={active === i && back} choose={() => go(i)} flip={flip}/>)}
+      </div>
+      <span className="catalog-status" role="status">{event.name}, {event.dates}</span>
+    </div>
+    <Track events={events} active={active} choose={i => i === active ? flip() : go(i)}/>
+  </div>
 }
-createRoot(document.querySelector('#catalog')).render(<>
-  {!showCrown && <Preview event={featured}/>}
-  {later.length > 0 && <Upcoming events={later}/>}
-</>)
+
+function Page() {
+  useLayoutEffect(() => {
+    setupMotion()
+    if (events.some(event => event.id === 'rift-crown')) playArt(30)
+  }, [])
+  if (!events.length) return <div className="empty-catalog"><Heading/><p>Пока нет предстоящих турниров</p></div>
+  return <Catalog/>
+}
+
+const root = document.getElementById('catalog')
+root.style.setProperty('--steps', Math.max(0, events.length - 1))
+createRoot(root).render(<Page/>)
