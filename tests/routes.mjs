@@ -80,6 +80,8 @@ async function checkEventPath(page) {
   await turn.press('Escape')
   await current.locator('.obverse:not([inert]) .turn:focus').waitFor()
   await turn.press('ArrowDown')
+  // An early scrollend while the new link receives focus must not collapse its ticket.
+  await page.evaluate(() => window.scrollBy({top: 12, behavior: 'instant'}))
   await settled('void', 3)
   await page.setViewportSize({ width: 2560, height: 1440 })
   await settled('void', 3)
