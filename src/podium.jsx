@@ -12,22 +12,48 @@ let reachable
 // A blocked or missing site would put an error page on the podium, so the frame appears only after one answer.
 const reach = () => reachable ??= fetch(embed + '?id=103000', { mode: 'no-cors', signal: AbortSignal.timeout(8000) }).then(() => true, () => false)
 
+// Returning to a full draft must not start ten WebGL contexts on the same frame.
+const waiting = new Set()
+let timer
+function startNext() {
+  const [start] = waiting
+  if (!start) {
+    timer = null
+    return
+  }
+  waiting.delete(start)
+  start()
+  timer = setTimeout(startNext, 400)
+}
+
 function Model({ champion }) {
   const holder = useRef(null)
   const [size, setSize] = useState(null)
   const [ready, setReady] = useState(false)
   const present = useIsPresent()
   const [allowed, allow] = useState(false)
+  const sized = !!size
   useEffect(() => {
+    if (!present || !sized) return
     let here = true
+    const start = () => allow(true)
     const update = () => {
-      if (document.hidden) return allow(false)
-      reach().then(answer => { if (here && !document.hidden) allow(answer) })
+      if (document.hidden) {
+        waiting.delete(start)
+        setReady(false)
+        allow(false)
+        return
+      }
+      reach().then(answer => {
+        if (!answer || !here || document.hidden) return
+        waiting.add(start)
+        if (!timer) startNext()
+      })
     }
     update()
     document.addEventListener('visibilitychange', update)
-    return () => { here = false; document.removeEventListener('visibilitychange', update) }
-  }, [])
+    return () => { here = false; waiting.delete(start); document.removeEventListener('visibilitychange', update) }
+  }, [present, sized])
   useEffect(() => {
     let timer
     // The model starts to load after the podium has moved in.

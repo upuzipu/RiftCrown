@@ -202,9 +202,9 @@ function Lineups({ game, state, heading, children }) {
   </div>
 }
 
-function Slot({ game, team, player, side, state, live, mine, swap, exchange, repick }) {
+function Slot({ game, team, number, side, state, live, mine, swap, exchange, repick }) {
   const picks = picksOf(game.moves, team)
-  const number = game.lanes[team][player]
+  const player = game.lanes[team].indexOf(number)
   const pick = picks[number]
   const turn = !game.done && state.turn
   const active = turn && turn.kind === 'pick' && turn.team === team && picks.length === number
@@ -215,7 +215,7 @@ function Slot({ game, team, player, side, state, live, mine, swap, exchange, rep
   const canEdit = mine && !game.done && !state.request && ['draft', 'paused', 'roles'].includes(state.phase)
   const canAssign = canEdit && state.phase === 'roles' && allPicked(state) && !state.confirmed[team]
   const label = champion?.name ?? (pick ? 'Без пика' : active ? 'Выбирает' : lanes[player][1])
-  return <li className="slot" data-active={active || undefined} data-locked={!!pick || undefined} data-swap={canAssign && swap === player || undefined}>
+  return <li className="slot" style={{ order: player }} data-active={active || undefined} data-locked={!!pick?.champion || undefined} data-swap={canAssign && swap === player || undefined}>
     <p className="slot-head"><span>{code}</span><Lane index={player}/></p>
     <Podium champion={champion} live={live.includes(pick)} empty={pick ? <Minus/> : <Lane index={player}/>}>
       <strong title={label}>{label}</strong>
@@ -290,9 +290,10 @@ function Request({ room, state, mine }) {
 
 const pointed = (event) => event.target.closest('.champion')?.dataset.id
 
-// Each embedded viewer has a WebGL context. Drop the older one first if frames are slow.
+// Each viewer owns a WebGL context. Keep the latest picks live if two samples are slow.
+const maxModels = 2 * lanes.length
 function useModelLimit(count) {
-  const [limit, setLimit] = useState(2)
+  const [limit, setLimit] = useState(maxModels)
   const live = Math.min(count, limit)
   useEffect(() => {
     if (!live) return
@@ -308,8 +309,8 @@ function useModelLimit(count) {
       }
       // One slow second may come from loading a model.
       bad = answer ? bad + 1 : 0
-      if (bad > 1) setLimit(live - 1)
-      else timer = setTimeout(measure, 2000)
+      if (bad > 1) setLimit(Math.floor(live / 2))
+      else timer = setTimeout(measure, bad ? 0 : 2000)
     }
     function measure() {
       slow = slowFrames()
@@ -318,7 +319,7 @@ function useModelLimit(count) {
     timer = setTimeout(measure, 2000)
     return () => { clearTimeout(timer); cancelAnimationFrame(raf) }
   }, [live])
-  return [limit, () => setLimit(2)]
+  return [limit, () => setLimit(maxModels)]
 }
 
 function phaseText(state, own) {
@@ -551,9 +552,10 @@ function Draft({ room }) {
             <div className="used">{usedBefore.some((list) => list.length) && <><p>Сыграны в серии</p><ul>{usedBefore.map((list, index) => <li key={index}><b>К{index + 1}</b>{list.map((entry) => <span key={entry.champion} title={championOf(entry.champion).name}><Face id={entry.champion}/></span>)}</li>)}</ul></>}</div>
             <Bans game={game} team={sides[1]} side={1} state={state} mine={own === sides[1]} repick={(index) => { setPicked(null); setTarget(index) }}/>
           </div>
-          <div className="deck">
+          <div className="deck" data-roles={state.phase === 'roles' || undefined}>
             {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={(undecided ? '' : sideNames[side] + ': ') + state.teams[team]}>
-              {lanes.map((_, player) => <Slot key={player} game={game} team={team} player={player} side={side} state={state} live={moving} mine={own === team}
+              {/* Reordering iframe nodes reloads Khada. Move the podiums visually when players trade. */}
+              {lanes.map((_, number) => <Slot key={number} game={game} team={team} number={number} side={side} state={state} live={moving} mine={own === team}
                 swap={own === team ? swap : null} exchange={exchange} repick={(index) => { setPicked(null); setSwap(null); setTarget(index) }}/>)}
             </ol>)}
             <div className="center">
