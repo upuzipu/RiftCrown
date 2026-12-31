@@ -1,4 +1,4 @@
-import { setupMotion, motionOff, subscribeMotion } from './motion.js'
+import { setupMotion, motionOff } from './motion.js'
 import { Star, Trash2 } from 'lucide-react'
 import { animate } from 'motion/mini'
 import { roles } from './applications.js'
@@ -47,19 +47,4 @@ export function setupHub() {
     animate(document.querySelector('main h1'), { transform: ['translateY(12px)', 'translateY(0)'] },
       {duration: 0.32, ease: [0.2, 0.75, 0.3, 1]})
   }
-}
-
-export function tilt(panel) {
-  function reset() {
-    panel.style.transform = ''
-  }
-  panel.onpointermove = (event) => {
-    if (motionOff() || event.pointerType !== 'mouse') return
-    const box = panel.getBoundingClientRect()
-    const x = (event.clientX - box.left) / box.width * 2 - 1
-    const y = (event.clientY - box.top) / box.height * 2 - 1
-    panel.style.transform = 'perspective(1200px) rotateY(' + x * 5 + 'deg) rotateX(' + -y * 4 + 'deg)'
-  }
-  panel.onpointerleave = reset
-  subscribeMotion(reset)
 }

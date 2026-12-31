@@ -1,11 +1,11 @@
 import { motionOff, subscribeMotion } from './motion.js'
 import { animateArt } from './flight.js'
 
-export function playArt() {
+export function playArt(fps = 60) {
   const render = animateArt()
   let frame, last = 0
   function paint(time) {
-    if (time - last >= 1000 / 60) {
+    if (time - last >= 1000 / fps) {
       render(time / 1000)
       last = time
     }
