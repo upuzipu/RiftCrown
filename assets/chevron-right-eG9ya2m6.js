@@ -1,0 +1,1 @@
+import{n}from"./jsx-runtime-DdYtHZtI.js";var t={name:`chevron-right`,size:24,node:[[`path`,{d:`m9 18 6-6-6-6`,key:`mthhwq`}]]};t.node;var e=n(t);export{e as t};
