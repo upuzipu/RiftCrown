@@ -9,6 +9,7 @@ import { validateAccounts } from '../src/riot-id.js'
 import { createApplications } from './applications.js'
 import { roles, tournaments } from '../src/applications.js'
 import { createDraftApi } from './draft.js'
+import { twitchLinks } from './twitch.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('base64url')
@@ -21,8 +22,9 @@ export function defaultFile() {
 
 // The Discord access token is used once for identify. Only an opaque local
 // session cookie is issued to the browser. Profiles live outside Vite's root.
-export function createApi({ clientId, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
+export function createApi({ clientId, twitchClientId, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
+  const twitch = twitchLinks(db, { clientId, twitchClientId, request, nonce, digest })
   const draft = createDraftApi(db, draftKey, clock)
   db.exec('CREATE TABLE IF NOT EXISTS player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL)')
   // Upgrade single-tag profiles in place. The original column remains a first-tag alias.
@@ -66,11 +68,12 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
       const root = origin || 'http://' + host
       const url = new URL(req.url, root)
       const publicMatch = req.method === 'GET' && url.pathname.startsWith('/api/public/matches/')
+      const callbackRequest = req.method === 'GET' && ['/api/discord/callback', '/api/twitch/callback'].includes(url.pathname)
       if (
         (!origin && !/^(127\.0\.0\.1|localhost):\d+$/.test(host)) ||
         new URL(root).host !== host ||
         (!publicMatch && req.headers.origin && req.headers.origin !== root) ||
-        (!publicMatch && req.headers['sec-fetch-site'] === 'cross-site' && !req.url.startsWith('/api/discord/callback'))
+        (!publicMatch && req.headers['sec-fetch-site'] === 'cross-site' && !callbackRequest)
       )
         return send(403, { error: 'origin' })
       if (publicMatch) {
@@ -98,6 +101,7 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         return send(200, {
           configured,
           user: session?.user || null,
+          ...(session && !slug ? { twitch: twitch.forOwner(session.user.id), twitchProvider: twitch.provider } : {}),
           ...(session ? profile(session.user.id) : { riotId: null }),
           ...(slug ? {registration} : {}),
           canSync: !!session && !!riotKey,
@@ -122,6 +126,10 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
           code_challenge: digest(verifier),
         })
         return redirect('https://discord.com/oauth2/authorize?' + params)
+      }
+      if (callbackRequest && (path === 'GET /api/twitch/callback' || url.searchParams.get('state')?.startsWith('twitch_'))) {
+        const result = await twitch.finish(session, url, () => sessions.get(sid) === session && session.expires > Date.now())
+        return redirect('/account/?twitch=' + result)
       }
       if (path === 'GET /api/discord/callback') {
         const state = url.searchParams.get('state')
@@ -172,7 +180,7 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         res.setHeader('Set-Cookie', cookie('rc_session', '', 0))
         return send(200, { ok: true })
       }
-      if (path === 'PUT /api/profile' || path === 'POST /api/stats' ||
+      if (path === 'PUT /api/profile' || path === 'POST /api/stats' || path === 'POST /api/twitch' || path === 'DELETE /api/twitch' ||
           (slug && ['PUT', 'DELETE'].includes(req.method))) {
         if (!session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
         if (req.headers['content-type'] !== 'application/json') return send(415, { error: 'format' })
@@ -192,6 +200,15 @@ export function createApi({ clientId, origin, request = fetch, riotKey, riotRequ
         if (input?.owner !== session.user.id)
           return send(409, { error: 'Аккаунт изменился. Обновите страницу.' })
         const owner = session.user.id
+        if (path === 'POST /api/twitch') {
+          if (twitch.forOwner(owner)) return send(409, { error: 'Twitch уже привязан.' })
+          return send(200, { url: twitch.start(session, root) })
+        }
+        if (path === 'DELETE /api/twitch') {
+          if (!twitch.unlink(owner, input.id)) return send(409, { error: 'Привязка Twitch изменилась.' })
+          for (const active of sessions.values()) if (active.user.id === owner) delete active.link
+          return send(200, { twitch: null })
+        }
         if (slug && req.method === 'PUT') return send(200, { registration: applications.register(slug, owner) })
         if (slug) return applications.withdraw(slug, owner, input.id)
           ? send(200, { registration: null })

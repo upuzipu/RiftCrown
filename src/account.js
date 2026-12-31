@@ -23,6 +23,27 @@ const login = el('.discord-button')
 const content = createRoot(el('#player-content'))
 const matches = createRoot(el('#history'))
 const demo = import.meta.env.MODE === 'pages' || new URLSearchParams(location.search).has('demo')
+const twitchButton = el('#twitch-action')
+const twitchNote = el('#twitch-note')
+const twitchName = el('#twitch-name')
+const demoTwitchKey = 'rift-crown:demo-twitch'
+let twitch
+
+function showTwitch(account, provider, notice = '') {
+  twitch = account ?? null
+  twitchName.hidden = !twitch
+  twitchName.textContent = twitch?.name ?? ''
+  twitchButton.textContent = twitch ? 'Отвязать Twitch' : demo ? 'Привязать в демо' : 'Привязать Twitch'
+  if (demo) {
+    twitchNote.textContent = 'Это пример в вашем браузере. Вход в Twitch не требуется.'
+  } else if (twitch) {
+    twitchNote.textContent = 'Аккаунт подтверждён. Отвязка удалит его только из профиля CTL.'
+  } else {
+    twitchNote.textContent = notice || (provider === 'twitch'
+      ? 'Вы перейдёте в Twitch, чтобы подтвердить свой аккаунт.'
+      : 'Discord запросит доступ к списку подключений. CTL сохранит только имя и ID подтверждённого аккаунта Twitch.')
+  }
+}
 let savedId = ''
 let timer
 
@@ -69,6 +90,9 @@ function guest(message, configured) {
   logout.hidden = member.hidden = form.hidden = el('#sync').hidden = true
   field.value = feedback.textContent = el('#sync-note').textContent = ''
   el('#display-name').textContent = el('#username').textContent = ''
+  twitch = null
+  twitchName.textContent = twitchNote.textContent = ''
+  twitchButton.onclick = null
   visitor.hidden = false
   login.hidden = !configured
   if (configured) login.href = '/api/discord/login'
@@ -287,6 +311,23 @@ function showProfile(user, data) {
 }
 
 function demoProfile() {
+  function demoTwitch() {
+    try {
+      showTwitch(localStorage.getItem(demoTwitchKey) === '1' ? { name: 'vega_demo' } : null)
+    } catch {
+      twitchNote.textContent = 'Браузер заблокировал хранилище. Разрешите его в настройках сайта.'
+    }
+  }
+  demoTwitch()
+  twitchButton.onclick = () => {
+    try {
+      if (twitch) localStorage.removeItem(demoTwitchKey)
+      else localStorage.setItem(demoTwitchKey, '1')
+      demoTwitch()
+    } catch {
+      twitchNote.textContent = 'Не удалось сохранить пример. Проверьте настройки хранилища.'
+    }
+  }
   if (import.meta.env.MODE !== 'pages') el('#register').href += '?demo'
   el('#register').textContent = 'Rift Crown · Демо регистрации'
   status.textContent = ''
@@ -312,8 +353,14 @@ function demoProfile() {
     .catch(() => { status.textContent = 'Не удалось загрузить историю игр. Обновите страницу.' })
   window.addEventListener('storage', event => {
     if (event.key === key || !event.key) syncProfile(read())
+    if (event.key === demoTwitchKey || !event.key) demoTwitch()
   })
-  el('#reset-demo').onclick = () => commit(example, 0, 'Демопрофиль восстановлен.')
+  el('#reset-demo').onclick = async () => {
+    if (await commit(example, 0, 'Демопрофиль восстановлен.')) {
+      localStorage.removeItem(demoTwitchKey)
+      demoTwitch()
+    }
+  }
 }
 
 async function profile() {
@@ -323,8 +370,10 @@ async function profile() {
 }
 
 async function initAccount() {
-  const result = new URLSearchParams(location.search).get('login')
-  if (result) history.replaceState(null, '', location.pathname)
+  const query = new URLSearchParams(location.search)
+  const result = query.get('login')
+  const link = query.get('twitch')
+  if (result || link) history.replaceState(null, '', location.pathname)
   const notice = Object.hasOwn(messages, result) ? messages[result] : ''
   try {
     const data = await profile()
@@ -343,6 +392,7 @@ async function initAccount() {
         const latest = await profile()
         if (ticket !== check || state !== before) return
         if (latest.user?.id !== user?.id) return location.reload()
+        if (user && (latest.twitch?.id !== twitch?.id || latest.twitch?.name !== twitch?.name)) showTwitch(latest.twitch, latest.twitchProvider)
         if (user && state && (latest.version !== state.version || latest.version === undefined)) syncProfile(latest)
       } catch {
         status.textContent = 'Не удалось проверить сессию. Обновите страницу.'
@@ -413,6 +463,37 @@ async function initAccount() {
       el('#sync-stats').onclick = syncStats
     }
     showProfile(user, data)
+    const notices = {
+      cancelled: 'Привязка отменена.',
+      expired: 'Ссылка устарела. Запустите привязку ещё раз из этого профиля.',
+      failed: 'Не удалось подтвердить Twitch. Проверьте аккаунт и попробуйте ещё раз.',
+      missing: 'Откройте настройки Discord, добавьте Twitch в разделе «Подключения» и повторите привязку.',
+      taken: 'Этот Twitch уже привязан к профилю. Сначала отвяжите его в прежнем профиле.',
+    }
+    showTwitch(data.twitch, data.twitchProvider, Object.hasOwn(notices, link) ? notices[link] : '')
+    if (link) twitchButton.focus()
+    twitchButton.onclick = async () => {
+      if (!twitch && (pending || (!form.hidden && field.value !== savedId))) {
+        twitchNote.textContent = 'Сохраните изменения профиля или отмените ввод перед переходом.'
+        return
+      }
+      twitchButton.disabled = true
+      try {
+        if (twitch) {
+          await request('/api/twitch', 'DELETE', { id: twitch.id })
+          showTwitch(null, data.twitchProvider)
+          channel?.postMessage('refresh')
+        } else {
+          const { url } = await request('/api/twitch', 'POST', {})
+          location.assign(url)
+        }
+      } catch (error) {
+        if (error.latest) showTwitch(error.latest.twitch, error.latest.twitchProvider)
+        twitchNote.textContent = error.message
+      } finally {
+        twitchButton.disabled = false
+      }
+    }
     logout.onclick = async () => {
       logout.disabled = true
       try {

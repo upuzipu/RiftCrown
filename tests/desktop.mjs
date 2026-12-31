@@ -357,9 +357,10 @@ try {
   assert.equal(await page.locator('#draft h2').evaluate((el) => getComputedStyle(el).opacity), '1')
   assert.equal(await titleShadow(), 'none')
   let riotId = null
+  let twitch = null
   let user = { id: '101', name: 'Игрок', username: 'player' }
   await page.route('**/api/me', (route) =>
-    route.fulfill({ json: { configured: true, user, riotId: user && riotId } }),
+    route.fulfill({ json: { configured: true, user, riotId: user && riotId, twitch: user && twitch, twitchProvider: 'discord' } }),
   )
   await page.route('**/api/profile', async (route) => {
     const data = route.request().postDataJSON()
@@ -395,12 +396,17 @@ try {
   await click('#add-id')
   await page.locator('.riot-select').first().click()
   await page.fill('#riot-id', 'Начатый#RU1')
+  await click('#twitch-action')
+  await page.getByText('Сохраните изменения профиля или отмените ввод перед переходом.').waitFor()
+  twitch = { id: '412', name: 'example_channel' }
   riotId = 'Игрок#RU1'
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.getByText('example_channel', { exact: true }).waitFor()
   await page.getByText(/изменён в другой вкладке/).waitFor()
   assert.equal(await page.inputValue('#riot-id'), 'Начатый#RU1')
   await click('#logout')
   await page.locator('.discord-button').waitFor()
+  assert(!(await page.isVisible('#twitch')))
   assert.equal(await page.inputValue('#riot-id'), '')
   assert.equal(await page.getAttribute('.discord-button', 'href'), '/api/discord/login')
   await page.goto(base + 'account?login=cancelled', { waitUntil: 'networkidle' })
