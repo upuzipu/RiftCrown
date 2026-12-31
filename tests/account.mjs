@@ -10,6 +10,8 @@ import { createApi } from '../server/api.js'
 // Exercise the real redirects, cookie handling and SQLite without external calls.
 let owner = '101',
   challenge
+let connections = []
+let tokenClient = 'ctl-public'
 async function discord(url, options) {
   if (url.endsWith('/oauth2/token')) {
     assert.equal(options.body.get('code'), 'receipt')
@@ -19,7 +21,12 @@ async function discord(url, options) {
     )
     return Response.json({ access_token: 'test_access_token' })
   }
+  if (url === 'https://id.twitch.tv/oauth2/validate') {
+    assert.equal(options.headers.authorization, 'OAuth test_access_token')
+    return Response.json({ client_id: tokenClient, user_id: '412', login: 'example_channel' })
+  }
   assert.equal(options.headers.authorization, 'Bearer test_access_token')
+  if (url.endsWith('/@me/connections')) return Response.json(connections)
   assert.equal(url, 'https://discord.com/api/v10/users/@me')
   return Response.json({ id: owner, username: 'captain' + owner, global_name: 'Rift captain' })
 }
@@ -80,11 +87,62 @@ async function login(register = '') {
   assert.match(session, /HttpOnly/)
   return session.split(';')[0]
 }
+async function twitch(cookie, direct = false) {
+  const start = await call('twitch', cookie, 'POST', { owner })
+  assert.equal(start.status, 200)
+  const url = new URL((await start.json()).url)
+  assert.equal(url.origin, direct ? 'https://id.twitch.tv' : 'https://discord.com')
+  assert.equal(url.searchParams.get('scope'), direct ? 'openid' : 'identify connections')
+  const callback = (direct ? 'twitch' : 'discord') + '/callback'
+  assert.equal(url.searchParams.get('redirect_uri'), base + '/api/' + callback)
+  challenge = url.searchParams.get('code_challenge')
+  assert(challenge)
+  return callback + '?code=receipt&state=' + url.searchParams.get('state')
+}
+const finish = async (path, cookie) => (await call(path, cookie)).headers.get('location')
 try {
   const input = { owner, riotId: 'Player One#RU1' }
   const save = (cookie, data) => call('profile', cookie, 'PUT', data)
   assert.equal((await save('', input)).status, 401)
   const first = await login()
+  assert.equal((await call('twitch', '', 'POST', {owner})).status, 401)
+  assert.equal((await call('twitch', first, 'POST', {owner: '102'})).status, 409)
+  const cancelLink = await twitch(first)
+  assert.equal(await finish(cancelLink + '&error=access_denied', first), '/account/?twitch=cancelled')
+  assert.equal(await finish(cancelLink, first), '/account/?twitch=expired')
+  connections = [
+    { type: 'youtube', id: '108', name: 'other', verified: true },
+    { type: 'twitch', id: '411', name: 'fake', verified: false },
+    { type: 'twitch', id: '412', name: 'old', verified: true, revoked: true },
+  ]
+  assert.equal(await finish(await twitch(first), first), '/account/?twitch=missing')
+  const secondSession = await login()
+  const differentOwner = await twitch(first)
+  owner = '102'
+  assert.equal(await finish(differentOwner, first), '/account/?twitch=failed')
+  owner = '101'
+  const stale = await twitch(secondSession)
+  const staleChallenge = challenge
+  const link = await twitch(first)
+  assert.equal(await finish(link, secondSession), '/account/?twitch=expired')
+  connections.push({ type: 'twitch', id: '412', name: 'example_channel', verified: true })
+  assert.equal(await finish(link, first), '/account/?twitch=linked')
+  assert.equal(await finish(link, first), '/account/?twitch=expired')
+  const verified = { id: '412', name: 'example_channel' }
+  assert.deepEqual((await profile(first)).twitch, verified)
+  assert(!JSON.stringify(await profile(first)).includes('test_access_token'))
+  assert.equal((await call('twitch', first, 'DELETE', {owner, id: '411'})).status, 409)
+  assert.equal((await call('twitch', first, 'DELETE', {owner, id: verified.id})).status, 200)
+  challenge = staleChallenge
+  assert.equal(await finish(stale, secondSession), '/account/?twitch=expired')
+  assert.equal((await profile(first)).twitch, null)
+  assert.equal(await finish(await twitch(first), first), '/account/?twitch=linked')
+  owner = '102'
+  const rival = await login()
+  assert.equal((await profile(rival)).twitch, null)
+  assert.equal(await finish(await twitch(rival), rival), '/account/?twitch=taken')
+  assert.equal((await call('twitch', rival, 'DELETE', {owner: '101', id: '412'})).status, 409)
+  owner = '101'
   assert.equal((await profile(first)).user.id, '101')
   assert.equal((await profile(first)).riotId, null)
   assert(!('team' in await profile(first)))
@@ -173,8 +231,17 @@ try {
   assert.equal((await call('tournament-requests', '', 'POST', {email:'club@example.org'})).status,404)
   assert.equal((await call('tournament-requests',second)).status,404)
   api.close()
-  api = createApi(options)
+  api = createApi({ ...options, twitchClientId: 'ctl-public' })
   const restored = await login('rift-crown')
+  assert.deepEqual((await profile(restored)).twitch, verified)
+  assert.equal((await call('twitch', restored, 'DELETE', {owner, id: verified.id})).status, 200)
+  assert.equal((await profile(restored)).twitch, null)
+  tokenClient = 'unrelated-app'
+  assert.equal(await finish(await twitch(restored, true), restored), '/account/?twitch=failed')
+  assert.equal((await profile(restored)).twitch, null)
+  tokenClient = 'ctl-public'
+  assert.equal(await finish(await twitch(restored, true), restored), '/account/?twitch=linked')
+  assert.deepEqual((await profile(restored)).twitch, verified)
   assert.deepEqual((await (await call(path,restored)).json()).registration,saved)
   const cancel = id => call(path, restored, 'DELETE', {...application, id})
   assert.equal((await cancel('stale')).status,409)

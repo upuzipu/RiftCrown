@@ -8,10 +8,10 @@ import { join } from 'node:path'
 
 export default defineConfig(({ mode }) => {
   const pages = mode === 'pages'
-  const env = loadEnv(mode, process.cwd(), ['DISCORD_CLIENT_ID', 'RIFT_ORIGIN', 'RIFT_DRAFT_KEY', 'RIOT_API_KEY'])
+  const env = loadEnv(mode, process.cwd(), ['DISCORD_CLIENT_ID', 'TWITCH_CLIENT_ID', 'RIFT_ORIGIN', 'RIFT_DRAFT_KEY', 'RIOT_API_KEY'])
   function attach(server) {
     if (!pages) {
-      const api = createApi({ clientId: env.DISCORD_CLIENT_ID, origin: env.RIFT_ORIGIN, draftKey: env.RIFT_DRAFT_KEY, riotKey: env.RIOT_API_KEY })
+      const api = createApi({ clientId: env.DISCORD_CLIENT_ID, twitchClientId: env.TWITCH_CLIENT_ID, origin: env.RIFT_ORIGIN, draftKey: env.RIFT_DRAFT_KEY, riotKey: env.RIOT_API_KEY })
       server.middlewares.use(api.handle)
       server.httpServer?.once('close', api.close)
     }
