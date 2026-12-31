@@ -13,7 +13,6 @@ import { championOf, champions, icon, lanes, poster } from './champions.js'
 import { demoTeams, localRoom, params, serverRoom } from './champion-room.js'
 import { current as tournamentState } from './tournament-store.js'
 import { Countdown } from './countdown.jsx'
-import { slowFrames } from './frame-rate.js'
 import { drawDraft } from './champion-picture.js'
 import { Podium } from './podium.jsx'
 import { SideToss } from './side-toss.jsx'
@@ -217,7 +216,7 @@ function Slot({ game, team, number, side, state, live, mine, swap, exchange, rep
   const label = champion?.name ?? (pick ? 'Без пика' : active ? 'Выбирает' : lanes[player][1])
   return <li className="slot" style={{ order: player }} data-active={active || undefined} data-locked={!!pick?.champion || undefined} data-swap={canAssign && swap === player || undefined}>
     <p className="slot-head"><span>{code}</span><Lane index={player}/></p>
-    <Podium champion={champion} live={live.includes(pick)} empty={pick ? <Minus/> : <Lane index={player}/>}>
+    <Podium side={side} champion={champion} live={live && !!pick?.champion} empty={pick ? <Minus/> : <Lane index={player}/>}>
       <strong title={label}>{label}</strong>
       {canAssign ? <button className="assign" type="button" aria-pressed={swap === player} aria-label={name + ', ' + label + ', ' + lanes[player][1]}
         onClick={() => exchange(player)}><span className="player" title={name}>{name}</span><ArrowLeftRight aria-hidden="true"/></button>
@@ -290,38 +289,6 @@ function Request({ room, state, mine }) {
 
 const pointed = (event) => event.target.closest('.champion')?.dataset.id
 
-// Each viewer owns a WebGL context. Keep the latest picks live if two samples are slow.
-const maxModels = 2 * lanes.length
-function useModelLimit(count) {
-  const [limit, setLimit] = useState(maxModels)
-  const live = Math.min(count, limit)
-  useEffect(() => {
-    if (!live) return
-    let raf = 0
-    let timer = 0
-    let bad = 0
-    let slow
-    function step(now) {
-      const answer = slow(now)
-      if (answer === null) {
-        raf = requestAnimationFrame(step)
-        return
-      }
-      // One slow second may come from loading a model.
-      bad = answer ? bad + 1 : 0
-      if (bad > 1) setLimit(Math.floor(live / 2))
-      else timer = setTimeout(measure, bad ? 0 : 2000)
-    }
-    function measure() {
-      slow = slowFrames()
-      raf = requestAnimationFrame(step)
-    }
-    timer = setTimeout(measure, 2000)
-    return () => { clearTimeout(timer); cancelAnimationFrame(raf) }
-  }, [live])
-  return [limit, () => setLimit(maxModels)]
-}
-
 function phaseText(state, own) {
   if (state.turn) return (state.phase === 'paused' ? 'Пауза: ' : '') + (own === state.turn.team ? state.turn.kind === 'ban' ? 'Ваш бан' : 'Ваш пик' : state.teams[state.turn.team] + ': ' + kinds[state.turn.kind])
   return { waiting: 'Ждём готовности', roles: 'Расстановка ролей', playing: 'Драфт завершён', break: 'Перерыв между картами', ended: 'Серия завершена' }[state.phase]
@@ -351,10 +318,6 @@ function Draft({ room }) {
   }, []), () => matchMedia('(max-width: 900px)').matches)
   const models = (live ?? !still) && !narrow
   const inDraft = ['draft', 'paused', 'roles'].includes(state?.phase) && shownMap === null
-  const picks = models && inDraft ? state.moves.filter(move => move.kind === 'pick' && move.champion) : []
-  const [limit, resetLimit] = useModelLimit(picks.length)
-  const showingModels = models && limit > 0
-  const moving = limit ? picks.slice(-limit) : []
   const own = { team0: 0, team1: 1 }[seat]
   const myTurn = state?.phase === 'draft' && state.turn.team === own
   const free = state?.available
@@ -514,7 +477,7 @@ function Draft({ room }) {
   const light = state.turn ? sideKeys[state.turn.team === state.blueSide ? 0 : 1] : undefined
 
   return <MotionConfig reducedMotion={still ? 'always' : 'never'}>
-    <div className="arena" inert={starting} data-light={light} data-live={showingModels || undefined} data-undecided={undecided || undefined} data-prelude={prelude || undefined}>
+    <div className="arena" inert={starting} data-light={light} data-live={models || undefined} data-undecided={undecided || undefined} data-prelude={prelude || undefined}>
       <div className="light" aria-hidden="true"/>
       <div className="toolbar">
         <a className="tool" href={match} aria-label="Назад к турниру"><ArrowLeft aria-hidden="true"/><span className="tip" aria-hidden="true">Назад к турниру</span></a>
@@ -530,7 +493,7 @@ function Draft({ room }) {
             <p className="seat">{{ team0: 'Капитан: ' + state.teams[0], team1: 'Капитан: ' + state.teams[1], judge: 'Судья', viewer: 'Зритель' }[seat]}</p>}
           {judge && <>{!finished && <Tool label={state.phase === 'paused' ? 'Продолжить драфт' : 'Пауза'} Icon={state.phase === 'paused' ? Play : Pause} kind="pause" disabled={!['draft', 'paused'].includes(state.phase)} onClick={() => send({ action: state.phase === 'paused' ? 'resume' : 'pause' })}/>}
             <Tool label="Отменить ход" Icon={Undo2} disabled={!['paused', 'roles', 'playing'].includes(state.phase) || !state.moves.length} onClick={() => send({ action: 'undo' })}/></>}
-          {!finished && <Tool label="3D-модели" Icon={Box} kind="box" aria-pressed={showingModels} disabled={narrow} onClick={() => { resetLimit(); setLive(!showingModels) }}/>}
+          {!finished && <Tool label="3D-модели" Icon={Box} kind="box" aria-pressed={models} disabled={narrow} onClick={() => setLive(!models)}/>}
           <Tool label="Звук" Icon={sound ? Volume2 : VolumeX} aria-pressed={sound} onClick={() => { setSound(!sound); setSoundState(!sound) }}/>
           <Tool label="Скопировать картинку драфта" Icon={Camera} kind="camera" onClick={copyPicture}/>
           <Tool label="Скопировать ссылку" Icon={Link2} kind="link" onClick={copyLink}/>
@@ -555,7 +518,7 @@ function Draft({ room }) {
           <div className="deck" data-roles={state.phase === 'roles' || undefined}>
             {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={(undecided ? '' : sideNames[side] + ': ') + state.teams[team]}>
               {/* Reordering iframe nodes reloads Khada. Move the podiums visually when players trade. */}
-              {lanes.map((_, number) => <Slot key={number} game={game} team={team} number={number} side={side} state={state} live={moving} mine={own === team}
+              {lanes.map((_, number) => <Slot key={number} game={game} team={team} number={number} side={side} state={state} live={models && inDraft} mine={own === team}
                 swap={own === team ? swap : null} exchange={exchange} repick={(index) => { setPicked(null); setSwap(null); setTarget(index) }}/>)}
             </ol>)}
             <div className="center">
