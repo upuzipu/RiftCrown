@@ -191,7 +191,8 @@ export function useTrack(view, count, onChange) {
     listen('scroll', update)
     listen('resize', resize)
     listen('wheel', interrupt)
-    listen('touchstart', interrupt)
+    // A second tap can flip a ticket mid-transition. Only a swipe takes over scrolling.
+    listen('touchmove', interrupt)
     listen('keydown', e => {
       if (!e.defaultPrevented && ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) interrupt()
     })
