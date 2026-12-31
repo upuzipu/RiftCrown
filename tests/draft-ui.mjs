@@ -218,10 +218,11 @@ async function local() {
     window.restoreFrames = () => { window.requestAnimationFrame = request }
     window.requestAnimationFrame = callback => request(() => setTimeout(() => callback(performance.now()), 40))
   })
-  await blue.waitForFunction(() => document.querySelectorAll('.model iframe').length === 5)
+  // Keep the ten viewers alive even after two consecutive slow samples.
+  await blue.waitForTimeout(5400)
   await blue.evaluate(() => window.restoreFrames())
-  assert.equal(await first.locator('iframe').count(), 0)
-  assert.equal(await slot(blue, 'red', 4).locator('iframe').count(), 1)
+  assert.equal(await blue.locator('.model[data-ready] iframe').count(), 10)
+  assert(viewers.every(frame => !frame.isDetached()), 'Slow frames must not unload the first picks')
   assert.equal(await lit(), 10)
   await button(blue, '3D-модели').click()
   assert.equal(await blue.locator('iframe').count(), 0)
