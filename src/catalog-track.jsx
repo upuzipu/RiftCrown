@@ -121,7 +121,7 @@ export function useTrack(view, count, onChange) {
     const line = root.querySelector('.route-ink')
     const wire = root.querySelector('.tether')
     const last = count - 1
-    let current = 0, target = null, distance = 0, progress = 0
+    let current = 0, frame = 0, distance = 0, progress = 0
 
     function select(i) {
       if (current === i) return
@@ -133,8 +133,7 @@ export function useTrack(view, count, onChange) {
     function update() {
       const f = distance ? Math.max(0, Math.min(last, scrollY / distance * last)) : current
       progress = f
-      if (target !== null && Math.abs(f - target) < .002) target = null
-      select(target ?? Math.round(f))
+      if (!frame) select(Math.round(f))
       // Ease into each stop, leaving a short rest at both ends of a segment.
       const t = Math.max(0, Math.min(1, (f % 1 - .1) / .8))
       const p = motionOff() ? current : Math.floor(f) + t * t * (3 - 2 * t)
@@ -151,35 +150,39 @@ export function useTrack(view, count, onChange) {
       })
       follow()
     }
+    function interrupt() {
+      cancelAnimationFrame(frame)
+      frame = 0
+    }
+    function jump(i) {
+      interrupt()
+      if (distance) window.scrollTo({ top: distance * i / last, behavior: 'instant' })
+      update()
+    }
     navigate.current = i => {
-      target = distance && !motionOff() ? i : null
+      interrupt()
       select(i)
-      if (distance) window.scrollTo({ top: distance * i / last, behavior: motionOff() ? 'instant' : 'smooth' })
+      if (!distance || motionOff()) return jump(i)
+      // Only animate direct selections. Moving focus can cancel a browser smooth
+      // scroll and emit scrollend before the requested station has arrived.
+      const start = scrollY
+      const end = distance * i / last
+      const begin = performance.now()
+      const move = now => {
+        const t = Math.max(0, (now - begin) / 550)
+        if (t >= 1) return jump(i)
+        frame = requestAnimationFrame(move)
+        window.scrollTo({ top: start + (end - start) * t * t * (3 - 2 * t), behavior: 'instant' })
+      }
+      frame = requestAnimationFrame(move)
       update()
     }
     function resize() {
       const previous = distance
       distance = last && getComputedStyle(root).position === 'sticky'
         ? Math.max(0, document.documentElement.scrollHeight - innerHeight) : 0
-      // Keep the same point on the track when the viewport changes height.
-      if (distance && previous !== distance && (previous || progress)) {
-        window.scrollTo({ top: distance * (target ?? progress) / last, behavior: 'instant' })
-      }
-      update()
-    }
-    function interrupt() { target = null }
-    function settle() {
-      // Focusing a link while its ticket opens can end native scrolling early.
-      // Complete the selection unless the user took over the scroll.
-      if (target !== null && distance) {
-        const top = distance * target / last
-        if (Math.abs(scrollY - top) > 1) {
-          window.scrollTo({ top, behavior: motionOff() ? 'instant' : 'smooth' })
-          return
-        }
-      }
-      interrupt()
-      update()
+      if (previous !== distance && (previous || progress)) jump(frame ? current : progress)
+      else update()
     }
     const observer = new ResizeObserver(follow)
     tickets.forEach(ticket => observer.observe(ticket))
@@ -187,7 +190,6 @@ export function useTrack(view, count, onChange) {
     const listen = (type, fn) => window.addEventListener(type, fn, { passive: true, signal: controller.signal })
     listen('scroll', update)
     listen('resize', resize)
-    listen('scrollend', settle)
     listen('wheel', interrupt)
     listen('touchstart', interrupt)
     listen('keydown', e => {
@@ -203,9 +205,14 @@ export function useTrack(view, count, onChange) {
       world.style.setProperty('--my', e.clientY / innerHeight * 2 - 1)
     }, { signal: controller.signal })
     root.addEventListener('pointerleave', reset, { signal: controller.signal })
-    const unsubscribe = subscribeMotion(() => { reset(); settle() })
+    const unsubscribe = subscribeMotion(() => {
+      reset()
+      if (frame) jump(current)
+      else update()
+    })
     resize()
     return () => {
+      interrupt()
       unsubscribe()
       controller.abort()
       observer.disconnect()
