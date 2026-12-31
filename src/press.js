@@ -12,7 +12,7 @@ const kinds = [
   ['send', '[aria-label^="Отправить"]'],
   ['back', '.chat-back, [aria-label^="Предыдущ"], [aria-label^="Назад"]'],
   ['next', '[aria-label^="Следующ"]'],
-  ['turn', '[data-kind="swap"], [data-kind="repick"], .round'],
+  ['turn', '[data-kind="repick"], .round'],
   ['flash', '[data-kind="camera"]'],
   ['hop', '[role="tab"], [role="switch"], [aria-pressed], label'],
   ['rewind', ':has(> .lucide-rotate-ccw, > .lucide-undo-2)'],

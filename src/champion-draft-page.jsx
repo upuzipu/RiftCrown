@@ -8,8 +8,8 @@ import {
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import './chat-entry.js'
 import { motionOff, setupMotion, subscribeMotion } from './motion.js'
-import { idlePhase, modes, order, picksOf } from './champion-draft.js'
-import { championOf, champions, icon, lanes } from './champions.js'
+import { allPicked, idlePhase, modes, order, picksOf } from './champion-draft.js'
+import { championOf, champions, icon, lanes, poster } from './champions.js'
 import { demoTeams, localRoom, params, serverRoom } from './champion-room.js'
 import { current as tournamentState } from './tournament-store.js'
 import { Countdown } from './countdown.jsx'
@@ -187,7 +187,7 @@ function Lobby({ room, state, rules, starting, onFly, children }) {
 function Lineups({ game, state, heading, children }) {
   const row = (team, player) => {
     const pick = picksOf(game.moves, team)[game.lanes[team][player]]
-    return pick && championOf(pick.champion)
+    return pick?.champion && championOf(pick.champion)
   }
   const teams = [game.blue, 1 - game.blue]
   const hidden = (team) => state.phase === 'roles' && !game.done && state.role !== 'judge' && state.role !== 'team' + team
@@ -195,48 +195,71 @@ function Lineups({ game, state, heading, children }) {
     <ul>{lanes.map(([key, name], player) => <motion.li key={key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: player * 0.06, duration: 0.5, ease }}>
       {teams.map((team, side) => {
         const champion = !hidden(team) && row(team, player)
-        return <div key={team} data-side={sideKeys[side]}>{champion ? <><Face id={champion.id}/><p><strong>{champion.name}</strong><span>{state.players?.[team][player]}</span></p></> : <p><span>Роль пока скрыта</span></p>}</div>
+        return <div key={team} data-side={sideKeys[side]}>{champion ? <><Face id={champion.id}/><p><strong>{champion.name}</strong><span>{state.players?.[team][player]}</span></p></> : <p><span>{hidden(team) ? 'Роль пока скрыта' : 'Без пика'}</span></p>}</div>
       })}
       <span className="lane-mark"><Lane index={player}/><span>{name}</span></span>
     </motion.li>)}</ul>
   </div>
 }
 
-// `live` is how many of the latest picks have a moving model.
-function Slot({ game, team, player, side, state, live, spin, mine, swap, setSwap, exchange, repick }) {
+function Slot({ game, team, player, side, state, live, mine, swap, exchange, repick }) {
   const picks = picksOf(game.moves, team)
   const number = game.lanes[team][player]
   const pick = picks[number]
   const turn = !game.done && state.turn
-  // The next pick goes to the player whose lane has its number.
   const active = turn && turn.kind === 'pick' && turn.team === team && picks.length === number
   const shown = pick?.champion ?? (active ? state.hover : null)
   const champion = shown && championOf(shown)
   const code = (side ? 'R' : 'B') + (number + 1)
   const name = state.players?.[team][player] ?? lanes[player][1]
-  const free = state.phase === 'roles' ? !state.confirmed[team] : ['draft', 'paused', 'playing'].includes(state.phase) && !state.request
-  const later = pick ? game.moves.slice(game.moves.indexOf(pick) + 1).filter((move) => move.kind === 'pick').length : 0
-  const canSwap = mine && !game.done && free && (picks.length > 0)
-  const target = swap !== null && swap !== player && canSwap && (pick || picks[game.lanes[team][swap]])
-  return <li className="slot" data-active={active || undefined} data-locked={!!pick || undefined} data-swap={swap === player || undefined} data-target={target || undefined}>
+  const canEdit = mine && !game.done && !state.request && ['draft', 'paused', 'roles'].includes(state.phase)
+  const canAssign = canEdit && state.phase === 'roles' && allPicked(state) && !state.confirmed[team]
+  const label = champion?.name ?? (pick ? 'Без пика' : active ? 'Выбирает' : lanes[player][1])
+  return <li className="slot" data-active={active || undefined} data-locked={!!pick || undefined} data-swap={canAssign && swap === player || undefined}>
     <p className="slot-head"><span>{code}</span><Lane index={player}/></p>
-    <Podium champion={champion} sure={!!pick} live={later < live} spin={spin} empty={<Lane index={player}/>}>
-      <strong title={champion?.name}>{champion?.name ?? (active ? 'Выбирает' : lanes[player][1])}</strong>
-      <span className="player" title={name}>{name}</span>
-      {mine && !game.done && <div className="slot-actions">
-        {target ? <button type="button" className="here" aria-label={'Поменять с игроком ' + name} onClick={() => exchange(player)}><Check aria-hidden="true"/>Сюда</button> : <>
-          {pick && canSwap && <Tool label={swap === player ? 'Отменить свап' : 'Свап'} aria-label={(swap === player ? 'Отменить свап: ' : 'Свап: ') + champion.name} Icon={swap === player ? X : ArrowLeftRight} kind="swap" onClick={() => setSwap(swap === player ? null : player)}/>}
-          {pick && swap === null && !state.request && ['draft', 'paused', 'roles', 'playing'].includes(state.phase) && <Tool label="Репик" aria-label={'Репик: ' + champion.name} Icon={RefreshCw} kind="repick" onClick={() => repick(game.moves.indexOf(pick))}/>}
-        </>}
+    <Podium champion={champion} live={live.includes(pick)} empty={pick ? <Minus/> : <Lane index={player}/>}>
+      <strong title={label}>{label}</strong>
+      {canAssign ? <button className="assign" type="button" aria-pressed={swap === player} aria-label={name + ', ' + label + ', ' + lanes[player][1]}
+        onClick={() => exchange(player)}><span className="player" title={name}>{name}</span><ArrowLeftRight aria-hidden="true"/></button>
+        : <span className="player" title={name}>{name}</span>}
+      {canEdit && pick && swap === null && <div className="slot-actions">
+        <Tool label={champion ? 'Репик' : 'Заполнить пик'} aria-label={champion ? 'Репик: ' + label : 'Заполнить пик: ' + name}
+          Icon={champion ? RefreshCw : Plus} kind="repick" onClick={() => repick(game.moves.indexOf(pick))}/>
       </div>}
     </Podium>
   </li>
 }
 
+function FinalDraft({ game, state, sides }) {
+  return <div className="final-draft">
+    <p className="phase" role="status">Драфт завершён</p>
+    {sides.map((team, side) => {
+      const picks = picksOf(game.moves, team)
+      return <div key={team} data-side={sideKeys[side]} role="group" aria-label={state.teams[team]}>
+        <h2><Emblem name={state.teams[team]}/>{state.teams[team]}</h2>
+        <ol>{lanes.map(([key, lane], player) => {
+          const id = picks[game.lanes[team][player]]?.champion
+          const champion = id && championOf(id)
+          const name = state.players?.[team][player] ?? lane
+          return <li key={key}>
+            <div className="portrait">
+              <Lane index={player}/>
+              {champion?.key && <img src={poster(id)} alt="" onError={event => { event.currentTarget.hidden = true }}/>}
+            </div>
+            <strong title={champion?.name}>{champion?.name ?? 'Без пика'}</strong>
+            <span title={name}><Lane index={player}/><span>{name}</span></span>
+          </li>
+        })}</ol>
+        <Bans game={game} team={team} side={side} state={state}/>
+      </div>
+    })}
+  </div>
+}
+
 function Bans({ game, team, side, state, mine, repick }) {
   const bans = game.moves.filter((move) => move.kind === 'ban' && move.team === team)
   const active = !game.done && state.turn?.kind === 'ban' && state.turn.team === team
-  const can = mine && !game.done && !state.request && ['draft', 'paused', 'roles', 'playing'].includes(state.phase)
+  const can = mine && !game.done && !state.request && ['draft', 'paused', 'roles'].includes(state.phase)
   return <div className="bans" data-side={sideKeys[side]}><p>Баны</p><ul aria-label={'Баны: ' + state.teams[team]}>{lanes.map((_, index) => {
     const ban = bans[index]
     const now = active && index === bans.length
@@ -253,11 +276,11 @@ function Request({ room, state, mine }) {
   const request = state.request
   const champion = (id) => id ? <span className="who"><Face id={id}/>{championOf(id).name}</span> : <span className="who">пустое место</span>
   const rival = mine.includes(1 - request.team)
-  return <motion.div className="request" role="alert" aria-label={request.kind === 'repick' ? 'Предложение репика' : 'Предложение свапа'}
+  return <motion.div className="request" role="alert" aria-label="Предложение репика"
     data-side={sideKeys[request.team === state.blueSide ? 0 : 1]}
     initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 14, scale: 0.98 }} transition={{ duration: 0.45, ease }}>
-    <p><strong>{state.teams[request.team]}</strong>{request.kind === 'repick' ? ' предлагает репик ' + kinds[request.type] + 'а' : ' предлагает свап'}</p>
-    <div>{champion(request.from)}{request.kind === 'repick' ? <ArrowRight aria-hidden="true"/> : <ArrowLeftRight aria-hidden="true"/>}{champion(request.champion)}</div>
+    <p><strong>{state.teams[request.team]}</strong> предлагает репик {kinds[request.type]}а</p>
+    <div>{champion(request.from)}<ArrowRight aria-hidden="true"/>{champion(request.champion)}</div>
     {rival || state.role === 'judge' ? <div className="answers">
       <button type="button" className="yes" onClick={() => room.send({ action: 'answer', accept: true })}><Check aria-hidden="true"/>Принять</button>
       <button type="button" onClick={() => room.send({ action: 'answer', accept: false })}><X aria-hidden="true"/>Отклонить</button></div> :
@@ -267,12 +290,12 @@ function Request({ room, state, mine }) {
 
 const pointed = (event) => event.target.closest('.champion')?.dataset.id
 
-// Every live model is a small game of its own. When `count` of them are too much for the computer, only the latest stay.
+// Each embedded viewer has a WebGL context. Drop the older one first if frames are slow.
 function useModelLimit(count) {
-  const [limit, setLimit] = useState(10)
+  const [limit, setLimit] = useState(2)
   const live = Math.min(count, limit)
   useEffect(() => {
-    if (live <= 2) return
+    if (!live) return
     let raf = 0
     let timer = 0
     let bad = 0
@@ -285,7 +308,7 @@ function useModelLimit(count) {
       }
       // One slow second may come from loading a model.
       bad = answer ? bad + 1 : 0
-      if (bad > 1) setLimit(Math.max(2, Math.floor(live / 2)))
+      if (bad > 1) setLimit(live - 1)
       else timer = setTimeout(measure, 2000)
     }
     function measure() {
@@ -295,7 +318,7 @@ function useModelLimit(count) {
     timer = setTimeout(measure, 2000)
     return () => { clearTimeout(timer); cancelAnimationFrame(raf) }
   }, [live])
-  return limit
+  return [limit, () => setLimit(2)]
 }
 
 function phaseText(state, own) {
@@ -326,14 +349,17 @@ function Draft({ room }) {
     return () => query.removeEventListener('change', listener)
   }, []), () => matchMedia('(max-width: 900px)').matches)
   const models = (live ?? !still) && !narrow
-  // Between maps the last draft stays on the podiums.
-  const limit = useModelLimit(models && state ? (state.moves.length ? state.moves : state.games.at(-1)?.moves ?? []).filter((move) => move.kind === 'pick').length : 0)
+  const inDraft = ['draft', 'paused', 'roles'].includes(state?.phase) && shownMap === null
+  const picks = models && inDraft ? state.moves.filter(move => move.kind === 'pick' && move.champion) : []
+  const [limit, resetLimit] = useModelLimit(picks.length)
+  const showingModels = models && limit > 0
+  const moving = limit ? picks.slice(-limit) : []
   const own = { team0: 0, team1: 1 }[seat]
   const myTurn = state?.phase === 'draft' && state.turn.team === own
   const free = state?.available
-  const chosen = picked && free?.includes(picked) ? picked : null
+  const chosen = picked && (picked.turn === null || picked.turn === state?.moves.length) && free?.includes(picked.id) ? picked.id : null
 
-  // The rival sees the choice before it is confirmed. A champion chosen early is shown when the turn comes.
+  // A highlighted champion belongs to one turn, even on consecutive picks by the same captain.
   const { hover } = state ?? {}
   useEffect(() => {
     if (myTurn && target === null && chosen !== hover) room.send({ action: 'hover', champion: chosen })
@@ -349,6 +375,7 @@ function Draft({ room }) {
   useEffect(() => {
     if (before.current !== undefined && count > before.current) play('pick', { volume: 0.4 })
     before.current = count
+    if (dialog.current?.open) dialog.current.close()
   }, [count])
   useEffect(() => {
     if (!note) return
@@ -367,8 +394,8 @@ function Draft({ room }) {
     return () => document.removeEventListener('keydown', leave)
   }, [stream])
   // A request, a finished map or an undone move closes an unfinished choice.
-  const stage = state && [state.phase === 'draft' || state.phase === 'paused', state.phase, !!state.request, state.games.length].join()
-  useEffect(() => { setSwap(null); setTarget(null) }, [stage, seat])
+  const stage = state && [state.phase, !!state.request, state.games.length, state.confirmed[own]].join()
+  useEffect(() => { setSwap(null); setTarget(null); setPicked(null) }, [stage, seat])
   useEffect(() => { showMap(null) }, [state?.phase === 'draft', state?.games.length])
 
   if (!state) return <p className="loading" role="status">{error || 'Подключаемся к комнате…'}</p>
@@ -387,6 +414,7 @@ function Draft({ room }) {
   const game = past !== null && state.games[past] ? { ...state.games[past], done: true } : now
   const sides = [game.blue, 1 - game.blue]
   const idle = ['waiting', 'break'].includes(state.phase)
+  const finished = state.phase === 'playing' && !game.done
   const move = target === null ? null : state.moves[target]
 
   function confirm(sure) {
@@ -406,10 +434,11 @@ function Draft({ room }) {
   }
   function choose(id) {
     if (id) play('choose', { volume: 0.25 })
-    setPicked(id)
+    setPicked(id ? { id, turn: target === null ? state.moves.length : null } : null)
   }
   function exchange(player) {
-    send(state.phase === 'roles' ? { action: 'lanes', a: swap, b: player } : { action: 'request', kind: 'swap', a: swap, b: player })
+    if (swap === null) return setSwap(player)
+    if (swap !== player) send({ action: 'lanes', a: swap, b: player })
     setSwap(null)
   }
   async function copyLink() {
@@ -453,7 +482,9 @@ function Draft({ room }) {
     if (state.phase === 'draft') return <button type="button" className="go" disabled>{own === undefined ? 'Команда ' : 'Соперник '}{state.turn.kind === 'ban' ? 'банит' : 'выбирает'}</button>
     if (state.phase === 'paused') return judge ? <button type="button" className="go" onClick={() => send({ action: 'resume' })}><Play aria-hidden="true"/>Продолжить</button> : <p>Судья остановил драфт</p>
     if (state.phase === 'roles') {
-      if (own !== undefined) return <button type="button" className="go" data-on={state.confirmed[own] || undefined} onClick={() => send({ action: 'confirm' })}><Check aria-hidden="true"/>{state.confirmed[own] ? 'Изменить роли' : 'Подтвердить роли'}</button>
+      if (!allPicked(state)) return <p>Остались пустые пики</p>
+      if (state.request) return <p>Ждём ответа на репик</p>
+      if (own !== undefined) return <button type="button" className="go" data-on={state.confirmed[own] || undefined} onClick={() => { setSwap(null); send({ action: 'confirm' }) }}><Check aria-hidden="true"/>{state.confirmed[own] ? 'Изменить роли' : 'Подтвердить роли'}</button>
       return judge && seat === 'judge' ? <button type="button" className="go" onClick={() => send({ action: 'reveal' })}><Check aria-hidden="true"/>Завершить расстановку</button> : <p>Команды расставляют роли</p>
     }
     if (state.phase === 'ended') return local ? <button type="button" className="go" onClick={() => room.restart()}><RotateCcw aria-hidden="true"/>Новая серия</button> : <p>Победа: {state.teams[state.score[0] > state.score[1] ? 0 : 1]}</p>
@@ -468,8 +499,13 @@ function Draft({ room }) {
   else {
     const winner = game.done ? game.winner : null
     middle = <Lineups key={'lineups' + past + state.phase} game={game} state={state} heading={game.done ? state.phase === 'ended' && shownMap === null ? 'Победа в серии: ' + state.teams[winner] : 'Карта ' + (past + 1) + ': победа ' + state.teams[winner] : state.phase === 'roles' ? 'Расставьте роли' : 'Драфт собран'}>
-      {state.phase === 'roles' && !game.done && <p className="hint">{own === undefined ? 'Роли откроются, когда их подтвердят обе команды.' : state.confirmed[own] ? 'Роли подтверждены. Ждём соперника.' : 'Нажмите «Свап» под чемпионом, затем «Сюда» под другим. Соперник увидит роли, когда подтвердят обе команды.'}</p>}
-      {state.phase === 'playing' && !game.done && judge && <div className="winners"><span>Кто выиграл карту?</span>{sides.map((team, side) => <button type="button" key={team} data-side={sideKeys[side]} onClick={() => send({ action: 'result', winner: team })}><Emblem name={state.teams[team]}/>{state.teams[team]}</button>)}</div>}
+      {state.phase === 'roles' && !game.done && <p className="hint" role="status">{
+        !allPicked(state) ? 'Капитан может нажать «+» под пустым местом и предложить чемпиона сопернику на согласование.'
+          : own === undefined ? 'Обе команды должны подтвердить роли.'
+          : state.confirmed[own] ? 'Роли подтверждены. Ждём соперника.'
+          : swap === null ? 'Чтобы поменять чемпионов местами, нажмите два ника под портретами.'
+          : 'Выберите второго игрока. Чтобы отменить обмен, нажмите первый ник ещё раз.'
+      }</p>}
     </Lineups>
   }
   const maps = Math.max(state.games.length + (state.phase === 'ended' ? 0 : 1), Math.ceil(state.bestOf / 2))
@@ -477,7 +513,7 @@ function Draft({ room }) {
   const light = state.turn ? sideKeys[state.turn.team === state.blueSide ? 0 : 1] : undefined
 
   return <MotionConfig reducedMotion={still ? 'always' : 'never'}>
-    <div className="arena" inert={starting} data-light={light} data-live={models || undefined} data-undecided={undecided || undefined} data-prelude={prelude || undefined}>
+    <div className="arena" inert={starting} data-light={light} data-live={showingModels || undefined} data-undecided={undecided || undefined} data-prelude={prelude || undefined}>
       <div className="light" aria-hidden="true"/>
       <div className="toolbar">
         <a className="tool" href={match} aria-label="Назад к турниру"><ArrowLeft aria-hidden="true"/><span className="tip" aria-hidden="true">Назад к турниру</span></a>
@@ -491,9 +527,9 @@ function Draft({ room }) {
           {local ? <><label className="seat">Вы<select aria-label="Вы играете за" value={seat} onChange={(event) => room.sit(event.target.value)}><option value="team0">{state.teams[0]}</option><option value="team1">{state.teams[1]}</option><option value="judge">Судья</option><option value="viewer">Зритель</option></select></label>
             <Tool label="Бот за свободные команды" Icon={Bot} aria-pressed={state.bot} onClick={() => room.setBot(!state.bot)}/></> :
             <p className="seat">{{ team0: 'Капитан: ' + state.teams[0], team1: 'Капитан: ' + state.teams[1], judge: 'Судья', viewer: 'Зритель' }[seat]}</p>}
-          {judge && <><Tool label={state.phase === 'paused' ? 'Продолжить драфт' : 'Пауза'} Icon={state.phase === 'paused' ? Play : Pause} kind="pause" disabled={!['draft', 'paused'].includes(state.phase)} onClick={() => send({ action: state.phase === 'paused' ? 'resume' : 'pause' })}/>
+          {judge && <>{!finished && <Tool label={state.phase === 'paused' ? 'Продолжить драфт' : 'Пауза'} Icon={state.phase === 'paused' ? Play : Pause} kind="pause" disabled={!['draft', 'paused'].includes(state.phase)} onClick={() => send({ action: state.phase === 'paused' ? 'resume' : 'pause' })}/>}
             <Tool label="Отменить ход" Icon={Undo2} disabled={!['paused', 'roles', 'playing'].includes(state.phase) || !state.moves.length} onClick={() => send({ action: 'undo' })}/></>}
-          <Tool label="3D-модели" Icon={Box} kind="box" aria-pressed={models} disabled={narrow} onClick={() => setLive(!models)}/>
+          {!finished && <Tool label="3D-модели" Icon={Box} kind="box" aria-pressed={showingModels} disabled={narrow} onClick={() => { resetLimit(); setLive(!showingModels) }}/>}
           <Tool label="Звук" Icon={sound ? Volume2 : VolumeX} aria-pressed={sound} onClick={() => { setSound(!sound); setSoundState(!sound) }}/>
           <Tool label="Скопировать картинку драфта" Icon={Camera} kind="camera" onClick={copyPicture}/>
           <Tool label="Скопировать ссылку" Icon={Link2} kind="link" onClick={copyLink}/>
@@ -501,33 +537,41 @@ function Draft({ room }) {
           {local && <Tool label="Начать серию заново" Icon={RotateCcw} onClick={() => { setPicked(null); room.restart() }}/>}
         </div>
       </div>
-      <div className="stage">{middle}</div>
       <p className="notes" role="status">{!connected || error ? <span data-bad>{error || 'Нет связи с комнатой'}</span> : note && <span>{note}</span>}</p>
       <AnimatePresence>{state.request && <Request key="request" room={room} state={state} mine={mine}/>}</AnimatePresence>
-      <div className="strip">
-        <Bans game={game} team={sides[0]} side={0} state={state} mine={own === sides[0]} repick={(index) => { setPicked(null); setTarget(index) }}/>
-        <div className="used">{usedBefore.some((list) => list.length) && <><p>Сыграны в серии</p><ul>{usedBefore.map((list, index) => <li key={index}><b>К{index + 1}</b>{list.map((entry) => <span key={entry.champion} title={championOf(entry.champion).name}><Face id={entry.champion}/></span>)}</li>)}</ul></>}</div>
-        <Bans game={game} team={sides[1]} side={1} state={state} mine={own === sides[1]} repick={(index) => { setPicked(null); setTarget(index) }}/>
-      </div>
-      <div className="deck">
-        {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={(undecided ? '' : sideNames[side] + ': ') + state.teams[team]}>
-          {lanes.map((_, player) => <Slot key={player} game={game} team={team} player={player} side={side} state={state} live={models ? limit : 0} spin={!still} mine={own === team}
-            swap={own === team ? swap : null} setSwap={setSwap} exchange={exchange} repick={(index) => { setPicked(null); setSwap(null); setTarget(index) }}/>)}
-        </ol>)}
-        <div className="center">
-          <div className="teams">{sides.map((team, side) => <div key={side} data-side={sideKeys[side]} data-turn={!game.done && state.turn?.team === team || undefined}>
-            <Emblem name={state.teams[team]}/><strong>{state.teams[team]}</strong>
-            <span className="wins" role="img" aria-label={'Побед: ' + state.score[team]}>{Array.from({ length: Math.ceil(state.bestOf / 2) }, (_, index) => <i key={index} data-won={index < state.score[team] || undefined}/>)}</span>
-          </div>)}</div>
-          {['roles', 'playing', 'break', 'ended'].includes(state.phase) ? <div className="clock"><p className="score" role="img" aria-label={'Счёт ' + sides.map((team) => state.score[team]).join(':')}><span data-side="blue">{state.score[sides[0]]}</span>:<span data-side="red">{state.score[sides[1]]}</span></p></div> : <Clock room={room} state={state}/>}
-          <p className="phase" role="status">{undecided ? 'Выбор сторон' : phaseText(state, own)}</p>
-          <ol className="track" aria-hidden="true">{order.map((step, index) => {
-            const team = step.side === 0 ? game.first ?? state.first : 1 - (game.first ?? state.first)
-            return <li key={index} data-kind={step.kind} data-side={sideKeys[team === sides[0] ? 0 : 1]} data-state={index < game.moves.length ? 'done' : !game.done && index === game.moves.length && state.turn ? 'now' : undefined}/>
-          })}</ol>
-          <div className="action">{!prelude && action()}</div>
-        </div>
-      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        {finished ? <motion.div key="finished" className="draft-summary" initial={still ? false : { opacity: 0, scale: 0.88 }}
+          animate={{ opacity: 1, scale: 1 }} transition={{ duration: still ? 0 : 0.48, ease }}>
+          <FinalDraft game={game} state={state} sides={sides}/>
+        </motion.div> : <motion.div key="draft" className="draft-panels"
+          exit={still ? { opacity: 0 } : { y: '110%', opacity: 0 }} transition={{ duration: still ? 0 : 0.44, ease: [0.55, 0, 0.85, 0.52] }}>
+          <div className="stage">{middle}</div>
+          <div className="strip">
+            <Bans game={game} team={sides[0]} side={0} state={state} mine={own === sides[0]} repick={(index) => { setPicked(null); setTarget(index) }}/>
+            <div className="used">{usedBefore.some((list) => list.length) && <><p>Сыграны в серии</p><ul>{usedBefore.map((list, index) => <li key={index}><b>К{index + 1}</b>{list.map((entry) => <span key={entry.champion} title={championOf(entry.champion).name}><Face id={entry.champion}/></span>)}</li>)}</ul></>}</div>
+            <Bans game={game} team={sides[1]} side={1} state={state} mine={own === sides[1]} repick={(index) => { setPicked(null); setTarget(index) }}/>
+          </div>
+          <div className="deck">
+            {sides.map((team, side) => <ol key={side} className="slots" data-side={sideKeys[side]} aria-label={(undecided ? '' : sideNames[side] + ': ') + state.teams[team]}>
+              {lanes.map((_, player) => <Slot key={player} game={game} team={team} player={player} side={side} state={state} live={moving} mine={own === team}
+                swap={own === team ? swap : null} exchange={exchange} repick={(index) => { setPicked(null); setSwap(null); setTarget(index) }}/>)}
+            </ol>)}
+            <div className="center">
+              <div className="teams">{sides.map((team, side) => <div key={side} data-side={sideKeys[side]} data-turn={!game.done && state.turn?.team === team || undefined}>
+                <Emblem name={state.teams[team]}/><strong>{state.teams[team]}</strong>
+                <span className="wins" role="img" aria-label={'Побед: ' + state.score[team]}>{Array.from({ length: Math.ceil(state.bestOf / 2) }, (_, index) => <i key={index} data-won={index < state.score[team] || undefined}/>)}</span>
+              </div>)}</div>
+              {['roles', 'playing', 'break', 'ended'].includes(state.phase) ? <div className="clock"><p className="score" role="img" aria-label={'Счёт ' + sides.map((team) => state.score[team]).join(':')}><span data-side="blue">{state.score[sides[0]]}</span>:<span data-side="red">{state.score[sides[1]]}</span></p></div> : <Clock room={room} state={state}/>}
+              <p className="phase" role="status">{undecided ? 'Выбор сторон' : phaseText(state, own)}</p>
+              <ol className="track" aria-hidden="true">{order.map((step, index) => {
+                const team = step.side === 0 ? game.first ?? state.first : 1 - (game.first ?? state.first)
+                return <li key={index} data-kind={step.kind} data-side={sideKeys[team === sides[0] ? 0 : 1]} data-state={index < game.moves.length ? 'done' : !game.done && index === game.moves.length && state.turn ? 'now' : undefined}/>
+              })}</ol>
+              <div className="action">{!prelude && action()}</div>
+            </div>
+          </div>
+        </motion.div>}
+      </AnimatePresence>
       <dialog ref={dialog} className="ask" onClick={(event) => { if (event.target === event.currentTarget) dialog.current.close() }}><div>
         <h2>Подтвердить: {chosen && championOf(chosen).name}?</h2><p>Enter фиксирует чемпиона сразу. Дальше мы не будем переспрашивать.</p>
         <div className="answers"><button type="button" className="yes" autoFocus onClick={() => { setAsked(true); dialog.current.close(); confirm(true) }}><Lock aria-hidden="true"/>Подтвердить</button><button type="button" onClick={() => dialog.current.close()}>Отмена</button></div>
@@ -590,7 +634,7 @@ function Create() {
       <label>Формат<select name="bestOf" defaultValue={given('bestOf', '3')}>{[1, 3, 5].map((count) => <option key={count} value={count}>BO{count}</option>)}</select></label>
       <label>Режим<select name="mode" defaultValue={draft.mode}>{Object.entries(modes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       <label>Секунд на ход<input name="seconds" type="number" min="10" max="120" defaultValue={draft.seconds} required/></label>
-      <label>По истечении времени<select name="timeout"><option value="pause">Пауза для судьи</option><option value="auto">Наведённый или первый доступный</option></select></label>
+      <label>По истечении времени<select name="timeout"><option value="auto">Пропустить ход</option><option value="pause">Пауза для судьи</option></select></label>
       <label>Ключ организатора<input name="organizer" type="password" maxLength="256" autoComplete="off" required/></label>
       <details><summary>Пул чемпионов</summary><label>По одному на строку, имена Riot Data Dragon<textarea name="pool" rows="8" defaultValue={champions.map((item) => item.id).filter((id) => !draft.banned.includes(id)).join('\n')} required/></label></details>
     </div>

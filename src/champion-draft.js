@@ -49,7 +49,11 @@ export function createRoom(input) {
   }
 }
 // Rooms saved before swaps, lanes and the coin existed lack these fields.
-export const upgrade = (state) => ({ ...fresh(), players: null, first: state.blue, toss: state.phase === 'waiting' ? null : state.blue, ...state })
+export function upgrade(state) {
+  const room = { ...fresh(), players: null, first: state.blue, toss: state.phase === 'waiting' ? null : state.blue, ...state }
+  if (room.request?.kind === 'swap') room.request = null
+  return room
+}
 
 const teamStep = ({ kind, side }, first) => ({ kind, team: side === 0 ? first : 1 - first })
 export function turn(state) {
@@ -66,6 +70,8 @@ export function available(state) {
   }
   return state.pool.filter((name) => !used.has(name))
 }
+export const allPicked = state => state.moves.length === order.length && state.moves.every(move => move.kind !== 'pick' || move.champion)
+
 // Picks of a team in the order they were made.
 export const picksOf = (moves, team) => moves.filter((move) => move.kind === 'pick' && move.team === team)
 
@@ -103,8 +109,7 @@ export function expire(state, now) {
   }
   if (state.timeout === 'auto') {
     while (state.phase === 'draft' && now >= state.deadline) {
-      const free = available(state)
-      lock(state, free.includes(state.hover) ? state.hover : free[0], state.deadline, true)
+      lock(state, null, state.deadline, true)
     }
   }
   else {
@@ -126,32 +131,24 @@ function settle(state, now) {
 const exchange = (list, a, b) => { [list[a], list[b]] = [list[b], list[a]] }
 const isPlayer = (value) => Number.isInteger(value) && value >= 0 && value < 5
 
-function ask(state, team, { kind, move, champion, a, b }, now) {
-  check(['draft', 'paused', 'roles', 'playing'].includes(state.phase), 'Сейчас предложить замену нельзя.', 409)
+function ask(state, team, { kind, move, champion }, now) {
+  check(kind === 'repick' && ['draft', 'paused', 'roles'].includes(state.phase), 'Сейчас предложить замену нельзя.', 409)
   check(!state.request, 'Сначала дождитесь ответа на прошлое предложение.', 409)
-  if (kind === 'repick') {
-    const target = Number.isInteger(move) && state.moves[move]
-    check(target && target.team === team, 'Заменить можно только свой пик или бан.', 403)
-    check(available(state).includes(champion), 'Чемпион недоступен.', 409)
-    state.request = { kind, team, move, type: target.kind, from: target.champion, champion }
-  } else {
-    check(kind === 'swap' && isPlayer(a) && isPlayer(b) && a !== b, 'Выберите двух игроков.')
-    check(state.phase !== 'roles', 'Сейчас роли меняются без согласия соперника.', 409)
-    const picks = picksOf(state.moves, team)
-    const [from, to] = [a, b].map((player) => picks[state.lanes[team][player]]?.champion ?? null)
-    check(from || to, 'У этих игроков ещё нет чемпионов.', 409)
-    state.request = { kind, team, a, b, from, champion: to }
-  }
+  const target = Number.isInteger(move) && state.moves[move]
+  check(target && target.team === team, 'Заменить можно только свой пик или бан.', 403)
+  check(available(state).includes(champion), 'Чемпион недоступен.', 409)
+  state.request = { kind, team, move, type: target.kind, from: target.champion, champion }
   event(state, 'request', { ...state.request }, now)
 }
 
 function answer(state, accept, now) {
   const request = state.request
-  if (accept && request.kind === 'repick') {
+  if (accept) {
     check(available(state).includes(request.champion), 'Чемпион уже недоступен.', 409)
     state.moves[request.move].champion = request.champion
     if (state.hover === request.champion) state.hover = null
-  } else if (accept) exchange(state.lanes[request.team], request.a, request.b)
+    if (state.phase === 'roles') state.confirmed = [false, false]
+  }
   state.request = null
   event(state, accept ? 'accept' : 'decline', request, now)
 }
@@ -193,6 +190,8 @@ export function act(state, role, input, now) {
       state.request = null
     } else {
       check(state.phase === 'roles', 'Роли сейчас не расставляются.', 409)
+      check(allPicked(state), 'Сначала заполните пропущенные пики через репик.', 409)
+      check(!state.request, 'Дождитесь ответа на репик.', 409)
       if (action === 'lanes') {
         check(!state.confirmed[team], 'Сначала отмените подтверждение ролей.', 409)
         check(isPlayer(input.a) && isPlayer(input.b), 'Выберите двух игроков.')
@@ -242,6 +241,7 @@ function judge(state, { action, winner, blue, first, ...input }, now) {
       phase: 'paused', remaining: state.seconds * 1000, deadline: null, hover: null, request: null, plan: null, confirmed: [false, false],
     })
   } else if (action === 'reveal' && state.phase === 'roles') {
+    check(allPicked(state) && !state.request, 'Сначала завершите пики и репики.', 409)
     state.confirmed = [true, true]
     settle(state, now)
   } else if (action === 'result' && state.phase === 'playing') {

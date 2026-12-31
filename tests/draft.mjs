@@ -143,10 +143,11 @@ try {
     const old = createRoom(setup)
     delete old.toss
     assert.equal(upgrade(old).toss, null)
+    assert.equal(upgrade({ ...old, request: { kind: 'swap' } }).request, null)
     assert.equal(upgrade({ ...old, phase: 'draft', blue: 1 }).toss, 1)
   }
   {
-    // Hovers, an empty ban, repicks and swaps with the consent of the rival, ironman.
+    // Hovers, an empty ban, repicks with the consent of the rival, ironman.
     const { room, links } = await open({ ...setup, mode: 'ironman' })
     const path = rooms + '/' + room
     let state = (await call(path, links.judge)).json
@@ -189,11 +190,9 @@ try {
     assert.equal(state.moves[6].champion, pool[7])
     assert(state.available.includes(pool[6]))
     await act('team1', { action: 'request', kind: 'swap', a: 1, b: 2 }, 409)
-    await act('team1', { action: 'request', kind: 'swap', a: 0, b: 2 })
-    await act('team1', { action: 'withdraw' })
-    await act('team1', { action: 'request', kind: 'swap', a: 0, b: 2 })
-    await act('team0', { action: 'answer', accept: true })
-    assert.deepEqual(state.lanes[1], [2,1,0,3,4])
+    await act('team1', { action: 'request', kind: 'swap', a: 0, b: 2 }, 409)
+    await act('team1', { action: 'lanes', a: 0, b: 2 }, 409)
+    assert.deepEqual(state.lanes[1], [0,1,2,3,4])
     // A locked champion cancels the request for it.
     await act('team1', { action: 'request', kind: 'repick', move: 0, champion: pool[8] })
     await act('team0', { action: 'lock', champion: pool[8] })
@@ -210,8 +209,30 @@ try {
   for (const team of ['team0', 'team1']) await call(rooms + '/' + room, links[team], { action: 'ready' })
   now += countdown + 61000
   const { json: automatic } = await call('/api/public/matches/' + room)
-  assert.deepEqual(automatic.moves.map((move) => move.champion), pool.slice(0, 2))
+  assert.deepEqual(automatic.moves.map((move) => move.champion), [null, null])
   assert.equal(automatic.deadline - now, 29000)
+  now += 120000
+  const path = rooms + '/' + room
+  const first = (await call(path, links.judge)).json
+  const key = links['team' + first.turn.team]
+  assert.equal(first.turn.kind, 'pick')
+  await call(path, key, { action: 'hover', champion: pool[4] })
+  now = first.deadline
+  await call(path, key, { action: 'lock', champion: pool[4], revision: first.revision }, 409)
+  const next = (await call(path, key)).json
+  assert.equal(next.moves[6].champion, null)
+  assert.equal(next.hover, null)
+  assert(next.available.includes(pool[4]))
+  now += 13 * 30000
+  const roles = (await call(path, key)).json
+  assert.equal(roles.phase, 'roles')
+  assert(roles.moves.every(move => move.champion === null))
+  await call(path, key, { action: 'lanes', a: 0, b: 1, revision: roles.revision }, 409)
+  await call(path, key, { action: 'confirm' }, 409)
+  await call(path, key, { action: 'request', kind: 'repick', move: 6, champion: pool[4], revision: roles.revision })
+  const pending = (await call(path, links.judge)).json
+  const fixed = (await call(path, links.judge, { action: 'answer', accept: true, revision: pending.revision })).json
+  assert.equal(fixed.moves[6].champion, pool[4])
   console.log('Draft permissions, turns, timeout, correction, persistent restart, series and public feed passed.')
 } finally {
   await new Promise((resolve) => server.close(resolve))

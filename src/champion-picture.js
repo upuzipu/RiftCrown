@@ -35,7 +35,7 @@ export async function drawDraft({ title, subtitle, sides }) {
     const picks = picksOf(moves, team)
     pen.textAlign = 'center'
     for (const [player, pick] of lanes.entries()) {
-      const champion = picks[pick] && championOf(picks[pick].champion)
+      const champion = picks[pick]?.champion && championOf(picks[pick].champion)
       const x = left + player * 144
       pen.fillStyle = '#1b1b20'
       pen.fillRect(x, 240, 134, 134)

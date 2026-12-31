@@ -31,6 +31,7 @@ export function serverRoom(room, key) {
   const store = channel({ state: null, seat: 'viewer', local: false, connected: false, error: '' })
   const url = '/api/draft/rooms/' + encodeURIComponent(room)
   let offset = 0
+  let latest = 0
   let busy = false
   async function request(data) {
     const response = await fetch(url, {
@@ -47,8 +48,10 @@ export function serverRoom(room, key) {
   function show(state) {
     const { state: old } = store.current()
     // A slow answer must not bring back an older state.
-    if (old && state.serverTime < old.serverTime) return
+    if (state.serverTime < latest) return
+    latest = state.serverTime
     offset = state.serverTime - Date.now()
+    if (store.current().connected && old?.revision === state.revision && old.hover === state.hover) return
     store.set({ state, seat: state.role, connected: true })
   }
   async function poll() {
@@ -161,8 +164,8 @@ export function localRoom() {
     write(next)
     store.set(picture())
   }
-  function play(role, data, state) {
-    act(state, role, { ...data, revision: state.revision }, Date.now())
+  function play(role, data, state, now, revision = state.revision) {
+    act(state, role, { ...data, revision }, now)
     if (data.action !== 'hover') state.revision++
   }
   window.addEventListener('storage', (event) => {
@@ -170,26 +173,37 @@ export function localRoom() {
     raw = read(raw)
     store.set(picture())
   })
-  setInterval(() => change((state) => {
+  setInterval(() => {
     const now = Date.now()
-    if (expire(state, now)) return
-    if (!state.bot) return false
-    // A judge or a viewer watches two bots.
-    const teams = [0, 1].filter((item) => 'team' + item !== seat)
-    for (const team of teams) {
-      const move = botMove(state, team, now, teams.length > 1)
-      if (move) return play('team' + team, move, state)
-    }
-    return false
-  }), 300)
+    const due = raw.deadline !== null && now >= raw.deadline
+    const botActive = raw.bot && (raw.request || raw.toss !== null && ['waiting', 'break', 'draft', 'roles'].includes(raw.phase))
+    if (!due && !botActive) return
+    change(state => {
+      if (expire(state, now)) return
+      if (!state.bot) return false
+      // A judge or a viewer watches two bots.
+      const teams = [0, 1].filter(item => 'team' + item !== seat)
+      for (const team of teams) {
+        const move = botMove(state, team, now, teams.length > 1)
+        if (move) return play('team' + team, move, state, now)
+      }
+      return false
+    })
+  }, 300)
   return {
     ...store,
     now: Date.now,
     async send(data) {
       try {
-        change((state) => play(judged.includes(data.action) ? 'judge' : seat, data, state))
-        store.set({ error: '' })
-        return true
+        const revision = store.current().state.revision
+        const now = Date.now()
+        let expired = false
+        change(state => {
+          expired = expire(state, now)
+          if (!expired) play(judged.includes(data.action) ? 'judge' : seat, data, state, now, revision)
+        })
+        if (store.current().error) store.set({ error: '' })
+        return !expired
       } catch (error) {
         if (data.action !== 'hover') store.set({ error: error.message })
         return false

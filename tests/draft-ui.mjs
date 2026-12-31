@@ -35,7 +35,12 @@ async function context({ width = 1440, models = 'open', ...options } = {}) {
   await result.route('https://ddragon.leagueoflegends.com/**', (route) => route.abort())
   // A stand-in for the frames of the 3D models.
   await result.route('https://modelviewer.lol/**', (route) => models === 'open' ? route.fulfill({ contentType: 'text/html', body: 'model' }) : route.abort())
-  result.on('page', (page) => page.on('pageerror', (error) => errors.push(error.message)))
+  result.on('page', page => {
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('console', message => {
+      if (message.type() === 'error' && message.text().includes('same key')) errors.push(message.text())
+    })
+  })
   return result
 }
 const button = (page, name, exact = true) => page.getByRole('button', { name, exact })
@@ -147,6 +152,26 @@ async function local() {
       await button(page, 'Выбрать: Вай').waitFor()
       await search.press('Enter')
       await page.getByRole('dialog').getByRole('button', { name: 'Подтвердить' }).click()
+    } else if (index === order.length - 1) {
+      // Expire the final pick while it is highlighted, then fill it by agreement.
+      await button(red, names[index]).click()
+      await button(red, 'Выбрать: Шен').waitFor()
+      await red.evaluate(() => {
+        const key = 'rift-crown:champion-draft'
+        const state = JSON.parse(localStorage.getItem(key))
+        state.deadline = Date.now()
+        localStorage.setItem(key, JSON.stringify(state))
+        window.dispatchEvent(new StorageEvent('storage', { key }))
+      })
+      await phase(red, 'Расстановка ролей')
+      await slot(red, 'red', 4).getByText('Без пика').waitFor()
+      assert.equal(await red.locator('.assign').count(), 0)
+      assert.equal(await button(red, 'Подтвердить роли').count(), 0)
+      await red.getByRole('button', { name: /^Заполнить пик:/ }).click()
+      await button(red, 'Шен').click()
+      await button(red, 'Предложить репик').click()
+      await button(blue, 'Принять').click()
+      await slot(blue, 'red', 4).getByText('Шен').waitFor()
     } else await lock(page, names[index], ban ? 'Забанить' : 'Выбрать')
     if (index === 5) {
       // The model stands on the podium of the pick, its frame keeps the bar of the site in sight.
@@ -154,15 +179,13 @@ async function local() {
       await frame.waitFor()
       const url = new URL(await frame.getAttribute('src'))
       assert.deepEqual([url.host, url.pathname, url.searchParams.get('id')], ['modelviewer.lol', '/embed', '516000'])
+      assert(!url.searchParams.has('autoRotate'))
       const [inside, outside] = [await frame.boundingBox(), await slot(blue, 'blue', 0).locator('.model').boundingBox()]
       assert(Math.abs(inside.height - outside.height) <= 2 && Math.abs(inside.width - outside.width) <= 2, JSON.stringify([inside, outside]))
     }
     if (index === 9) {
-      // A swap in the middle of the draft is an offer too.
-      await button(blue, 'Свап: Орн').click()
-      await button(blue, 'Поменять с игроком ' + await slot(blue, 'blue', 2).locator('.player').innerText()).click()
-      await button(red, 'Отклонить').click()
-      await blue.locator('.request').waitFor({ state: 'detached' })
+      assert.equal(await blue.getByRole('button', { name: /свап/i }).count(), 0)
+      assert.equal(await blue.locator('.assign').count(), 0)
       assert.equal(await slot(blue, 'blue', 0).locator('strong').innerText(), 'Орн')
       await button(blue, 'Репик: Орн').click()
       await button(blue, 'Сион').click()
@@ -172,29 +195,38 @@ async function local() {
     }
   }
   await phase(blue, 'Расстановка ролей')
-  await blue.locator('iframe').nth(9).waitFor()
-  await button(blue, 'Свап: Сион').click()
-  await button(blue, 'Поменять с игроком ' + await slot(blue, 'blue', 1).locator('.player').innerText()).click()
+  assert(await blue.locator('iframe').count() <= 2)
+  assert.equal(await blue.locator('.case-art').count(), 10)
+  assert.equal(await blue.locator('.assign').count(), 5)
+  await slot(blue, 'blue', 0).locator('.assign').press('Enter')
+  await slot(blue, 'blue', 1).locator('.assign').click()
   await slot(blue, 'blue', 1).getByText('Сион', { exact: true }).waitFor()
   await red.waitForTimeout(400)
   assert.equal(await slot(red, 'blue', 0).locator('strong').innerText(), 'Сион', 'The rival must not see the lanes yet.')
   await button(blue, 'Подтвердить роли').click()
   await button(red, 'Подтвердить роли').click()
   await phase(red, 'Драфт завершён')
-  // Red has a slow computer: only the latest models stay alive, the rest are portraits.
-  await red.locator('iframe').nth(9).waitFor()
-  // Timers of a tab in the background are slowed down by the browser, so the load goes with the frames.
-  await red.evaluate(() => {
-    window.busy = true
-    requestAnimationFrame(function burn() {
-      for (const end = performance.now() + 45; performance.now() < end;);
-      if (window.busy) requestAnimationFrame(burn)
-    })
+  await phase(blue, 'Драфт завершён')
+  for (const page of [blue, red]) {
+    assert.equal(await page.locator('.deck, .board, iframe, .winners, .assign, .strip, .slot-actions').count(), 0)
+    assert.equal(await page.locator('.final-draft .portrait').count(), 10)
+    assert.equal(await page.locator('.final-draft [data-side=blue] ol strong').nth(1).innerText(), 'Сион')
+    assert.equal(await page.getByText('Кто выиграл карту?').count(), 0)
+  }
+  await red.setViewportSize({ width: 320, height: 640 })
+  await red.reload()
+  await phase(red, 'Драфт завершён')
+  assert(await fits(red))
+  await red.setViewportSize({ width: 1440, height: 900 })
+  // Simulate an external result so the remaining BO3 checks still run.
+  await blue.evaluate(async () => {
+    const { act } = await import('/src/champion-draft.js')
+    const key = 'rift-crown:champion-draft'
+    const state = JSON.parse(localStorage.getItem(key))
+    act(state, 'judge', { action: 'result', winner: 0, revision: state.revision }, Date.now())
+    localStorage.setItem(key, JSON.stringify(state))
+    window.dispatchEvent(new StorageEvent('storage', { key }))
   })
-  await red.waitForFunction(() => document.querySelectorAll('iframe').length <= 5, null, { timeout: 20000 })
-  await red.evaluate(() => { window.busy = false })
-  await slot(red, 'blue', 1).getByText('Сион', { exact: true }).waitFor()
-  await blue.locator('.winners').getByRole('button', { name: 'Северный ветер' }).click()
   await phase(red, 'Перерыв между картами')
   await blue.getByRole('img', { name: 'Счёт 1:0' }).waitFor()
   // The teams changed sides and Fearless took the picks of the first map away.
@@ -268,7 +300,7 @@ try {
   await room()
   await Promise.all([local(), bot()])
   assert.deepEqual(errors, [])
-  console.log('Chrome: server room, two tabs with repick, swap and lanes, bot, models and broadcast passed.')
+  console.log('Chrome: server room, two tabs with repick, private lanes and final portraits, bot, models and broadcast passed.')
 } finally {
   await browser.close()
   await server.close()

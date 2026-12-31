@@ -64,7 +64,7 @@ for (let i = 0; i < 40; i++) {
   assert.equal(new Set(game.sides.flatMap(side => [...side.bans, ...side.players.map(player => player.champion)]).map(item => item.id)).size, 20)
 }
 
-const server = await createServer({ server: { port: 0 }, logLevel: 'error' })
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
@@ -75,7 +75,7 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && !message.text().includes('net::ERR_FAILED') && errors.push(message.text()))
-  const root = `http://localhost:${server.httpServer.address().port}/tournaments/rift-crown/`
+  const root = `http://127.0.0.1:${server.httpServer.address().port}/tournaments/rift-crown/`
   const button = name => page.getByRole('button', { name, exact: true })
   const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   const shots = process.env.SHOTS
@@ -83,6 +83,7 @@ try {
   const shot = async name => { if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }) }
 
   await page.goto(root + 'bracket')
+  await page.locator('canvas.gradient-waves').waitFor()
   await page.locator('.match-card').first().waitFor()
   await page.locator('.demo-bar select').selectOption('16')
   for (const { name } of Object.values(formats)) {
@@ -193,15 +194,15 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.waitForTimeout(100)
   await theme('crown')
-  const warm = await page.locator('canvas.aurora').screenshot()
+  const warm = await page.locator('canvas.gradient-waves').screenshot()
   await page.waitForTimeout(300)
-  assert(warm.equals(await page.locator('canvas.aurora').screenshot()), 'the still background')
+  assert(warm.equals(await page.locator('canvas.gradient-waves').screenshot()), 'the still background')
   await theme('aqua')
-  assert(!warm.equals(await page.locator('canvas.aurora').screenshot()), 'the colours of the theme')
+  assert(!warm.equals(await page.locator('canvas.gradient-waves').screenshot()), 'the colours of the theme')
   await theme('crown')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.waitForTimeout(500)
-  assert(!warm.equals(await page.locator('canvas.aurora').screenshot()), 'the moving background')
+  assert(!warm.equals(await page.locator('canvas.gradient-waves').screenshot()), 'the moving background')
   await page.locator('.match-head').first().click()
   await page.getByRole('tab', { name: 'Карта 2' }).click()
   assert.equal(await page.locator('.versus-score strong').getAttribute('aria-label').then(text => /^Счёт \d:\d$/.test(text)), true)
