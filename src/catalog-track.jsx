@@ -152,7 +152,7 @@ export function useTrack(view, count, onChange) {
       follow()
     }
     navigate.current = i => {
-      target = motionOff() ? null : i
+      target = distance && !motionOff() ? i : null
       select(i)
       if (distance) window.scrollTo({ top: distance * i / last, behavior: motionOff() ? 'instant' : 'smooth' })
       update()
@@ -168,7 +168,19 @@ export function useTrack(view, count, onChange) {
       update()
     }
     function interrupt() { target = null }
-    function settle() { interrupt(); update() }
+    function settle() {
+      // Focusing a link while its ticket opens can end native scrolling early.
+      // Complete the selection unless the user took over the scroll.
+      if (target !== null && distance) {
+        const top = distance * target / last
+        if (Math.abs(scrollY - top) > 1) {
+          window.scrollTo({ top, behavior: motionOff() ? 'instant' : 'smooth' })
+          return
+        }
+      }
+      interrupt()
+      update()
+    }
     const observer = new ResizeObserver(follow)
     tickets.forEach(ticket => observer.observe(ticket))
     const controller = new AbortController()
@@ -178,7 +190,9 @@ export function useTrack(view, count, onChange) {
     listen('scrollend', settle)
     listen('wheel', interrupt)
     listen('touchstart', interrupt)
-    listen('pointerdown', interrupt)
+    listen('keydown', e => {
+      if (!e.defaultPrevented && ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) interrupt()
+    })
     const reset = () => {
       world.style.removeProperty('--mx')
       world.style.removeProperty('--my')
