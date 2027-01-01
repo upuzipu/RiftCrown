@@ -1,6 +1,7 @@
 // Only the explicitly selected Hosted Test bundle contains fixtures.
 import { initialState, tournament } from '../src/tournament.js'
 import { tournamentGame } from '../src/matches.js'
+import { previousMap } from '../src/twitch/previous-map.js'
 
 function sample(played) {
   const state = { ...initialState(), played }
@@ -8,10 +9,9 @@ function sample(played) {
   const name = id => event.teams[id].name
   const games = event.matches.filter(match => match.ready)
   const last = games.findLast(match => match.games)
-  const index = last.games.length - 1
-  const { winner, blue } = last.games[index]
+  const { game: { winner, blue }, score, number } = previousMap(last.games, last.games.length)
   const { seconds, sides } = tournamentGame({
-    id: [state.seed, last.id, last.teams, index].join('-'),
+    id: [state.seed, last.id, last.teams, number - 1].join('-'),
     teams: [blue, 1 - blue].map(side => event.teams[last.teams[side]]), winner: winner === blue ? 0 : 1,
   })
   if (blue) sides.reverse()
@@ -22,7 +22,7 @@ function sample(played) {
     phase: match.games ? 'ended' : 'waiting', focus: match === last,
   }))
   const lastMap = {
-    title: last.title, teams: last.teams.map(name), score: last.score, number: index + 1, stats, winner,
+    title: last.title, teams: last.teams.map(name), score, number, stats, winner,
     picks: sides.map(side => side.players.map(player => player.champion.id)),
     bans: sides.map(side => side.bans.map(ban => ban.id)),
   }

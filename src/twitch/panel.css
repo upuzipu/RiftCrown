@@ -31,7 +31,7 @@
 .tracker-brand i { flex: 0 0 25px; height: 25px; background: var(--swatch); mask: url('../citadel.svg') center / contain no-repeat; }
 .tracker-brand strong { font-size: 20px; letter-spacing: -.04em; font-weight: 820; }
 .tracker-brand small { margin-left: auto; color: var(--bright); text-transform: uppercase; font: bold 12px monospace; letter-spacing: .06em; white-space: nowrap; }
-.tracker [role="tablist"] { display: grid; grid-template-columns: 1fr .85fr 1.22fr; border-bottom: 1px solid var(--hair); gap: 8px; }
+.tracker [role="tablist"] { display: grid; grid-template-columns: 1.6fr .8fr 1.1fr; border-bottom: 1px solid var(--hair); gap: 8px; }
 .tracker [role="tab"] { justify-content: center; position: relative; color: var(--faint); }
 .tracker [role="tab"]::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--swatch); transform: scaleX(0); }
 .tracker [role="tab"]:is([data-state="active"], :hover) { color: white; }
@@ -85,7 +85,7 @@
 .map-teams strong:first-child { color: #9acfff; }
 .map-teams strong:last-child { color: #ffa595; }
 .draft-summary { font-size: 12px; line-height: 1.55; }
-@container (width < 282px) {
+@container (width < 300px) {
   .tracker [role="tab"] svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {

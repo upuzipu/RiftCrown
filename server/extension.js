@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { jwtVerify } from 'jose'
 import { check } from '../src/champion-draft.js'
+import { previousMap } from '../src/twitch/previous-map.js'
 import { body } from './draft.js'
 
 const hash = text => createHash('sha256').update(text).digest('hex')
@@ -8,15 +9,17 @@ const hash = text => createHash('sha256').update(text).digest('hex')
 function frame(state) {
   const { tournament, match: title, teams, phase, score, games } = state
   const map = games.length + (['break', 'ended'].includes(phase) ? 0 : 1)
-  const game = games.at(-1)
+  const match = { tournament, title, teams, phase, score, map }
+  const previous = previousMap(games, map)
+  if (!previous) return match
+  const { game, number } = previous
   const moves = kind => teams.map((_, team) =>
     game.moves.filter(move => move.kind === kind && team === move.team).map(move => move.champion).filter(Boolean))
-  const lastMap = game && {
-    at: state.events.findLast(event => event.type === 'result')?.at ?? 0,
-    title, teams, score, number: games.length, winner: game.winner,
+  match.lastMap = {
+    title, teams, score: previous.score, number, winner: game.winner,
     picks: moves('pick'), bans: moves('ban'), stats: game.stats,
   }
-  return { tournament, title, teams, phase, score, map, lastMap }
+  return match
 }
 
 export function createExtension(db, id, secret, clock = Date.now) {
@@ -95,7 +98,7 @@ export function createExtension(db, id, secret, clock = Date.now) {
       matches.push({ title, teams, phase, score, map, date: source.date, focus: !!source.focus })
       tournament = data.tournament
       if (source.room === final) decider = data
-      if (data.lastMap && (!lastMap || data.lastMap.at >= lastMap.at)) lastMap = data.lastMap
+      if (source.focus && data.lastMap?.number === map - 1) lastMap = data.lastMap
     }
 
     // A series can change during the competition. A new edition gets its own ballot.
