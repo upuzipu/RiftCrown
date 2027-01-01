@@ -85,7 +85,11 @@ try {
   await finish(one, state, 1)
   assert(!(await panel()).lastMap)
   now += 4000
+  assert(!(await panel()).lastMap)
+  state = await start(one)
   const played = await panel()
+  assert.equal(played.lastMap.number, 1)
+  assert.deepEqual(played.lastMap.score, [0, 1])
   assert.deepEqual(played.lastMap.stats, stats)
   assert.equal(played.lastMap.winner, 1)
   assert.equal(played.lastMap.picks[0].length, 5)
@@ -219,19 +223,25 @@ try {
   await launcher.waitFor()
   await openOverlay()
   await video.getByText('Ваш прогноз · Гроза').waitFor()
-  state = await start(one)
   await finish(one, state, 0, false)
   now += 4000
-  assert.equal((await panel()).lastMap.number, 2)
+  assert.deepEqual((await panel()).lastMap, played.lastMap)
+  state = await start(one)
+  const second = (await panel()).lastMap
+  assert.equal(second.number, 2)
+  assert.deepEqual(second.score, [1, 1])
+  assert(!second.stats)
   assert.equal((await panel()).poll.choice, 'Гроза')
-  await video.getByRole('tab', { name: 'Последняя карта' }).click()
+  await video.getByRole('tab', { name: 'Прошлая карта' }).click()
   await video.getByText('Подробную статистику карты пока не передали.').waitFor()
   assert.equal(await video.getByText('30:35').count(), 0)
-  await finish(one, await start(one), 0)
+  await finish(one, state, 0)
   now += 4000
+  assert.deepEqual((await panel()).lastMap, second)
   await panel(owner, 'PUT', { ...settings, matches: [...settings.matches].reverse(), focus: two.room })
   assert.equal((await panel()).poll.choice, 'Гроза')
-  assert.equal((await panel()).lastMap.number, 3)
+  assert(!(await panel()).lastMap)
+  await video.getByText('В этой серии ещё нет прошлой карты.').waitFor()
   await act(two, 'judge', 'toss')
   const game = await start(two, async () => {
     // Stream delay protects the score, but must not extend voting into the final.
@@ -243,8 +253,10 @@ try {
   await panel(await sign('viewer', 'Ulate'), 'POST', ballot, 409)
   await finish(two, game, 0)
   now += 4000
+  assert(!(await panel()).lastMap)
+  const finalState = await start(two)
   assert.equal((await panel()).lastMap.title, 'Финал')
-  await finish(two, await start(two), 0)
+  await finish(two, finalState, 0)
   assert.equal((await panel()).poll.winner, null)
   now += 4000
   await video.getByRole('tab', { name: 'Прогноз' }).click()

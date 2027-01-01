@@ -51,7 +51,7 @@ function Journey({ matches, team, select, names }) {
 
 const number = new Intl.NumberFormat('ru-RU')
 function LastMap({ game }) {
-  if (!game) return <p className="tracker-note">Здесь появится результат первой завершённой карты.</p>
+  if (!game) return <p className="tracker-note">В этой серии ещё нет прошлой карты.</p>
   const { title, teams, score, winner, stats, picks, bans } = game
   const metrics = stats ? [['Убийства', stats.kills], ['Золото', stats.gold], ['Урон', stats.damage]] : []
   return <div className="last-map">
@@ -129,7 +129,7 @@ export function Panel({ data, submit, pending, error, tab, changeTab, collapse }
     {!match ? !error && <p className="tracker-note" role="status">{data ? 'Ждём матчи от стримера.' : 'Подключаемся к Twitch…'}</p> :
       <Tabs.Root value={tab} onValueChange={changeTab}>
         <Tabs.List aria-label="Зрителям">
-          <Tabs.Trigger value="map" aria-label="Последняя карта"><ChartColumn aria-hidden="true"/>Карта</Tabs.Trigger>
+          <Tabs.Trigger value="map"><ChartColumn aria-hidden="true"/>Прошлая карта</Tabs.Trigger>
           <Tabs.Trigger value="path" aria-label="Путь команды"><GitBranch aria-hidden="true"/>Путь</Tabs.Trigger>
           <Tabs.Trigger value="vote"><Trophy aria-hidden="true"/>Прогноз</Tabs.Trigger>
         </Tabs.List>
