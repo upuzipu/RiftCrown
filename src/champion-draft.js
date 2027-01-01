@@ -246,8 +246,17 @@ function judge(state, { action, winner, blue, first, ...input }, now) {
     settle(state, now)
   } else if (action === 'result' && state.phase === 'playing') {
     check(isTeam(winner), 'Выберите победителя карты.')
+    const game = { blue: state.blue, first: state.first, winner, moves: state.moves, lanes: state.lanes }
+    if (input.stats !== undefined) {
+      const { seconds, kills, gold, damage } = input.stats ?? {}
+      check(Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 86400 &&
+        [kills, gold, damage].every(pair => Array.isArray(pair) && pair.length === 2 &&
+          pair.every(value => Number.isSafeInteger(value) && value >= 0)),
+      'Укажите длительность карты в секундах и целые значения убийств, золота и урона обеих команд.')
+      game.stats = { seconds, kills, gold, damage }
+    }
     event(state, 'result', { winner }, now)
-    state.games.push({ blue: state.blue, first: state.first, winner, moves: state.moves, lanes: state.lanes })
+    state.games.push(game)
     state.moves = []
     state.score[winner]++
     const over = state.score[winner] > state.bestOf / 2

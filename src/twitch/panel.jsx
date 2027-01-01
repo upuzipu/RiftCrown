@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
-import { Ban, Check, ChevronDown, Clock3, Crosshair, GitBranch, Radio, Search, Shield, Timer, X } from 'lucide-react'
-import { championOf, icon } from '../champions.js'
+import { ChartColumn, Check, ChevronDown, Clock3, GitBranch, Radio, Shield, Trophy, X } from 'lucide-react'
+import { championOf } from '../champions.js'
 import { localClock } from '../local-time.js'
 import './panel.css'
 
@@ -49,62 +49,62 @@ function Journey({ matches, team, select, names }) {
   </>
 }
 
-function Result({ result }) {
-  if (!result) return null
-  const { champion, choice, correct, total } = result
-  if (!champion) return <p className="tracker-note" role="status">Бан пропущен. Прогнозы не учитываются.</p>
-  const percent = total ? Math.round(correct * 100 / total) : 0
-  return <div className="tracker-result" role="status">
-    <strong><Ban aria-hidden="true"/>{championOf(champion).name}</strong>
-    <span>{choice ? choice === champion ? 'Вы угадали' : 'Ваш выбор — ' + championOf(choice).name : 'Последний бан'}</span>
-    {total ? <><progress value={correct} max={total} aria-label="Доля верных прогнозов"/><span>Угадали {percent}% · {correct} из {total}</span></> : <span>Прогнозов не было</span>}
+const number = new Intl.NumberFormat('ru-RU')
+function LastMap({ game }) {
+  if (!game) return <p className="tracker-note">Здесь появится результат первой завершённой карты.</p>
+  const { title, teams, score, winner, stats, picks, bans } = game
+  const metrics = stats ? [['Убийства', stats.kills], ['Золото', stats.gold], ['Урон', stats.damage]] : []
+  return <div className="last-map">
+    <div className="map-meta"><span>{title} · Карта {game.number}</span>
+      {stats && <strong><Clock3/>{Math.floor(stats.seconds / 60)}:{String(stats.seconds % 60).padStart(2, '0')}</strong>}</div>
+    <div className="map-win"><Trophy/>Победа · {teams[winner]}</div>
+    <div className="map-row map-teams"><strong>{teams[0]}</strong><span>Серия</span><strong>{teams[1]}</strong></div>
+    {[['Счёт', score], ...metrics].map(([label, pair]) =>
+      <div className="map-row" key={label}>
+        <b>{number.format(pair[0])}</b><span>{label}</span><b>{number.format(pair[1])}</b>
+      </div>)}
+    {!stats && <p className="tracker-note">Подробную статистику карты пока не передали.</p>}
+    {[[picks, 'Пики'], [bans, 'Баны']].map(([list, label]) => <div key={label} className="map-row draft-summary">
+      <span>{list[0].map(id => championOf(id).name).join(', ') || '—'}</span><span>{label}</span>
+      <span>{list[1].map(id => championOf(id).name).join(', ') || '—'}</span>
+    </div>)}
   </div>
 }
 
-function Remaining({ until }) {
-  const [now, set] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => set(Date.now()), 250)
-    return () => clearInterval(timer)
-  }, [])
-  return <b role="timer"><Timer aria-hidden="true"/>{Math.max(0, Math.ceil((until - now) / 1000))} с</b>
-}
-
-const normalize = text => text.toLowerCase().replace(/[^a-zа-яё0-9]/g, '')
-
-function Forecast({ poll, canVote, submit, pending, offline }) {
-  const [query, search] = useState('')
+function Forecast({ poll, canVote, submit, pending, offline, trial }) {
   const [picked, pick] = useState('')
-  const options = poll.choices.map(championOf).filter(champion => normalize(champion.search).includes(normalize(query)))
-  const selected = poll.choices.includes(picked) && picked
+  const { round, choices, choice, closed, winner, results } = poll
+  const total = results.reduce((sum, item) => sum + item.votes, 0)
+  const selected = choices.includes(picked) && picked
   return <>
-    <div className="tracker-question"><strong>Кого забанит {poll.team}?</strong><Remaining until={poll.deadline}/></div>
-    {!canVote ? <p className="tracker-note">Войдите в Twitch, чтобы сделать прогноз.</p> : poll.choice ?
-      <p className="tracker-locked" role="status"><Check aria-hidden="true"/>Ваш прогноз · {championOf(poll.choice).name}</p> :
+    <div className="tracker-question"><strong>{winner ? 'Победитель турнира' : 'Кто выиграет турнир?'}</strong></div>
+    {winner && <div className="map-win"><Trophy/>{winner}</div>}
+    {choice && <p className="tracker-locked" role="status"><Check/>Ваш прогноз · {choice}</p>}
+    {closed && <p className="tracker-note">{winner && choice ? (winner === choice ? 'Вы угадали победителя!' : 'Ваш прогноз не сбылся.') : 'Приём прогнозов завершён.'}</p>}
+    {!choice && !closed && (!canVote ? <p className="tracker-note">Войдите в Twitch, чтобы выбрать победителя.</p> :
       <form className="tracker-form" onSubmit={event => {
         event.preventDefault()
-        if (selected && !pending && !offline && Date.now() < poll.deadline) submit({ round: poll.round, champion: picked })
+        if (selected && !pending && !offline) submit({ round, team: picked })
       }}>
-        <label><Search aria-hidden="true"/><input type="search" aria-label="Поиск чемпиона" placeholder="Имя чемпиона" value={query} onChange={event => { search(event.target.value); pick('') }}/></label>
-        <div className="tracker-options" role="group" aria-label="Доступные чемпионы" key={query}>
-          {options.map((champion, i) => <button key={champion.id} type="button" tabIndex={selected ? selected === champion.id ? 0 : -1 : i === 0 ? 0 : -1}
-            aria-pressed={selected === champion.id} onClick={() => pick(champion.id)} onKeyDown={event => {
-              const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: options.length - 1 }[event.key]
-              if (!Number.isInteger(next)) return
-              event.preventDefault()
-              event.currentTarget.parentElement.children[(next + options.length) % options.length].focus()
-            }}>
-            {champion.key && <img loading="lazy" decoding="async" alt="" width="30" height="30" src={icon(champion.id)} onError={event => { event.target.hidden = true }}/>}
-            {champion.name}{selected === champion.id && <Check aria-hidden="true"/>}
+        <small>Один выбор на турнир. После подтверждения изменить его нельзя.</small>
+        <div className="tracker-options" role="group" aria-label="Команды турнира">
+          {choices.map(team => <button key={team} type="button" disabled={pending}
+            aria-pressed={selected === team} onClick={() => pick(team)}>
+            {team}{selected === team && <Check aria-hidden="true"/>}
           </button>)}
-          {!options.length && <span role="status">Нет доступных чемпионов с таким именем.</span>}
         </div>
-        <button className="tracker-primary" disabled={pending || !selected || offline}>{pending ? 'Отправляем…' : selected ? 'Выбрать · ' + championOf(selected).name : 'Выберите чемпиона'}</button>
-      </form>}
+        <button className="tracker-primary" disabled={pending || !selected || offline}>{pending ? 'Отправляем…' : selected ? 'Выбрать · ' + selected : 'Выберите команду'}</button>
+      </form>)}
+    {trial && <p className="tracker-note">Тестовый прогноз хранится только в этом браузере.</p>}
+    {total > 0 && <div className="tracker-result">
+      <strong>Прогнозы зрителей · {total}</strong>
+      {results.map(({ team, votes }) => <div key={team}>
+        <span>{team} · {Math.round(votes * 100 / total)}%</span>
+        <progress value={votes} max={total} aria-label={team}/>
+      </div>)}
+    </div>}
   </>
 }
-
-const messages = { waiting: 'Матч ещё не начался.', ended: 'Серия завершена.', paused: 'Драфт на паузе.', countdown: 'Скоро первый бан.', break: 'Перерыв между картами.', roles: 'Команды распределяют роли.', playing: 'Карта в игре.' }
 
 const teamKey = 'rift-crown:panel-team'
 
@@ -116,27 +116,27 @@ export function Panel({ data, submit, pending, error, tab, changeTab, collapse }
     remember(name)
     try { sessionStorage.setItem(teamKey, name) } catch { /* The embed can run without browser storage. */ }
   }
-  const { tournament, matches = [], poll, canVote, result } = data || {}
+  const { tournament, matches = [], poll, canVote, lastMap, trial } = data || {}
   const match = matches.find(m => m.focus)
   const names = [...new Set(matches.flatMap(m => m.teams).filter(Boolean))]
   const team = names.includes(selection) ? selection : match?.teams[0] || names[0]
   return <section className="tracker" aria-label="Оверлей CTL">
     <div className="tracker-brand"><i aria-hidden="true"/><strong>{tournament || 'CTL'}</strong>
-      <small>{error ? 'Нет связи' : match && active(match.phase) ? 'В эфире' : ''}</small>
+      <small>{error ? 'Нет связи' : trial ? 'Тест' : match && active(match.phase) ? 'В эфире' : ''}</small>
       <button className="tracker-close" autoFocus aria-label="Свернуть оверлей" onClick={collapse}><X aria-hidden="true"/></button>
     </div>
     {error && <p className="tracker-note" role="alert">{error}</p>}
     {!match ? !error && <p className="tracker-note" role="status">{data ? 'Ждём матчи от стримера.' : 'Подключаемся к Twitch…'}</p> :
-      <Tabs.Root defaultValue="path" value={tab} onValueChange={changeTab}>
+      <Tabs.Root value={tab} onValueChange={changeTab}>
         <Tabs.List aria-label="Зрителям">
-          <Tabs.Trigger value="path"><GitBranch aria-hidden="true"/>Путь команды</Tabs.Trigger>
-          <Tabs.Trigger value="vote"><Crosshair aria-hidden="true"/>Прогноз</Tabs.Trigger>
+          <Tabs.Trigger value="map" aria-label="Последняя карта"><ChartColumn aria-hidden="true"/>Карта</Tabs.Trigger>
+          <Tabs.Trigger value="path" aria-label="Путь команды"><GitBranch aria-hidden="true"/>Путь</Tabs.Trigger>
+          <Tabs.Trigger value="vote"><Trophy aria-hidden="true"/>Прогноз</Tabs.Trigger>
         </Tabs.List>
+        <Tabs.Content value="map"><LastMap game={lastMap}/></Tabs.Content>
         <Tabs.Content value="path"><Journey {...{ matches, team, select, names }}/></Tabs.Content>
-        <Tabs.Content value="vote" forceMount>
-          {poll ? <Forecast key={poll.round} {...{ poll, canVote, submit, pending, offline: !!error }}/> :
-            <p className="tracker-note">{messages[match.phase] || 'Прогноз откроется на следующем бане.'}</p>}
-          <Result result={result}/>
+        <Tabs.Content value="vote">
+          {poll && <Forecast key={poll.round} {...{ poll, canVote, submit, pending, trial, offline: !!error }}/>}
         </Tabs.Content>
       </Tabs.Root>}
   </section>
