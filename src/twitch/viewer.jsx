@@ -33,7 +33,7 @@ function Viewer() {
   const [error, notify] = useState('')
   const [pending, busy] = useState(false)
   const [expanded, expand] = useState(false)
-  const [tab, changeTab] = useState('path')
+  const [tab, changeTab] = useState('map')
   const send = useRef()
   const launcher = useRef()
   const restoreFocus = useRef(false)
@@ -51,7 +51,6 @@ function Viewer() {
       try {
         const response = await request(session, ballot ? 'POST' : 'GET', ballot, false, controller.signal)
         if (current !== ticket) return
-        if (response.poll) response.poll.deadline += Date.now() - response.now
         show(response)
         notify('')
       } catch (reason) {
@@ -77,14 +76,14 @@ function Viewer() {
     }
   }, [expanded])
   const collapse = () => { restoreFocus.current = true; expand(false) }
-  const prompt = data?.poll && !data.poll.choice && data.canVote && !error && data.poll.deadline > Date.now()
+  const prompt = data?.poll && !data.poll.choice && !data.poll.closed && data.canVote && !error
   if (!visible) return null
   return <div className="ctl-overlay" data-highlight={highlighted || undefined} onKeyDown={event => {
     if (expanded && event.key === 'Escape') { event.preventDefault(); collapse() }
   }}>
     <button className="ctl-launch" ref={launcher} hidden={expanded} aria-label="Открыть оверлей CTL" aria-expanded={expanded}
       onClick={() => expand(true)}>
-      <i aria-hidden="true"/><strong>CTL</strong>
+      <i aria-hidden="true"/><strong>CTL{data?.trial ? ' · Тест' : ''}</strong>
       {prompt && <span><Crosshair aria-hidden="true"/>Прогноз</span>}
     </button>
     {expanded && <Panel data={data} error={session === null ? unavailable : error} pending={pending}
