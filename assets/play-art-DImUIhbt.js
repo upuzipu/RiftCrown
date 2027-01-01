@@ -1,0 +1,1 @@
+import{i,n}from"./topbar-1fpiSh0e.js";import{t}from"./flight-D1MeT1An.js";function r(r=60){let e=t(),a,o=0;function s(i){i-o>=1e3/r&&(e(i/1e3),o=i),a=requestAnimationFrame(s)}function c(){cancelAnimationFrame(a),n()?e(0):document.hidden||(a=requestAnimationFrame(s))}i(c),document.addEventListener(`visibilitychange`,c),c()}export{r as t};
