@@ -8,10 +8,11 @@ import { join } from 'node:path'
 
 export default defineConfig(({ mode }) => {
   const pages = mode === 'pages'
-  const env = loadEnv(mode, process.cwd(), ['DISCORD_CLIENT_ID', 'TWITCH_CLIENT_ID', 'RIFT_ORIGIN', 'RIFT_DRAFT_KEY', 'RIOT_API_KEY'])
+  const env = loadEnv(mode, process.cwd(), ['DISCORD_CLIENT_ID', 'TWITCH_CLIENT_ID', 'TWITCH_EXTENSION_', 'RIFT_ORIGIN', 'RIFT_DRAFT_KEY', 'RIOT_API_KEY'])
   function attach(server) {
     if (!pages) {
-      const api = createApi({ clientId: env.DISCORD_CLIENT_ID, twitchClientId: env.TWITCH_CLIENT_ID, origin: env.RIFT_ORIGIN, draftKey: env.RIFT_DRAFT_KEY, riotKey: env.RIOT_API_KEY })
+      const api = createApi({ clientId: env.DISCORD_CLIENT_ID, twitchClientId: env.TWITCH_CLIENT_ID, origin: env.RIFT_ORIGIN, draftKey: env.RIFT_DRAFT_KEY, riotKey: env.RIOT_API_KEY,
+        extensionId: env.TWITCH_EXTENSION_ID, extensionSecret: env.TWITCH_EXTENSION_SECRET })
       server.middlewares.use(api.handle)
       server.httpServer?.once('close', api.close)
     }
@@ -24,7 +25,7 @@ export default defineConfig(({ mode }) => {
       next()
     })
   }
-  const input = ['index.html', 'tournaments/index.html',
+  const input = ['index.html', 'tournaments/index.html', 'twitch/index.html',
     ...events.filter(event => event.slug).map(event => 'tournaments/' + event.slug + '/index.html'),
     'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
     'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html',

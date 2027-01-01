@@ -3,7 +3,7 @@ import { act, check, createRoom, expire, upgrade, view } from '../src/champion-d
 
 const token = () => randomBytes(24).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('hex')
-async function body(req) {
+export async function body(req) {
   let text = ''
   req.setEncoding('utf8')
   for await (const chunk of req) {
@@ -18,7 +18,7 @@ async function body(req) {
   }
 }
 
-export function createDraftApi(db, organizerKey, clock = Date.now) {
+export function createDraftApi(db, organizerKey, clock = Date.now, extension) {
   db.exec('CREATE TABLE IF NOT EXISTS draft_rooms (id TEXT PRIMARY KEY, state TEXT NOT NULL, roles TEXT NOT NULL)')
   const load = db.prepare('SELECT state, roles FROM draft_rooms WHERE id = ?')
   const insert = db.prepare('INSERT INTO draft_rooms VALUES (?, ?, ?)')
@@ -48,11 +48,15 @@ export function createDraftApi(db, organizerKey, clock = Date.now) {
       const state = upgrade(JSON.parse(row.state))
       const role = scope === 'draft/rooms' && key ? JSON.parse(row.roles)[key] || 'viewer' : 'viewer'
       const now = clock()
-      if (expire(state, now)) save.run(JSON.stringify(state), id)
+      if (expire(state, now)) {
+        save.run(JSON.stringify(state), id)
+        extension?.record(id, state, now)
+      }
       if (write) {
         act(state, role, data, now)
         if (data.action !== 'hover') state.revision++
         save.run(JSON.stringify(state), id)
+        if (data.action !== 'hover') extension?.record(id, state, now)
       }
       return send(200, { ...view(state, now, scope === 'draft/rooms' ? role : undefined), id })
     } catch (error) {
