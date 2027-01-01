@@ -145,6 +145,26 @@ async function audit(path) {
   }
 }
 
+async function twitchDemo() {
+  await resize([320, 640])
+  await page.goto(base + cup + 'bracket/')
+  await page.getByRole('link', { name: 'Панель Twitch' }).click()
+  await page.getByRole('tab', { name: 'Прогноз' }).click()
+  await page.getByRole('searchbox').fill('Ари')
+  await page.locator('.tracker-options button').first().click()
+  await page.getByRole('button', { name: 'Выбрать · Ари' }).click()
+  await page.getByText('Ваш прогноз · Ари').waitFor()
+  await page.reload()
+  await page.getByRole('tab', { name: 'Прогноз' }).click()
+  await page.getByText('Ваш прогноз · Ари').waitFor()
+  await page.getByRole('button', { name: 'Показать бан' }).click()
+  await page.getByText('Вы угадали').waitFor()
+  await page.getByRole('button', { name: 'Следующий бан' }).click()
+  await layout()
+  await page.getByRole('button', { name: 'Пропустить', exact: true }).click()
+  await page.getByText('Бан пропущен.', { exact: false }).waitFor()
+}
+
 async function membership(size) {
   await resize(size)
   await page.goto(base + 'teams/')
@@ -232,6 +252,7 @@ try {
     await audit(path)
     console.log('OK /' + path)
   }
+  await twitchDemo()
   await membership([1512, 945])
   await membership([320, 640])
   await scrims()

@@ -1,0 +1,8 @@
+body { background: #141416; margin: 0; color-scheme: dark; }
+.settings { max-width: 640px; margin: auto; }
+.settings fieldset { border: 0; padding: 0; margin: 16px 0; min-width: 0; }
+.settings fieldset > div { background: #212126; padding: 12px; margin-block: 16px; }
+.settings label { display: block; margin-block: 8px; }
+.settings label input:not([type="radio"]) { display: block; margin: 6px 0; width: 100%; background: #0b0b0d; padding: 8px; font-size: 16px; }
+.settings label input[type="radio"] { vertical-align: middle; margin-right: 8px; accent-color: var(--swatch); }
+.settings fieldset button:not(.tracker-primary) { color: var(--bright); }

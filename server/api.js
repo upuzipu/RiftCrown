@@ -10,6 +10,7 @@ import { createApplications } from './applications.js'
 import { roles, tournaments } from '../src/applications.js'
 import { createDraftApi } from './draft.js'
 import { twitchLinks } from './twitch.js'
+import { createExtension } from './extension.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('base64url')
@@ -22,10 +23,11 @@ export function defaultFile() {
 
 // The Discord access token is used once for identify. Only an opaque local
 // session cookie is issued to the browser. Profiles live outside Vite's root.
-export function createApi({ clientId, twitchClientId, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
+export function createApi({ clientId, twitchClientId, extensionId, extensionSecret, origin, request = fetch, riotKey, riotRequest, file, draftKey, clock } = {}) {
   const db = new DatabaseSync(file || defaultFile())
   const twitch = twitchLinks(db, { clientId, twitchClientId, request, nonce, digest })
-  const draft = createDraftApi(db, draftKey, clock)
+  const extension = createExtension(db, extensionId, extensionSecret, clock)
+  const draft = createDraftApi(db, draftKey, clock, extension)
   db.exec('CREATE TABLE IF NOT EXISTS player_profiles (owner TEXT PRIMARY KEY, riot_id TEXT NOT NULL)')
   // Upgrade single-tag profiles in place. The original column remains a first-tag alias.
   const columns = db.prepare('PRAGMA table_info(player_profiles)').all()
@@ -67,6 +69,8 @@ export function createApi({ clientId, twitchClientId, origin, request = fetch, r
       const host = req.headers.host
       const root = origin || 'http://' + host
       const url = new URL(req.url, root)
+      if (url.pathname === '/api/extension' && extension && new URL(root).host === host && (origin || /^(127\.0\.0\.1|localhost):\d+$/.test(host)))
+        return extension.handle(req, res, url, send)
       const publicMatch = req.method === 'GET' && url.pathname.startsWith('/api/public/matches/')
       const callbackRequest = req.method === 'GET' && ['/api/discord/callback', '/api/twitch/callback'].includes(url.pathname)
       if (
