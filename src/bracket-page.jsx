@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronLeft, ChevronRight, ChevronsRight, Crown, Play, Radio, RotateCcw, Undo2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronsRight, Crown, Play, RotateCcw, Undo2, X } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import './chat-entry.js'
 import { closeSoftly, softDialog } from './dialog-motion.js'
@@ -304,8 +304,7 @@ function Page() {
     update(value => ({ ...value, ...values }))
   }
   return <MotionConfig reducedMotion={still ? 'always' : 'never'}>
-    <div className="row-head"><a className="text-link" href={base}>Rift Crown</a>
-      <a className="text-link" href={import.meta.env.BASE_URL + 'twitch/'}><Radio aria-hidden="true"/>Панель Twitch</a></div>
+    <a className="text-link" href={base}>Rift Crown</a>
     <div className="page-head"><h1>Турнирная сетка</h1><p><strong>{formats[state.format].name}</strong><span>{state.size} команд</span><span>{bestOf(state)}</span></p></div>
     <div className="demo-bar">
       <p><strong>Демо</strong>{created ? 'Команды из вашего драфта, результаты вымышлены' : 'Команды и результаты вымышлены'}</p>

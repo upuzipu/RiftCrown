@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
       next()
     })
   }
-  const input = ['index.html', 'tournaments/index.html', 'twitch/index.html',
+  const input = ['index.html', 'tournaments/index.html',
     ...events.filter(event => event.slug).map(event => 'tournaments/' + event.slug + '/index.html'),
     'teams/index.html', 'account/index.html', 'organize/index.html', 'tournaments/rift-crown/register/index.html', 'tournaments/rift-crown/index.html',
     'tournaments/rift-crown/scrims/index.html', 'tournaments/rift-crown/team/index.html', 'tournaments/rift-crown/draft/index.html',

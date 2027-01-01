@@ -1,0 +1,64 @@
+/* Twitch owns the top max(90px, 12vh), the bottom 80px and the right 80px. */
+html:has(.video-overlay), body.video-overlay {
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+  color-scheme: normal;
+}
+.ctl-overlay {
+  position: fixed;
+  inset: max(90px, 12vh) 80px 80px clamp(12px, 1.6vw, 32px);
+  display: flex;
+  align-items: center;
+  font-family: 'Manrope Variable', sans-serif;
+  color: #faf8f4;
+}
+.ctl-launch, .ctl-overlay > .tracker {
+  pointer-events: auto;
+  border: 1px solid #ffffff36;
+  background: #101013f5;
+  box-shadow: 0 8px 22px #0005;
+  border-radius: 12px;
+}
+.ctl-launch:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  min-height: 46px;
+  padding: 6px 12px;
+  color: inherit;
+  font: inherit;
+}
+.ctl-launch strong { font-size: 19px; font-weight: 850; letter-spacing: -.05em; }
+.ctl-launch i { width: 23px; height: 23px; background: var(--swatch); mask: url('../citadel.svg') center / contain no-repeat; }
+.ctl-launch span { display: flex; align-items: center; gap: 6px; border-left: 1px solid #ffffff40; padding-left: 10px; margin-left: 3px; color: var(--bright); font-size: 14px; font-weight: 760; }
+.ctl-launch svg { width: 16px; height: 16px; }
+.ctl-launch:is(:hover, :focus-visible), .ctl-overlay[data-highlight] > :is(.tracker, .ctl-launch) { border-color: var(--bright); outline: 2px solid var(--swatch); outline-offset: -2px; }
+.ctl-overlay > .tracker {
+  width: min(100%, clamp(300px, 24vw, 366px));
+  min-width: 0;
+  max-height: 100%;
+  padding: 0 15px 15px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-top: 52px;
+}
+.ctl-overlay .tracker-brand { position: sticky; top: 0; z-index: 1; background: #101013; margin: 0 -15px; padding: 3px 4px 3px 15px; }
+.ctl-overlay .tracker-close { flex: 0 0 44px; justify-content: center; border-radius: 8px; }
+.ctl-overlay .tracker-close:hover { background: #ffffff19; }
+.ctl-overlay .tracker-close svg { height: 20px; width: 20px; }
+@media (height < 500px) {
+  .ctl-overlay .tracker-brand { position: static; }
+  .ctl-overlay .tracker-brand strong { font-size: 16px; }
+  .ctl-overlay .tracker-options { max-height: 96px; }
+  .ctl-overlay > .tracker { scroll-padding-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ctl-overlay > .tracker { animation: ctl-reveal .18s ease-out; }
+  .ctl-launch { transition: border-color .16s; }
+}
+@keyframes ctl-reveal {
+  from { opacity: 0; transform: translateX(-8px); }
+}

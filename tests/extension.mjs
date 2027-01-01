@@ -71,42 +71,116 @@ try {
   await panel(await sign('viewer', 'Uother'), 'POST', { round, champion: 'Jinx' })
   assert(!(await panel()).poll.choice)
 
-  // Exercise the standalone Twitch build. Only the Twitch SDK and its JWT come from the fixture.
-  const page = await browser.newPage({ viewport: { width: 320, height: 500 } })
+  // Run the two packaged Twitch entry points in isolation from the website.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []
   page.setDefaultTimeout(7500)
   page.on('pageerror', error => errors.push(error.message))
-  let auth = viewer
+  let auth = viewer, reads = 0
+  const resume = Promise.withResolvers()
   let disconnected = false
+  const url = app.resolvedUrls.local[0]
+  await page.route(origin + '/**', async route => {
+    const response = await route.fetch({ url: url + new URL(route.request().url()).pathname.slice(1) })
+    await route.fulfill({ response })
+  })
   await page.route('https://extension-files.twitch.tv/**', route => route.fulfill({ contentType: 'text/javascript',
-    body: 'window.Twitch={ext:{onAuthorized:cb=>cb({token:' + JSON.stringify(auth) + '})}}' }))
+    body: `window.Twitch = { ext: {
+      onAuthorized: cb => cb({token: ${JSON.stringify(auth)}}),
+      onVisibilityChanged: cb => window.visibility = cb,
+      onHighlightChanged: cb => window.highlight = cb,
+      configuration: { global: {content: '{"api":"https://ctl.test/api/extension"}'}, onChanged: cb => cb() }
+    }}` }))
   await page.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
   await page.route('**/api/extension*', async route => {
     if (disconnected) return route.abort()
     const req = route.request()
-    const response = await route.fetch({ url: base + '/api/extension' + new URL(req.url()).search, headers: { ...req.headers(), origin } })
+    assert.equal(req.headers().origin, origin)
+    if (req.method() === 'GET') reads++
+    const response = await route.fetch({ url: base + '/api/extension' + new URL(req.url()).search })
+    if (req.method() === 'POST') await resume.promise
     await route.fulfill({ response })
   })
-  const url = app.resolvedUrls.local[0]
-  await page.goto(url + 'panel.html')
-  await page.getByLabel('Команда', { exact: true }).selectOption('Прилив')
-  await page.getByRole('tab', { name: 'Путь команды' }).press('ArrowRight')
-  await page.getByRole('searchbox').fill('ahri')
-  await page.locator('.tracker-options button').press('Enter')
-  await page.getByRole('button', { name: 'Выбрать · Ари' }).click()
-  await page.getByText('Ваш прогноз · Ари').waitFor()
+  await page.route('https://player.test/', route => route.fulfill({ contentType: 'text/html',
+    body: `<style>body{margin:0;background:#344454}video,iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
+      <video muted autoplay></video><iframe title="Twitch" src="${origin}/overlay.html"></iframe>
+      <button style="position:absolute;bottom:0;height:65px" onclick="this.textContent='Paused'">Pause</button>` }))
+  await page.goto('https://player.test/')
+  const video = page.frameLocator('iframe')
+  const launcher = video.getByRole('button', { name: 'Открыть оверлей CTL' })
+  async function openOverlay(offerVote = false) {
+    if (offerVote) await launcher.getByText('Прогноз').waitFor()
+    await video.locator('body').evaluate(() => document.fonts.ready)
+    await launcher.hover()
+    await video.locator('.ctl-launch:hover').waitFor()
+    await launcher.click()
+    await video.locator('.tracker').waitFor()
+  }
+  const safeArea = async () => {
+    const { width, height } = page.viewportSize()
+    const tracker = video.locator('.tracker')
+    // The cross-origin frame receives its resize after the player does.
+    const frame = page.frames().find(frame => frame.url().startsWith(origin))
+    await frame.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
+    const box = await tracker.boundingBox()
+    const measurement = JSON.stringify({ width, height, box })
+    assert(box && box.y >= Math.max(90, height * .12) - 1 && box.x >= 0, measurement)
+    assert(box.y + box.height <= height - 79 && box.x + box.width <= width - 79, measurement)
+    assert(await tracker.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
+    assert(await video.locator('body').evaluate(body => {
+      const blank = document.elementFromPoint(innerWidth - 100, innerHeight / 2)
+      return getComputedStyle(body).backgroundColor === 'rgba(0, 0, 0, 0)' && !blank?.closest('.tracker, button')
+    }))
+  }
+  await openOverlay(true)
+  for (const [width, height] of [[640, 360], [854, 480], [1920, 1080], [2560, 1440], [1280, 720]]) {
+    await page.setViewportSize({ width, height })
+    await safeArea()
+  }
+  await page.getByText('Pause').click()
+  await page.getByText('Paused').waitFor()
+  await video.getByRole('button', { name: 'Свернуть оверлей' }).click()
+  await launcher.waitFor()
+  await page.setViewportSize({ width: 320, height: 180 })
+  await launcher.waitFor({ state: 'hidden' })
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await openOverlay()
+  await video.getByLabel('Команда', { exact: true }).selectOption('Прилив')
+  await video.getByRole('tab', { name: 'Путь команды' }).press('ArrowRight')
+  await video.getByRole('searchbox').fill('ahri')
+  await video.locator('.tracker-options button').press('Enter')
+  const voting = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/extension'))
+  await video.getByRole('button', { name: 'Выбрать · Ари' }).click()
+  await voting
+  await video.getByRole('button', { name: 'Свернуть оверлей' }).click()
+  await openOverlay()
+  await video.getByRole('button', { name: 'Отправляем…' }).waitFor()
+  resume.resolve()
+  await video.getByText('Ваш прогноз · Ари').waitFor()
+  const frame = page.frames().find(frame => frame.url().startsWith(origin))
+  await frame.evaluate(() => window.highlight(true))
+  await video.locator('[data-highlight]').waitFor()
+  await frame.evaluate(() => window.visibility(false))
+  await video.locator('.ctl-overlay').waitFor({ state: 'detached' })
+  const before = reads
+  await page.waitForTimeout(2250)
+  assert.equal(reads, before, 'Hidden extension must stop polling')
+  await frame.evaluate(() => window.visibility(true))
+  await video.getByText('Ваш прогноз · Ари').waitFor()
   disconnected = true
-  await page.getByText('Нет связи с CTL.', { exact: false }).waitFor()
-  assert(await page.getByText('Ваш прогноз · Ари').isVisible())
+  await video.getByText('Нет связи с CTL.', { exact: false }).waitFor()
+  assert(await video.getByText('Ваш прогноз · Ари').isVisible())
   disconnected = false
-  await page.getByRole('alert').waitFor({ state: 'hidden' })
+  await video.getByRole('alert').waitFor({ state: 'hidden' })
   await page.reload()
-  await page.getByRole('tab', { name: 'Прогноз' }).click()
-  await page.getByText('Ваш прогноз · Ари').waitFor()
-  await page.getByRole('tab', { name: 'Путь команды' }).click()
-  assert.equal(await page.locator('select').inputValue(), 'Прилив')
-  await page.getByRole('tab', { name: 'Прогноз' }).click()
-  await page.getByText('Ваш прогноз · Ари').waitFor()
+  await openOverlay()
+  await video.getByRole('tab', { name: 'Прогноз' }).click()
+  await video.getByText('Ваш прогноз · Ари').waitFor()
+  assert.equal(await video.getByRole('searchbox').count(), 0)
+  await video.getByRole('tab', { name: 'Путь команды' }).click()
+  assert.equal(await video.locator('select').inputValue(), 'Прилив')
+  await video.getByRole('tab', { name: 'Прогноз' }).click()
+  await video.getByText('Ваш прогноз · Ари').waitFor()
   await panel(viewer, 'POST', ballot, 409)
   assert.equal((await panel()).poll.choice, 'Ahri')
   await act(side, 'lock', 'Ahri')
@@ -117,8 +191,12 @@ try {
   assert.equal(next.result.correct, 1)
   assert(!next.poll.choices.includes('Ahri'))
   await panel(viewer, 'POST', ballot, 409)
-  await page.getByText('Угадали 50% · 1 из 2').waitFor()
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= 320))
+  await video.getByText('Угадали 50% · 1 из 2').waitFor()
+  await safeArea()
+  await page.keyboard.press('Escape')
+  await launcher.waitFor()
+  await openOverlay()
+  await video.getByText('Угадали 50% · 1 из 2').waitFor()
   await act('judge', 'pause')
   await act('judge', 'undo')
   await act('judge', 'resume')
@@ -131,16 +209,16 @@ try {
   assert.equal((await panel()).result.champion, null)
   assert.equal((await panel()).result.total, undefined)
   auth = owner
-  await page.goto(url + 'config.html')
+  await page.goto(origin + '/config.html')
   await page.getByLabel('Матч 2 для прогнозов').check()
   await page.locator('[type="number"]').fill('0')
   await page.getByText('Сохранить').click()
-  await page.getByText('Панель обновлена.').waitFor()
+  await page.getByText('Оверлей обновлён.').waitFor()
   assert.equal((await panel()).matches.find(item => item.focus).title, 'Финал')
   await panel(owner, 'PUT', { delay: 0, matches: [] })
   assert.deepEqual((await panel()).matches, [])
   assert.deepEqual(errors, [])
-  console.log('Twitch panel and settings, keyboard tabs, isolated channels, delayed bans, votes, undo and skips passed')
+  console.log('Twitch overlay, safe areas, visibility and settings, keyboard tabs, isolated channels, delayed bans, votes, undo and skips passed')
 } finally {
   await browser.close()
   await app.close()
