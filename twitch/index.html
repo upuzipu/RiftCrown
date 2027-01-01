@@ -1,75 +1,9 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <script>
-          try {
-            const id = localStorage.getItem('rift-crown:theme'), colors = {"crown":"#ff5728","aqua":"#83d7cf","cloud":"#f0eee9","mocha":"#ffce32","peach":"#ffbe98","magenta":"#f55d80","peri":"#999afb"}
-            if (Object.hasOwn(colors, id)) {
-              document.documentElement.dataset.theme = id
-              document.documentElement.style.setProperty('--swatch', colors[id])
-            }
-          } catch {}
-        </script>
-
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0b0d">
-  <link rel="icon" href="/RiftCrown/assets/citadel-icon-BHiLJbf-.svg">
-  <title>Панель Twitch · Rift Crown</title>
-  <script type="module" crossorigin src="/RiftCrown/assets/index-CAn5lUpW.js"></script>
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rolldown-runtime-BLXQ4ufn.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/topbar-1fpiSh0e.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/jsx-runtime-DdYtHZtI.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/arrow-left-BoJ9LZMB.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/crosshair-Dy9TBVbl.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/champions-CTjdZCb0.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/radio-Ddfmbh2u.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/rotate-ccw-Cva_AL3S.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/star-BMPqKU5D.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/scrims-ui-DiHbFIyt.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/external-link-GB3afTkH.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/matches-Dqb189py.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/tournament-store-B9ahz3zY.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/tournament-ui-Cke5dV7j.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/dist-BOzAneZZ.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/dist-BdQ_nkUh.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/check-BBOM9vlG.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/chevron-down-BgBO43ce.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/clock-3-BCY5y3wG.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/search-DKl25OCO.js">
-  <link rel="modulepreload" crossorigin href="/RiftCrown/assets/x-DZ6wA7J-.js">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/topbar-kNak6Gjv.css">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/index-CGOkdvhL.css">
-  <link rel="stylesheet" crossorigin href="/RiftCrown/assets/hub-CSGo8sdi.css">
+  <meta charset="utf-8">
+  <title>Турнирная сетка Rift Crown</title>
+  <meta http-equiv="refresh" content="0;url=../tournaments/rift-crown/bracket/">
 </head>
-<body class="hub">
-  <header class="topbar">
-  <a class="brand" href="/RiftCrown/" aria-label="CTL — Главная"><span aria-hidden="true"></span></a>
-  <div class="tools">
-    <nav class="tournament-nav" aria-label="Разделы турниров">
-      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tournament-links">
-        Турниры
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <div id="tournament-links" hidden>
-        <a class="catalog-link" href="/RiftCrown/tournaments/">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v8a5 5 0 0 1-10 0ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4M12 16v5m-4 0h8"/></svg>
-          Турниры
-        </a>
-        <a class="my-teams" href="/RiftCrown/teams/">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5V21"/></svg>
-          Мои турниры
-        </a>
-      </div>
-    </nav>
-    <div class="bell"></div>
-    <a class="outline" href="/RiftCrown/account/" aria-label="Личный кабинет">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-      <span>Личный кабинет</span>
-    </a>
-  </div>
-</header>
-
-  <main id="twitch-preview"></main>
-</body>
+<body><a href="../tournaments/rift-crown/bracket/">Открыть турнирную сетку</a></body>
 </html>
