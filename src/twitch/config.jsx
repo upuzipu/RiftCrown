@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { request, unavailable, useToken } from './connection.js'
+import { request, unavailable, useConnection } from './connection.js'
 import './panel.css'
 
 function Settings() {
-  const token = useToken()
+  const session = useConnection()
   const [message, status] = useState('Подключаемся к Twitch…')
   const [settings, edit] = useState()
   const [saving, busy] = useState(false)
   const loaded = useRef(false)
   useEffect(() => {
-    if (!token || loaded.current) return
+    if (!session || loaded.current) return
     let current = true
-    request(token, 'GET', undefined, true).then(source => {
+    request(session, 'GET', undefined, true).then(source => {
       if (!current) return
       loaded.current = true
       edit({ ...source, focus: Math.max(0, source.matches.findIndex(m => m.room === source.focus)) })
       status('')
     }).catch(error => { if (current) status(error.message) })
     return () => { current = false }
-  }, [token])
+  }, [session])
   const matches = settings?.matches || []
   const update = changes => { edit({ ...settings, ...changes }); status('') }
   function change(index, values) {
@@ -29,8 +29,8 @@ function Settings() {
     event.preventDefault()
     busy(true)
     try {
-      await request(token, 'PUT', { matches, delay: Number(settings.delay), focus: matches[settings.focus]?.room }, true)
-      status(matches.length ? 'Панель обновлена.' : 'Показ матчей отключён.')
+      await request(session, 'PUT', { matches, delay: Number(settings.delay), focus: matches[settings.focus]?.room }, true)
+      status(matches.length ? 'Оверлей обновлён.' : 'Показ матчей отключён.')
     } catch (error) {
       status(error.message)
     } finally { busy(false) }
@@ -50,7 +50,7 @@ function Settings() {
       <label>Задержка эфира в секундах<input required type="number" min="0" max="300" value={settings.delay} onChange={e => update({ delay: e.target.value })}/></label>
       <button className="tracker-primary">Сохранить</button>
     </fieldset></form>}
-    <p role="status">{token === null ? unavailable : message}</p>
+    <p role="status">{session === null ? unavailable : message}</p>
   </section>
 }
 

@@ -111,7 +111,7 @@ export function createExtension(db, id, secret, clock = Date.now) {
   }
 
   async function handle(req, res, url, send) {
-    if (req.headers.origin !== origin) return send(403, { error: 'Доступ только из панели Twitch.' })
+    if (req.headers.origin !== origin) return send(403, { error: 'Доступ только из расширения Twitch.' })
     res.setHeader('Access-Control-Allow-Origin', origin)
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
@@ -124,7 +124,7 @@ export function createExtension(db, id, secret, clock = Date.now) {
       if (typeof auth.channel_id !== 'string' || !/^\d+$/.test(auth.channel_id) ||
         typeof auth.opaque_user_id !== 'string' || !['viewer', 'moderator', 'broadcaster'].includes(auth.role)) throw Error()
     } catch {
-      return send(401, { error: 'Сессия Twitch истекла. Обновите панель.' })
+      return send(401, { error: 'Сессия Twitch истекла. Обновите страницу канала.' })
     }
     try {
       const channel = auth.channel_id
@@ -140,7 +140,7 @@ export function createExtension(db, id, secret, clock = Date.now) {
       }
       return send(200, panel(channel, viewer, input, clock()))
     } catch (error) {
-      return send(error.status || 500, { error: error.status ? error.message : 'Не удалось обновить панель.' })
+      return send(error.status || 500, { error: error.status ? error.message : 'Не удалось обновить оверлей.' })
     }
   }
   return { record, handle }

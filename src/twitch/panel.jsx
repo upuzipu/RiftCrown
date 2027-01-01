@@ -13,15 +13,14 @@ function Time({ date }) {
 
 const active = phase => !['waiting', 'ended'].includes(phase)
 
-function Journey({ matches, team, select, names, Crest }) {
+function Journey({ matches, team, select, names }) {
   const games = matches.filter(match => match.teams.includes(team))
   const wins = games.filter(m => m.phase === 'ended' && m.score[m.teams.indexOf(team)] > m.score[1 - m.teams.indexOf(team)]).length
   const next = games.find(m => m.phase !== 'ended')
-  const rows = next?.potential ? [...games, next.potential] : games
   const losses = games.filter(m => m.phase === 'ended').length - wins
   return <>
     <label className="tracker-select">
-      <Crest name={team} aria-hidden="true"/>
+      <Shield aria-hidden="true"/>
       <select aria-label="Команда" value={team} onChange={event => select(event.target.value)}>
         {names.map(name => <option key={name}>{name}</option>)}
       </select>
@@ -29,16 +28,16 @@ function Journey({ matches, team, select, names, Crest }) {
     </label>
     <div className="tracker-caption"><span>Серии</span><strong>{wins} В / {losses} П</strong></div>
     <ol className="tracker-route">
-      {rows.map((match, index) => {
+      {games.map((match, index) => {
         const { teams, title, score, phase, map, date } = match
-        const side = match.conditional ? 0 : teams.indexOf(team)
+        const side = teams.indexOf(team)
         const ended = phase === 'ended'
         const live = active(phase)
         const won = ended && score[side] > score[1 - side]
         const Symbol = ended ? won ? Check : X : live ? Radio : Clock3
         return <li key={index} data-state={ended ? won ? 'win' : 'loss' : live ? 'live' : 'waiting'}>
           <i><Symbol aria-hidden="true"/></i>
-          <div><small>{title}{match.conditional ? ' · При победе' : ''}</small>
+          <div><small>{title}</small>
             <strong>{teams[1 - side] || 'Соперник уточняется'}</strong>
             <small>{live ? phase === 'paused' ? 'Пауза' : phase === 'break' ? 'Перерыв' : 'В эфире · Карта ' + map : <Time date={date}/>}</small>
           </div>
@@ -109,7 +108,7 @@ const messages = { waiting: 'Матч ещё не начался.', ended: 'Се
 
 const teamKey = 'rift-crown:panel-team'
 
-export function Panel({ data, submit, pending, error, demo, Crest = Shield, tab, changeTab }) {
+export function Panel({ data, submit, pending, error, tab, changeTab, collapse }) {
   const [selection, remember] = useState(() => {
     try { return sessionStorage.getItem(teamKey) } catch { return null }
   })
@@ -121,8 +120,11 @@ export function Panel({ data, submit, pending, error, demo, Crest = Shield, tab,
   const match = matches.find(m => m.focus)
   const names = [...new Set(matches.flatMap(m => m.teams).filter(Boolean))]
   const team = names.includes(selection) ? selection : match?.teams[0] || names[0]
-  return <section className="tracker" aria-label="Панель Twitch">
-    <div className="tracker-brand"><i aria-hidden="true"/><strong>{tournament || 'CTL'}</strong><small>{demo ? 'Демо' : error ? 'Нет связи' : match && active(match.phase) ? 'В эфире' : 'Twitch'}</small></div>
+  return <section className="tracker" aria-label="Оверлей CTL">
+    <div className="tracker-brand"><i aria-hidden="true"/><strong>{tournament || 'CTL'}</strong>
+      <small>{error ? 'Нет связи' : match && active(match.phase) ? 'В эфире' : ''}</small>
+      <button className="tracker-close" autoFocus aria-label="Свернуть оверлей" onClick={collapse}><X aria-hidden="true"/></button>
+    </div>
     {error && <p className="tracker-note" role="alert">{error}</p>}
     {!match ? !error && <p className="tracker-note" role="status">{data ? 'Ждём матчи от стримера.' : 'Подключаемся к Twitch…'}</p> :
       <Tabs.Root defaultValue="path" value={tab} onValueChange={changeTab}>
@@ -130,10 +132,10 @@ export function Panel({ data, submit, pending, error, demo, Crest = Shield, tab,
           <Tabs.Trigger value="path"><GitBranch aria-hidden="true"/>Путь команды</Tabs.Trigger>
           <Tabs.Trigger value="vote"><Crosshair aria-hidden="true"/>Прогноз</Tabs.Trigger>
         </Tabs.List>
-        <Tabs.Content value="path"><Journey {...{ matches, team, select, names, Crest }}/></Tabs.Content>
+        <Tabs.Content value="path"><Journey {...{ matches, team, select, names }}/></Tabs.Content>
         <Tabs.Content value="vote" forceMount>
           {poll ? <Forecast key={poll.round} {...{ poll, canVote, submit, pending, offline: !!error }}/> :
-            <p className="tracker-note">{messages[match.phase] || (demo ? 'Голосование закрыто.' : 'Прогноз откроется на следующем бане.')}</p>}
+            <p className="tracker-note">{messages[match.phase] || 'Прогноз откроется на следующем бане.'}</p>}
           <Result result={result}/>
         </Tabs.Content>
       </Tabs.Root>}

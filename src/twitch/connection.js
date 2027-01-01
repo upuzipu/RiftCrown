@@ -1,27 +1,46 @@
 import { useEffect, useState } from 'react'
 import './standalone.css'
 
-export function useToken() {
-  const [token, update] = useState('')
+// Never take a URL receiving Twitch JWTs from the broadcaster or query parameters.
+function endpoint(helper) {
+  const built = import.meta.env.CTL_EXTENSION_API
+  if (built) return built
+  try {
+    const { api } = JSON.parse(helper.configuration.global.content)
+    const url = new URL(api)
+    if (url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/api/extension' && !url.search && !url.hash)
+      return url.href
+  } catch { /* The global segment may arrive after authorization. */ }
+}
+
+export function useConnection() {
+  const [session, connect] = useState()
   useEffect(() => {
-    const timer = setTimeout(() => update(null), 12000)
-    window.Twitch?.ext?.onAuthorized(auth => {
+    const helper = window.Twitch?.ext
+    let token
+    const timer = setTimeout(() => connect(null), 12000)
+    function sync() {
+      if (!token) return
       clearTimeout(timer)
-      update(auth.token)
-    })
+      connect({ token, url: endpoint(helper) })
+    }
+    helper?.onAuthorized(auth => { token = auth.token; sync() })
+    helper?.configuration?.onChanged(sync)
     return () => clearTimeout(timer)
   }, [])
-  return token
+  return session
 }
 
 export const unavailable = 'Twitch не ответил. Обновите страницу канала.'
 
-export async function request(token, method, data, settings = false) {
-  const response = await fetch(import.meta.env.CTL_EXTENSION_API + (settings ? '?settings' : ''), {
-    method, headers: { Authorization: 'Bearer ' + token, ...(data ? { 'Content-Type': 'application/json' } : {}) },
-    credentials: 'omit', body: JSON.stringify(data), signal: AbortSignal.timeout(6000),
+export async function request(session, method, data, settings = false, signal) {
+  if (!session.url) throw Error('Сервер CTL не настроен для этого расширения.')
+  const timeout = AbortSignal.timeout(6000)
+  const response = await fetch(session.url + (settings ? '?settings' : ''), {
+    method, headers: { Authorization: 'Bearer ' + session.token, ...(data ? { 'Content-Type': 'application/json' } : {}) },
+    credentials: 'omit', redirect: 'error', body: JSON.stringify(data), signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   }).catch(() => { throw Error('Нет связи с CTL. Проверьте подключение.') })
   const info = await response.json().catch(() => null)
-  if (!response.ok || !info) throw Error(info?.error || 'Сервер панели недоступен.')
+  if (!response.ok || !info) throw Error(info?.error || 'Сервер CTL недоступен.')
   return info
 }
