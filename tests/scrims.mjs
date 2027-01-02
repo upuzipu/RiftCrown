@@ -144,7 +144,7 @@ assert.equal(rate({ ...best, role: 4, csPerMinute: 0, visionPerMinute: 2 }).scor
 assert.equal(rate({ ...best, role: 4, visionPerMinute: 1 }).score, 94, 'support needs two vision points a minute')
 
 await mkdir('.local/scrims', { recursive: true })
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
+const server = await createServer({ mode: 'test', server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 try {

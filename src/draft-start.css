@@ -371,3 +371,16 @@
     height: 54px;
   }
 }
+.player-draft .lobby[data-many] {
+  max-height: 34dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lobby[data-many] li {
+  height: 96px;
+}
+.player-draft :is(.queue li, .lobby li, .team-card) b,
+.player-draft .team-card h3,
+.player-draft .poster-foot strong {
+  overflow-wrap: anywhere;
+}

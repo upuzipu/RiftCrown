@@ -589,8 +589,8 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
   for (const mode of ['dev', 'preview']) {
     const server = mode === 'dev'
-      ? await createServer({ server: { host: '127.0.0.1', port: 0 } })
-      : await preview({ preview: { host: '127.0.0.1', port: 0 } })
+      ? await createServer({ mode: 'test', server: { host: '127.0.0.1', port: 0 } })
+      : await preview({ mode: 'test', preview: { host: '127.0.0.1', port: 0 } })
     if (mode === 'dev') await server.listen()
     const context = await browser.newContext({ viewport: { width: 1512, height: 945 } })
     const page = await context.newPage()

@@ -1,8 +1,8 @@
 // Before the draft: the captains agree to start, three packs of cards lie in the middle. The packs are torn when the draft starts.
 import { useEffect } from 'react'
 import { Check } from 'lucide-react'
-import { allReady, captains, players, readyNext, roles, setReady, start } from './player-draft.js'
-import { update } from './player-draft-store.js'
+import { readyNext, roles, setReady, start } from './player-draft.js'
+import { current, rules, update } from './player-draft-store.js'
 import { cardStep, size } from './living-deck.js'
 import { Hero } from './player-card.jsx'
 import './draft-start.css'
@@ -13,7 +13,7 @@ export function Lobby({ state, viewer }) {
     const timer = setTimeout(() => update(value => readyNext(value, viewer)), 420)
     return () => clearTimeout(timer)
   }, [state, viewer])
-  return <ol className="lobby" aria-label="Готовность капитанов">{captains.map(captain => {
+  return <ol className="lobby" data-many={rules.captains.length > 8 || undefined} aria-label="Готовность капитанов">{rules.captains.map(captain => {
     const ready = state.ready.includes(captain.id)
     return <li key={captain.id} data-ready={ready || undefined} data-mine={captain.id === viewer || undefined} style={{ '--team': captain.color }}
       aria-label={`${captain.name}, ${roles[captain.role]}: ${ready ? 'готов' : 'не готов'}`}>
@@ -26,10 +26,11 @@ export function Lobby({ state, viewer }) {
 
 export function StartActions({ state, viewer }) {
   const ready = state.ready.includes(viewer)
+  const { captains, allReady } = rules
   const all = allReady(state)
   return <div className="start-actions">
-    {all ? <button type="button" className="hex-button" data-lit onClick={() => update(value => start(value, Date.now()))}><span>Начать драфт</span></button>
-      : captains[viewer] ? <button type="button" className="hex-button" aria-pressed={ready} onClick={() => update(value => setReady(value, viewer, !ready))}><span>{ready ? <><Check aria-hidden="true"/>Вы готовы</> : 'Я готов'}</span></button>
+    {all && (!current().remote || captains[viewer]) ? <button type="button" className="hex-button" data-lit onClick={() => update(value => start(value, Date.now()), { action: 'start' })}><span>Начать драфт</span></button>
+      : captains[viewer] ? <button type="button" className="hex-button" aria-pressed={ready} onClick={() => update(value => setReady(value, viewer, !ready), { action: 'ready', ready: !ready })}><span>{ready ? <><Check aria-hidden="true"/>Вы готовы</> : 'Я готов'}</span></button>
         : null}
     <p role="status">{all ? 'Все капитаны готовы' : `Готовы ${state.ready.length} из ${captains.length}`}</p>
   </div>
@@ -64,7 +65,7 @@ const Art = ({ champion }) => <span className="pack-art">
   <span className="pack-rays"/><Hero champion={{ id: champion }}/><span className="pack-fade"/>
   <span className="pack-frame"/>
   <span className="pack-logo"><b>Rift</b><b>Crown</b></span>
-  <span className="pack-title"><b>Драфт</b><i>{players.length} игрока</i></span>
+  <span className="pack-title"><b>Драфт</b><i>{rules.players.length} карт</i></span>
   <span className="pack-foil"/>
 </span>
 export function Packs({ opening }) {

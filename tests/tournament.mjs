@@ -64,7 +64,7 @@ for (let i = 0; i < 40; i++) {
   assert.equal(new Set(game.sides.flatMap(side => [...side.bans, ...side.players.map(player => player.champion)]).map(item => item.id)).size, 20)
 }
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const server = await createServer({ mode: 'test', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 try {

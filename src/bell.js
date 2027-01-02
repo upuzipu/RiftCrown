@@ -1,8 +1,7 @@
 import './bell.css'
 import './chat-entry.js'
 import './press.js'
-import { notesFor } from './scrims.js'
-import { current, subscribe } from './scrims-store.js'
+import { notesFor, current, subscribe } from './scrims-store.js'
 import { swipe } from './swipe.js'
 
 // One notification centre for every page. It works without React on the landing page.
@@ -117,7 +116,8 @@ export function toast({ title, text, undo, onRemove }) {
 function render() {
   const { state, viewer } = current()
   const { cleared, gone } = marks(viewer)
-  const notes = notesFor(state, viewer).filter(item => item.id > cleared && !gone.includes(item.id))
+  panel.querySelector('.bell-title span').hidden = !viewer || !!current().live
+  const notes = (viewer ? notesFor(state, viewer) : []).filter(item => item.id > cleared && !gone.includes(item.id))
   const latest = notes.at(-1)?.id ?? 0
   const { toasted } = marks(viewer)
   if (latest > toasted && !document.hidden) {
@@ -149,7 +149,9 @@ function open(value) {
 button.onclick = () => open(panel.hidden)
 clear.onclick = async () => {
   const { state, viewer } = current()
-  const last = notesFor(state, viewer).at(-1).id
+  if (!viewer) return
+  const last = notesFor(state, viewer).at(-1)?.id
+  if (!last) return
   clear.disabled = true
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await Promise.all([...list.children].map((row, index) =>
     row.animate({ opacity: 0, transform: 'translateX(28px)' }, { duration: 220, delay: Math.min(index, 8) * 35, easing: 'ease-in', fill: 'forwards' }).finished))

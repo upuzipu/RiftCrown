@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Check, Plus } from 'lucide-react'
-import { lots, postLot, readiness, shortDay, timeRange } from './scrims.js'
-import { update } from './scrims-store.js'
+import { home, lots, postLot, readiness, shortDay, timeRange, update } from './scrims-store.js'
 import { SlideButton } from './slide.jsx'
 import './lots.css'
 
@@ -16,7 +15,7 @@ export function AddLot({ state, viewer, now }) {
   const all = lots(state, now)
   const { missing } = readiness(state, now)
   const posted = all.filter(item => item.posted).length
-  const problem = missing.length
+  const problem = home.players.length < 5 ? 'Дождитесь, пока капитан выберет всех игроков.' : missing.length
     ? 'Календарь не заполнили: ' + missing.map(name).join(', ') + '.'
     : all.length ? '' : 'У состава нет общего свободного времени.'
 
@@ -37,7 +36,7 @@ export function AddLot({ state, viewer, now }) {
           </div>
           {problem ? <a className="text-link" href={import.meta.env.BASE_URL + 'tournaments/rift-crown/team/'}>Открыть календарь</a>
             : <ul>{all.map(({ slots, posted: on }) => <li key={slots[0]}>
-              <button type="button" aria-pressed={on} onClick={() => update(value => postLot(value, viewer, slots, !on, now))}>
+              <button type="button" aria-pressed={on} onClick={() => update(value => postLot(value, viewer, slots, !on, now), { action: 'lot', slots, on: !on })}>
                 <span>{shortDay(slots[0])}</span><strong>{timeRange(slots)}</strong>{on ? <Check/> : <Plus/>}
               </button>
             </li>)}</ul>}

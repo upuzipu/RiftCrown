@@ -54,14 +54,6 @@ export const teams = [
 ].map(team => ({ ...team, players: team.players.map((item, index) => ({ ...item, id: team.id + index })) }))
 
 export const home = teams[0]
-export const captain = home.players[0].id
-export const teamById = id => teams.find(team => team.id === id)
-
-export const isCaptain = viewer => teams.some(team => team.players[0].id === viewer)
-export const teamOf = viewer => teams.find(team => team.players.some(item => item.id === viewer))
-// The demo can be viewed as our whole roster and as the other captains.
-export const viewers = [...home.players, ...teams.slice(1).map(team => team.players[0])].map(item => item.id)
-
 const habits = [
   { 1: [19, 20, 21], 2: [19, 20, 21], 3: [18, 19, 20, 21], 4: [18, 19, 20], 5: [19, 20, 21], 6: [15, 16, 17], 0: [15, 16, 17] },
   { 1: [18, 19, 20, 21], 2: [19, 20, 21], 3: [18, 19, 20, 21], 4: [19, 20], 5: [18, 19, 20, 21], 6: [14, 15, 16, 17, 18], 0: [15, 16, 17, 18] },
@@ -140,40 +132,6 @@ export function restore(value) {
   return state
 }
 
-export const memberHours = (state, id, now) =>
-  (state.hours[id] ?? weekly(habits[home.players.findIndex(item => item.id === id)], now)).filter(item => item > now && item < tournamentStart)
-
-export function commonHours(state, now, except) {
-  const [first, ...rest] = home.players.filter(({ id }) => id !== except).map(({ id }) => memberHours(state, id, now))
-  return first.filter(item => rest.every(list => list.includes(item))).sort()
-}
-
-// A scrim stays visible until its last hour ends. Later it belongs to the match history.
-export function bookings(state, now) {
-  const demo = agreed.flatMap(({ from, to, day, hours: time }) => weekly({ [day]: [time[0]] }, now)
-    .map(first => ({ id: to + first, from, to, slots: time.map(hour => slot(first.slice(0, 10), hour)), demo: true })))
-  if (now < tournamentStart) demo.push({ id: 'live', from: 'thorn', to: 'tide', slots: [now], demo: true })
-  return [...state.bookings.filter(item => item.slots.at(-1) >= now), ...demo]
-}
-export const finished = (state, now) =>
-  state.bookings.filter(item => item.slots.at(-1) < now && [item.from, item.to].includes(home.id))
-
-const teamHours = (state, id, now) => id === home.id ? commonHours(state, now) : weekly(teamById(id).free, now)
-const busyHours = (list, id) => new Set(list.filter(item => [item.from, item.to].includes(id)).flatMap(item => item.slots))
-export function freeHours(state, id, now) {
-  const busy = busyHours(bookings(state, now), id)
-  return teamHours(state, id, now).filter(item => !busy.has(item))
-}
-
-// Every offer on the page asks for it, so the last answer is kept.
-let ready = {}
-export function readiness(state, now) {
-  if (ready.state !== state || ready.now !== now) ready = {
-    state, now, missing: home.players.filter(({ id }) => !memberHours(state, id, now).length), common: commonHours(state, now),
-  }
-  return ready
-}
-
 // Consecutive hours of one day become one range.
 export function ranges(slots) {
   const result = []
@@ -186,123 +144,176 @@ export function ranges(slots) {
   return result
 }
 
-// Offers stay while the whole team is free at that time.
-function postedLots(state, now) {
-  const open = freeHours(state, home.id, now)
-  return state.lots.filter(({ slots }) => slots.every(item => open.includes(item)))
-}
-// Times when the whole team can play. The posted ones are already in the scrim list.
-export function lots(state, now) {
-  const posted = postedLots(state, now)
-  const rest = freeHours(state, home.id, now).filter(item => !posted.some(({ slots }) => slots.includes(item)))
-  return [...posted.map(({ slots }) => ({ slots, posted: true })), ...ranges(rest).map(slots => ({ slots, posted: false }))]
-    .sort((a, b) => a.slots[0].localeCompare(b.slots[0]))
-}
-export function postLot(state, viewer, slots, on, now) {
-  if (viewer !== captain) return state
-  const others = state.lots.filter(item => !item.slots.some(value => slots.includes(value)))
-  const open = freeHours(state, home.id, now)
-  if (on && !slots.every(item => open.includes(item))) return state
-  return { ...state, lots: on ? [...others, { slots }] : others }
-}
-
-// Own scrims are pinned first, then own and other free offers, then running and booked ones.
-export function listing(state, viewer, now) {
-  const own = teamOf(viewer).id
-  const mine = freeHours(state, own, now)
-  const all = bookings(state, now)
-  const booked = all.map(item => ({
-    ...item, team: item.to, opponent: item.from, status: item.slots[0] <= now ? 'live' : 'busy',
-    current: [item.from, item.to].includes(own),
-  }))
-  const free = teams.flatMap(team => {
-    const busy = busyHours(all, team.id)
-    // An accepted offer is taken as a whole, also when the scrim is shorter.
-    const open = team.id === home.id ? postedLots(state, now)
-      : ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item))).map(slots => ({ slots }))
-    return open.map(({ slots }) => ({
-      id: team.id + slots[0], team: team.id, slots, status: 'free', own: team.id === own,
-      shared: team.id === own ? [] : ranges(slots.filter(item => mine.includes(item))).sort((a, b) => b.length - a.length)[0] || [],
-    }))
-  })
-  const order = item => item.current ? 0 : item.own ? 1 : ['free', 'live', 'busy'].indexOf(item.status) + 2
-  return [...booked, ...free].sort((a, b) => order(a) - order(b) || a.slots[0].localeCompare(b.slots[0]))
-}
-
-export function toggleHours(state, id, slots, on, now) {
-  const locked = busyHours(state.bookings, home.id)
-  const next = new Set(memberHours(state, id, now))
-  for (const item of slots) {
-    if (item <= now || item >= tournamentStart || locked.has(item)) continue
-    if (on) next.add(item)
-    else next.delete(item)
-  }
-  return { ...state, hours: { ...state.hours, [id]: [...next].sort() } }
-}
-
-function notify(state, notes, at) {
-  // Ids grow with time, so a reset example never reuses one that was already read.
-  const last = Math.max(state.notes.at(-1)?.id ?? 0, at)
-  return { ...state, notes: [...state.notes, ...notes.map((item, index) => ({ ...item, id: last + index + 1, at }))].slice(-60) }
-}
-// The time is added when a note is shown, because the teams may live in different time zones.
-export const notesFor = (state, viewer) => state.notes
-  .filter(item => item.teams.includes(teamOf(viewer).id) && (!item.captain || isCaptain(viewer)))
-  .map(item => item.slots ? { ...item, text: item.text + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots) } : item)
-const describe = ({ from, to, slots }) => ({ text: teamById(to).name + ' — ' + teamById(from).name, slots })
-
-// Why the viewer cannot accept this offer. Empty when they can.
-export function refusal(state, viewer, offer, now) {
-  const own = teamOf(viewer).id
-  if (!isCaptain(viewer)) return 'Принимает капитан'
-  if (own === home.id && readiness(state, now).missing.length) return 'Заполните календарь'
-  if (!offer.shared?.length) return 'Нет общего времени'
-  if (state.bookings.filter(item => item.from === own && item.slots.at(-1) >= now).length >= bookingLimit) return 'Уже три скрима'
-  return ''
-}
-
-export function accept(state, viewer, id, now, at = Date.now()) {
-  const offer = listing(state, viewer, now).find(item => item.id === id && item.status === 'free' && !item.own)
-  if (!offer) return { state, error: 'Этот оффер уже занят.' }
-  const error = refusal(state, viewer, offer, now)
-  if (error) return { state, error }
-  const from = teamOf(viewer).id
-  const booking = { id, from, to: offer.team, slots: offer.shared, acceptedAt: at }
-  return { state: notify({ ...state, bookings: [...state.bookings, booking] }, [
-    { teams: [offer.team], captain: true, title: 'Противник найден', text: 'Команда «' + teamById(from).name + '» приняла ваш оффер.' },
-    { teams: [from, offer.team], title: 'Скрим состоится', ...describe(booking) },
-  ], at) }
-}
-
-export const canCancel = (viewer, item, now) => isCaptain(viewer) && !item.demo && item.slots[0] > now &&
-  [item.from, item.to].includes(teamOf(viewer).id)
-export function cancel(state, viewer, id, now, at = Date.now()) {
-  const booking = state.bookings.find(item => item.id === id && item.slots.at(-1) >= now)
-  if (!booking || !canCancel(viewer, booking, now)) return state
-  const chats = { ...state.chats }
-  delete chats[chatRoom(booking)]
-  return notify({ ...state, bookings: state.bookings.filter(item => item !== booking), chats },
-    [{ teams: [booking.from, booking.to], title: 'Скрим отменён', ...describe(booking) }], at)
-}
-
 // Offer IDs can be reused after cancellation. Demo fixtures also repeat every week.
 export const chatRoom = item => ['scrim', item.id, item.from, item.to, item.slots[0], item.acceptedAt ?? 0].join(':')
 export const messageLimit = 500
 const chatLimit = 100
 
-export function sendMessage(state, viewer, room, body, now, at = Date.now()) {
-  const text = body.trim()
-  if (!text || text.length > messageLimit || !viewers.includes(viewer)) return state
-  const active = bookings(state, now)
-  const booking = active.find(item => chatRoom(item) === room)
-  if (!booking || ![booking.from, booking.to].includes(teamOf(viewer).id)) return state
-  const messages = state.chats[room] ?? []
-  const id = Math.max(at, (messages.at(-1)?.id ?? 0) + 1)
-  const rooms = new Set(active.map(chatRoom))
-  const chats = Object.fromEntries(Object.entries(state.chats).filter(([key]) => rooms.has(key)))
-  chats[room] = [...messages, { id, author: viewer, text, at }].slice(-chatLimit)
-  return { ...state, chats }
+export function createScrims(teams, home, live = false) {
+  const captain = home.players[0].id
+  const teamById = id => teams.find(team => team.id === id)
+
+  const isCaptain = viewer => teams.some(team => team.players[0].id === viewer)
+  const teamOf = viewer => teams.find(team => team.players.some(item => item.id === viewer))
+  // The demo can be viewed as our whole roster and as the other captains.
+  const viewers = live ? teams.flatMap(team => team.players.map(p => p.id)) : [...home.players, ...teams.slice(1).map(team => team.players[0])].map(item => item.id)
+
+  const memberHours = (state, id, now) =>
+    (state.hours[id] ?? (live ? [] : weekly(habits[home.players.findIndex(item => item.id === id)], now))).filter(item => item > now && item < tournamentStart)
+
+  function commonHours(state, now, except) {
+    if (live && home.players.length < 5) return []
+    const [first, ...rest] = home.players.filter(({ id }) => id !== except).map(({ id }) => memberHours(state, id, now))
+    return first.filter(item => rest.every(list => list.includes(item))).sort()
+  }
+
+  // A scrim stays visible until its last hour ends. Later it belongs to the match history.
+  function bookings(state, now) {
+    if (live) return state.bookings.filter(item => item.slots.at(-1) >= now)
+    const demo = agreed.flatMap(({ from, to, day, hours: time }) => weekly({ [day]: [time[0]] }, now)
+      .map(first => ({ id: to + first, from, to, slots: time.map(hour => slot(first.slice(0, 10), hour)), demo: true })))
+    if (now < tournamentStart) demo.push({ id: 'live', from: 'thorn', to: 'tide', slots: [now], demo: true })
+    return [...state.bookings.filter(item => item.slots.at(-1) >= now), ...demo]
+  }
+  const finished = (state, now) =>
+    state.bookings.filter(item => item.slots.at(-1) < now && [item.from, item.to].includes(home.id))
+
+  const teamHours = (state, id, now) => id === home.id ? commonHours(state, now) : live ? [] : weekly(teamById(id).free, now)
+  const busyHours = (list, id) => new Set(list.filter(item => [item.from, item.to].includes(id)).flatMap(item => item.slots))
+  function freeHours(state, id, now) {
+    const busy = busyHours(bookings(state, now), id)
+    return teamHours(state, id, now).filter(item => !busy.has(item))
+  }
+
+  // Every offer on the page asks for it, so the last answer is kept.
+  let ready = {}
+  function readiness(state, now) {
+    if (ready.state !== state || ready.now !== now) ready = {
+      state, now, missing: home.players.filter(({ id }) => !memberHours(state, id, now).length), common: commonHours(state, now),
+    }
+    return ready
+  }
+
+  // Offers stay while the whole team is free at that time.
+  function postedLots(state, now) {
+    const open = freeHours(state, home.id, now)
+    return state.lots.filter(({ slots, team }) => (!live || team === home.id) && slots.every(item => open.includes(item)))
+  }
+  // Times when the whole team can play. The posted ones are already in the scrim list.
+  function lots(state, now) {
+    const posted = postedLots(state, now)
+    const rest = freeHours(state, home.id, now).filter(item => !posted.some(({ slots }) => slots.includes(item)))
+    return [...posted.map(({ slots }) => ({ slots, posted: true })), ...ranges(rest).map(slots => ({ slots, posted: false }))]
+      .sort((a, b) => a.slots[0].localeCompare(b.slots[0]))
+  }
+  function postLot(state, viewer, slots, on, now) {
+    if (viewer !== captain) return state
+    const others = state.lots.filter(item => (live && item.team !== home.id) || !item.slots.some(value => slots.includes(value)))
+    const open = freeHours(state, home.id, now)
+    if (on && !slots.every(item => open.includes(item))) return state
+    return { ...state, lots: on ? [...others, live ? { slots, team: home.id } : { slots }] : others }
+  }
+
+  // Own scrims are pinned first, then own and other free offers, then running and booked ones.
+  function listing(state, viewer, now) {
+    const own = teamOf(viewer).id
+    const mine = freeHours(state, own, now)
+    const all = bookings(state, now)
+    const booked = all.map(item => ({
+      ...item, team: item.to, opponent: item.from, status: item.slots[0] <= now ? 'live' : 'busy',
+      current: [item.from, item.to].includes(own),
+    }))
+    const free = teams.flatMap(team => {
+      const busy = busyHours(all, team.id)
+      // An accepted offer is taken as a whole, also when the scrim is shorter.
+      const open = team.id === home.id ? postedLots(state, now)
+        : live ? state.lots.filter(item => item.team === team.id && item.slots[0] > now && !item.slots.some(slot => busy.has(slot)))
+        : ranges(teamHours(state, team.id, now)).filter(slots => !slots.some(item => busy.has(item))).map(slots => ({ slots }))
+      return open.map(({ slots }) => ({
+        id: live ? team.id + ":" + slots[0] : team.id + slots[0], team: team.id, slots, status: 'free', own: team.id === own,
+        shared: team.id === own ? [] : ranges(slots.filter(item => mine.includes(item))).sort((a, b) => b.length - a.length)[0] || [],
+      }))
+    })
+    const order = item => item.current ? 0 : item.own ? 1 : ['free', 'live', 'busy'].indexOf(item.status) + 2
+    return [...booked, ...free].sort((a, b) => order(a) - order(b) || a.slots[0].localeCompare(b.slots[0]))
+  }
+
+  function toggleHours(state, id, slots, on, now) {
+    const locked = busyHours(state.bookings, home.id)
+    const next = new Set(memberHours(state, id, now))
+    for (const item of slots) {
+      if (item <= now || item >= tournamentStart || locked.has(item)) continue
+      if (on) next.add(item)
+      else next.delete(item)
+    }
+    return { ...state, hours: { ...state.hours, [id]: [...next].sort() } }
+  }
+
+  function notify(state, notes, at) {
+    // Ids grow with time, so a reset example never reuses one that was already read.
+    const last = Math.max(state.notes.at(-1)?.id ?? 0, at)
+    return { ...state, notes: [...state.notes, ...notes.map((item, index) => ({ ...item, id: last + index + 1, at }))].slice(live ? -600 : -60) }
+  }
+  // The time is added when a note is shown, because the teams may live in different time zones.
+  const notesFor = (state, viewer) => state.notes
+    .filter(item => item.teams.includes(teamOf(viewer).id) && (!item.captain || isCaptain(viewer)))
+    .map(item => item.slots ? { ...item, text: item.text + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.slots) } : item)
+  const describe = ({ from, to, slots }) => ({ text: teamById(to).name + ' — ' + teamById(from).name, slots })
+
+  // Why the viewer cannot accept this offer. Empty when they can.
+  function refusal(state, viewer, offer, now) {
+    const own = teamOf(viewer).id
+    if (!isCaptain(viewer)) return 'Принимает капитан'
+    if (live && home.players.length < 5) return 'Ждём полный состав'
+    if (own === home.id && readiness(state, now).missing.length) return 'Заполните календарь'
+    if (!offer.shared?.length) return 'Нет общего времени'
+    if (state.bookings.filter(item => item.from === own && item.slots.at(-1) >= now).length >= bookingLimit) return 'Уже три скрима'
+    return ''
+  }
+
+  function accept(state, viewer, id, now, at = Date.now()) {
+    const offer = listing(state, viewer, now).find(item => item.id === id && item.status === 'free' && !item.own)
+    if (!offer) return { state, error: 'Этот оффер уже занят.' }
+    const error = refusal(state, viewer, offer, now)
+    if (error) return { state, error }
+    const from = teamOf(viewer).id
+    const booking = { id, from, to: offer.team, slots: offer.shared, acceptedAt: at }
+    return { state: notify({ ...state, bookings: [...state.bookings, booking] }, [
+      { teams: [offer.team], captain: true, title: 'Противник найден', text: 'Команда «' + teamById(from).name + '» приняла ваш оффер.' },
+      { teams: [from, offer.team], title: 'Скрим состоится', ...describe(booking) },
+    ], at) }
+  }
+
+  const canCancel = (viewer, item, now) => isCaptain(viewer) && !item.demo && item.slots[0] > now &&
+    [item.from, item.to].includes(teamOf(viewer).id)
+  function cancel(state, viewer, id, now, at = Date.now()) {
+    const booking = state.bookings.find(item => item.id === id && item.slots.at(-1) >= now)
+    if (!booking || !canCancel(viewer, booking, now)) return state
+    const chats = { ...state.chats }
+    delete chats[chatRoom(booking)]
+    return notify({ ...state, bookings: state.bookings.filter(item => item !== booking), chats },
+      [{ teams: [booking.from, booking.to], title: 'Скрим отменён', ...describe(booking) }], at)
+  }
+
+  function sendMessage(state, viewer, room, body, now, at = Date.now()) {
+    const text = body.trim()
+    if (!text || text.length > messageLimit || !viewers.includes(viewer)) return state
+    const active = bookings(state, now)
+    const booking = active.find(item => chatRoom(item) === room)
+    if (!booking || ![booking.from, booking.to].includes(teamOf(viewer).id)) return state
+    const messages = state.chats[room] ?? []
+    const id = Math.max(at, (messages.at(-1)?.id ?? 0) + 1)
+    const rooms = new Set(active.map(chatRoom))
+    const chats = Object.fromEntries(Object.entries(state.chats).filter(([key]) => rooms.has(key)))
+    chats[room] = [...messages, { id, author: viewer, text, at }].slice(-chatLimit)
+    return { ...state, chats }
+  }
+
+  return { teams, home, captain, teamById, isCaptain, teamOf, viewers, memberHours, commonHours, bookings, finished, freeHours, readiness, lots, postLot, listing, toggleHours, notesFor, refusal, accept, canCancel, cancel, sendMessage }
 }
+
+export const demoScrims = createScrims(teams, home)
+export const { captain, teamById, isCaptain, teamOf, viewers, memberHours, commonHours, bookings, finished, freeHours, readiness, lots, postLot, listing, toggleHours, notesFor, refusal, accept, canCancel, cancel, sendMessage } = demoScrims
 
 const divisions = ['IV', 'III', 'II', 'I']
 const tiers = ['Железо', 'Бронза', 'Серебро', 'Золото', 'Платина', 'Изумруд', 'Алмаз']

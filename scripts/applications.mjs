@@ -4,8 +4,9 @@ import { riotKey } from '../src/riot-id.js'
 
 const db = new DatabaseSync(defaultFile(), {readOnly: true})
 try {
-  const registrations = db.prepare(`SELECT tournament,tournament_players.owner,nullif(riot_id,'') AS riot_id,role,created_at
-    FROM tournament_players LEFT JOIN player_profiles USING(owner) ORDER BY created_at DESC`).all()
+  const registrations = db.prepare(`SELECT t.id, t.tournament,t.owner,nullif(p.riot_id,'') AS riot_id,p.role,t.created_at,
+    c.registration IS NOT NULL AS confirmed FROM tournament_players t LEFT JOIN player_profiles p USING(owner)
+    LEFT JOIN draft_consent c ON c.registration=t.id AND c.riot_id=p.riot_id AND c.role=p.role ORDER BY t.created_at DESC`).all()
   // Tags are not verified, so two players can name the same main account.
   const same = (a, b) => a !== b && a.tournament === b.tournament && a.riot_id && b.riot_id && riotKey(a.riot_id) === riotKey(b.riot_id)
   for (const item of registrations) item.duplicate = registrations.some(other => same(item, other))

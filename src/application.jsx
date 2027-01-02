@@ -89,6 +89,22 @@ function Registration() {
   }, [busy])
   useEffect(() => { refresh() }, [])
 
+  async function confirmEntry() {
+    const { user, registration, riotIds, role } = player
+    revision.current++
+    setBusy(true)
+    setError('')
+    try {
+      const data = await request(endpoint, 'POST', { owner: user.id, id: registration.id, riotId: riotIds[0], role })
+      setPlayer({ ...player, ...data })
+    } catch (e) {
+      setError(e.message)
+      await refresh()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (busy) return
@@ -100,7 +116,7 @@ function Registration() {
     setNotice('')
     try {
       const saved = demo ? saveDemo(data) : await request(endpoint, registration ? 'DELETE' : 'PUT', data)
-      setPlayer({...player, ...saved})
+      setPlayer({...player, entry: null, ...saved})
       if (registration) setNotice('Регистрация отменена.')
     } catch (e) {
       setError(e.message)
@@ -112,7 +128,11 @@ function Registration() {
   function content() {
     if (!player) return error ? <button className="text-link" onClick={() => {setError(''); refresh()}}>Повторить</button>
       : <p role="status">Загружаем профиль…</p>
-    const {user, riotIds, role, registration} = player
+    const {user, riotIds, role, registration, entry} = player
+    if (player.closed) return <>
+      <p>{entry?.locked ? 'Вы в драфте · ' + entry.riotId + ' · ' + entry.role : 'Список участников утверждён. Регистрация закончилась.'}</p>
+      <a className="cta" href="../draft/">Открыть драфт</a>
+    </>
     if (!user) return <>
       <p>Своя команда не нужна, капитаны выберут игроков на драфте. Участие бесплатное.</p>
       {player.configured && !pages
@@ -131,7 +151,13 @@ function Registration() {
         <p>{missing ? 'Укажите в профиле ' + missing + ', чтобы капитаны могли выбрать вас на драфте.'
           : 'Роль и основной аккаунт взяты из профиля. Если изменить их там, здесь они тоже обновятся.'}</p>
         <a className={missing ? 'cta' : 'profile-link'} href={account}><UserRound/>{missing ? 'Заполнить профиль' : 'Изменить в профиле'}</a>
-        <button className="text-link" disabled={busy}>{busy ? 'Отменяем…' : 'Отменить регистрацию'}</button>
+        {!demo && !missing && (entry?.riotId === riotIds[0] && entry.role === role
+          ? <p role="status">Участие в драфте подтверждено. После утверждения состава Riot ID и роль станут видны зрителям.</p>
+          : <>
+            <p className="note">Если вы попадёте в состав, зрители увидят ваш основной Riot ID, роль, ранг и выбранных чемпионов. Другие аккаунты останутся скрыты. Отменить заявку можно до утверждения состава.</p>
+            <button type="button" className="cta" disabled={busy} onClick={confirmEntry}>Подтвердить участие в драфте</button>
+          </>)}
+        <button className="text-link" disabled={busy}>Отменить регистрацию</button>
       </form>
     }
     return <form onSubmit={submit}>

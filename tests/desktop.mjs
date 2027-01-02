@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { readFile } from 'node:fs/promises'
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+const server = await createServer({ mode: 'test', server: { host: '127.0.0.1', port: 0 } })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1512, height: 945 }, locale: 'ru-RU' })

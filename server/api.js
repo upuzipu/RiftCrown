@@ -11,6 +11,7 @@ import { roles, tournaments } from '../src/applications.js'
 import { createDraftApi } from './draft.js'
 import { twitchLinks } from './twitch.js'
 import { createExtension } from './extension.js'
+import { playerDrafts } from './player-draft.js'
 
 const nonce = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('base64url')
@@ -37,6 +38,7 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
     if (!columns.some(column => column.name === name)) db.exec('ALTER TABLE player_profiles ADD COLUMN ' + name + ' ' + type)
   }
   const applications = createApplications(db)
+  const players = playerDrafts(db, clock)
   const lookup = db.prepare('SELECT * FROM player_profiles WHERE owner=?')
   function profile(owner) {
     const row = lookup.get(owner)
@@ -98,8 +100,12 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
       const sid = cookies.rc_session
       const session = sessions.get(sid)
       const callback = root + '/api/discord/callback'
-      const slug = url.pathname.match(/^\/api\/tournaments\/([^/]+)\/registration$/)?.[1]
+      const [, slug, route] = url.pathname.match(/^\/api\/tournaments\/([^/]+)\/(registration|player-draft|scrims)$/) || []
       if (slug && !Object.hasOwn(tournaments, slug)) return send(404, {error: 'Турнир не найден.'})
+      if (slug && route !== 'registration' && req.method === 'GET') {
+        const data = players.view(slug, route, session?.user.id, null, url.searchParams.get('roster'))
+        return send(200, data.demo && configured ? { waiting: true } : data)
+      }
       if (path === 'GET /api/me' || (slug && req.method === 'GET')) {
         const registration = slug && session ? applications.registration(slug, session.user.id) : null
         return send(200, {
@@ -107,7 +113,7 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
           user: session?.user || null,
           ...(session && !slug ? { twitch: twitch.forOwner(session.user.id), twitchProvider: twitch.provider } : {}),
           ...(session ? profile(session.user.id) : { riotId: null }),
-          ...(slug ? {registration} : {}),
+          ...(slug ? {registration, closed: players.opened(slug), entry: registration && players.entry(slug, session.user.id, registration.id)} : {}),
           canSync: !!session && !!riotKey,
         })
       }
@@ -175,7 +181,7 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
         res.setHeader('Set-Cookie', [cookie('rc_login', '', 0), cookie('rc_session', key, day)])
         if (!pending.register) return redirect('/account')
         // The player pressed the registration button before signing in.
-        applications.register(pending.register, id)
+        if (!players.opened(pending.register)) applications.register(pending.register, id)
         return redirect('/tournaments/' + pending.register + '/register/')
       }
       if (req.headers.origin !== root) return send(403, { error: 'origin' })
@@ -185,14 +191,14 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
         return send(200, { ok: true })
       }
       if (path === 'PUT /api/profile' || path === 'POST /api/stats' || path === 'POST /api/twitch' || path === 'DELETE /api/twitch' ||
-          (slug && ['PUT', 'DELETE'].includes(req.method))) {
+          (slug && (req.method === 'POST' || route === 'registration' && ['PUT', 'DELETE'].includes(req.method)))) {
         if (!session) return send(401, { error: 'Войдите в аккаунт ещё раз.' })
         if (req.headers['content-type'] !== 'application/json') return send(415, { error: 'format' })
         let body = ''
         req.setEncoding('utf8')
         for await (const chunk of req) {
           body += chunk
-          if (body.length > 4096) return send(413, { error: 'size' })
+          if (body.length > (route === 'scrims' ? 32768 : 4096)) return send(413, { error: 'size' })
         }
         let input
         try {
@@ -213,8 +219,13 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
           for (const active of sessions.values()) if (active.user.id === owner) delete active.link
           return send(200, { twitch: null })
         }
-        if (slug && req.method === 'PUT') return send(200, { registration: applications.register(slug, owner) })
-        if (slug) return applications.withdraw(slug, owner, input.id)
+        if (slug && route !== 'registration') return send(200, players.view(slug, route, owner, input, url.searchParams.get('roster')))
+        if (slug && req.method === 'POST') return send(200, {entry: players.confirm(slug, owner, applications.registration(slug, owner)?.id, profile(owner), input)})
+        if (slug && req.method === 'PUT') {
+          if (players.opened(slug)) return send(409, {error: 'Список участников уже утверждён.'})
+          return send(200, { registration: applications.register(slug, owner) })
+        }
+        if (slug) return players.withdraw(slug, owner, () => applications.withdraw(slug, owner, input.id))
           ? send(200, { registration: null })
           : send(409, { error: 'Регистрация изменилась. Обновите страницу.' })
         const current = profile(owner)
@@ -253,7 +264,8 @@ export function createApi({ clientId, twitchClientId, extensionId, extensionSecr
         return send(200, profile(owner))
       }
       return send(404, { error: 'not found' })
-    } catch {
+    } catch (error) {
+      if (error.status >= 400 && error.status < 500 && req.url.startsWith('/api/tournaments/')) return send(error.status, {error: error.message})
       if (req.url.startsWith('/api/discord/')) return redirect('/account?login=failed')
       return send(500, { error: 'Не удалось сохранить данные.' })
     }

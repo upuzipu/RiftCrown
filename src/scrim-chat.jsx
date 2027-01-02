@@ -1,8 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUp, X } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
-import { messageLimit, nowSlot, sendMessage, shortDay, teamOf, timeRange } from './scrims.js'
-import { markRead, unreadCount, update } from './scrims-store.js'
+import { messageLimit, nowSlot, sendMessage, shortDay, teamOf, timeRange, markRead, unreadCount, update } from './scrims-store.js'
 import { Emblem, EmblemIcon } from './scrims-ui.jsx'
 import './scrim-chat.css'
 
@@ -110,10 +109,11 @@ export function Conversation({ id, viewer, team, slots, room, messages = [], onB
     } catch { /* Continue typing without storage. */ }
   }
 
-  function send(event) {
+  async function send(event) {
     event.preventDefault()
     if (!draft.trim()) return
-    update(state => sendMessage(state, viewer, room, draft, nowSlot()))
+    const sent = await update(state => sendMessage(state, viewer, room, draft, nowSlot()), { action: 'message', room, text: draft })
+    if (sent === false || input.current?.value !== draft) return
     edit('')
     input.current.focus({ preventScroll: true })
   }

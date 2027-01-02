@@ -1,9 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import {
   AudioLines, Bird, Drama, Fish, Flower2, Hammer, Hourglass, PawPrint, RadioTower, Shield, Snowflake, Star, Trees, Waves, Wind, Zap,
 } from 'lucide-react'
-import { home, nowSlot, teamOf, teams } from './scrims.js'
-import { current, resetDemo, subscribe, viewAs } from './scrims-store.js'
+import { home, nowSlot, teamOf, teams, current, resetDemo, subscribe, viewAs } from './scrims-store.js'
 
 const emblems = {
   AudioLines, Bird, Drama, Fish, Flower2, Hammer, Hourglass, PawPrint, RadioTower, Shield, Snowflake, Star, Trees, Waves, Wind, Zap,
@@ -16,7 +15,7 @@ export function useScrims() {
     const timer = setInterval(() => setNow(nowSlot()), 30000)
     return () => clearInterval(timer)
   }, [])
-  return { ...snapshot, now }
+  return { now, ...snapshot }
 }
 
 export function EmblemIcon({ team }) {
@@ -27,8 +26,27 @@ export function Emblem({ team }) {
   return <span className="emblem" style={{ '--team': team.color }}><EmblemIcon team={team}/></span>
 }
 
+export function MemberOnly({ children }) {
+  const { loading, error, viewer, signedIn, waiting, live } = useScrims()
+  const url = import.meta.env.BASE_URL
+  if (loading) return <p role="status">Загружаем состав…</p>
+  if (!viewer) return error ? <p role="alert">{error}</p> : <div className="team-notice">
+    <p>{waiting ? 'Капитаны ещё не начали драфт.' : signedIn ? 'Календарь откроется, когда капитан выберет вас в команду.' : 'Войдите через Discord, чтобы увидеть свою команду.'}</p>
+    <a className="text-link" href={url + (waiting ? 'tournaments/rift-crown/register/' : signedIn ? 'tournaments/rift-crown/draft/' : 'account/')}>
+      {waiting ? 'К регистрации' : signedIn ? 'Открыть драфт' : 'Личный кабинет'}
+    </a>
+  </div>
+  if (!live) return children
+  return <Fragment key={viewer}>{error && <p role="alert">{error}</p>}{children}</Fragment>
+}
+
 export function DemoBar() {
-  const { viewer } = useScrims()
+  const { viewer, live } = useScrims()
+  if (live) return <div className="demo-bar">
+    <p><strong>{home.name}</strong> · {home.players.length} из 5 · Часовой пояс {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+    <a className="text-link" href="../team/">Календарь команды</a>
+    <a className="text-link" href="../scrims/">Скримы</a>
+  </div>
   const name = item => item.riotId.split('#')[0]
   return <div className="demo-bar">
     <p><strong>Rift Crown · {teamOf(viewer).name}</strong><br/>Демо · Изменения хранятся в этом браузере.</p>

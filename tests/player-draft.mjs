@@ -109,7 +109,7 @@ assert.deepEqual(restore(JSON.parse(JSON.stringify(again))), again)
 assert.equal(captainAt(skipTo(state, 5, now).picks.length).id, 5)
 
 await mkdir('.local/player-draft', { recursive: true })
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
+const server = await createServer({ mode: 'test', server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
 await server.listen()
 const browser = await chromium.launch({ channel: 'chrome' })
 try {

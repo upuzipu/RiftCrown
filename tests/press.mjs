@@ -4,7 +4,7 @@ import { createServer } from 'vite'
 
 const event = 'tournaments/rift-crown/'
 const paths = ['', 'tournaments/', 'tournaments/hextech-cup/', 'tournaments/nexus-open/', 'tournaments/void-series/', 'teams/', 'account/?demo', 'organize/', event, event + 'register/?demo', event + 'scrims/', event + 'team/', event + 'draft/', 'draft.html']
-const server = await createServer({ server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
+const server = await createServer({ mode: 'test', server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error' })
 await server.listen()
 const base = server.resolvedUrls.local[0]
 const browser = await chromium.launch({ channel: 'chrome' })

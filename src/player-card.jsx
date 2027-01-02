@@ -41,7 +41,7 @@ const Spark = () => <svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-
 export const shows = { epic: 8, legendary: 12, forbidden: 18 }
 
 export default memo(function PlayerCard({ player }) {
-  const { tier, short, name, role, rank, champions: [champion] } = player
+  const { tier, short, name, role, rank, champions: [champion = player.champion] } = player
   const show = shows[tier.rarity]
   const top = tier.rarity === 'legendary' || tier.rarity === 'forbidden'
   return <span className="card-face poster" data-rarity={tier.rarity} style={{ '--rank': tier.color, '--grade': `url(#grade-${tier.id})` }}>
