@@ -21,9 +21,9 @@ const options = {
 }
 let api = createApi(options)
 const db = new DatabaseSync(file)
-process.env.LOCALAPPDATA = folder
+
 const server = await createServer({
-  plugins: [{ name: 'fixture', enforce: 'pre', configureServer(s) {
+  mode: 'test', plugins: [{ name: 'fixture', enforce: 'pre', configureServer(s) {
     s.middlewares.use((req, res, next) => api.handle(req, res, next))
   } }],
   server: { host: '127.0.0.1', port: 0, watch: null }, logLevel: 'error',
