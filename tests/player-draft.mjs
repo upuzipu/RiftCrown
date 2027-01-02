@@ -125,7 +125,13 @@ try {
     await target.locator('.queue, .lobby').waitFor()
   }
   const button = (target, name) => target.getByRole('button', { name })
-  const active = target => target.locator('.queue [aria-current="step"]:not([inert])').getAttribute('data-captain')
+  // Motion keeps the previous turn in the queue while its card fades out.
+  const active = page.locator('.queue [aria-current="step"]:not([inert])')
+  async function expectCaptain(id) {
+    await active.and(page.locator(`[data-captain="${id}"]`)).waitFor({ state: 'attached' })
+    // Keep this read strict even if another captain is also marked current.
+    assert.equal(await active.getAttribute('data-captain'), id)
+  }
   const shot = name => page.screenshot({ path: '.local/player-draft/' + name + '.png', fullPage: true })
   // All eight teams fit one screen under the bar of the site.
   const teamsFit = async () => assert(await page.locator('.teams').evaluate(node => node.offsetHeight < innerHeight - 130), 'the teams are higher than the screen')
@@ -214,11 +220,11 @@ try {
   await shot('turn')
   await button(page, 'Забрать: ' + name).press('Enter')
   await rival.getByText('Ваш ход: выберите карту').waitFor()
-  assert.equal(await active(page), '1')
+  await expectCaptain('1')
   await guest.locator('.team-card').first().getByRole('button', { name }).waitFor()
   await rival.locator('.player-card:not([aria-disabled])').first().click()
   await button(rival, /^Забрать/).click()
-  await page.waitForFunction(() => document.querySelector('.queue [aria-current]').dataset.captain === '2')
+  await expectCaptain('2')
   await button(guest, 'Пауза').click()
   await button(page, 'Продолжить').waitFor()
   await rival.close()
@@ -272,7 +278,7 @@ try {
   let late = start(agreed(7), begin)
   while (late.picks.length < 7) late = pick(late, late.picks.length, late.picks.length, hand(late)[0].id, late.ends - 1)
   await guest.evaluate(value => localStorage.setItem('rift-crown:player-draft', JSON.stringify({ ...value, bots: false, ends: Date.now() + 6000 })), late)
-  await page.waitForFunction(() => document.querySelector('.queue [aria-current]').dataset.captain === '7')
+  await expectCaptain('7')
   await pile.click()
   await deck.waitFor()
   await page.locator('.ld-root.is-running').waitFor()
@@ -305,6 +311,10 @@ try {
   assert.equal(await page.getByRole('link', { name: /#DEMO/ }).count() > 0, true)
   await page.mouse.click(5, 400)
   await near.waitFor({ state: 'detached' })
+  // The snake starts round two with captain 7. Jump while animations are enabled.
+  await expectCaptain('7')
+  await button(page, 'До моего хода').click()
+  await expectCaptain('0')
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
   // A theme chosen in the account recolours the open draft: the back of the cards.
@@ -342,9 +352,6 @@ try {
   assert.equal(await opening.locator('.ld-card').count(), 16)
   await opening.close()
 
-  // The rest of the draft is played by the demo.
-  await button(page, 'До моего хода').click()
-  assert.equal(await active(page), '0')
   await page.setViewportSize({ width: 390, height: 844 })
   await fits()
   await teamsFit()
