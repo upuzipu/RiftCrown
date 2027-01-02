@@ -3,10 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { Check, ChevronLeft, ChevronRight, CircleAlert, Swords, Trophy } from 'lucide-react'
 import {
   addDays, bookings, cancel, canCancel, commonHours, daySlots, home, longDay, memberHours, readiness, shortDay, slotClock, slotDay,
-  teamById, teamOf, timeRange, toggleHours, tournamentStart, weekday,
-} from './scrims.js'
-import { update } from './scrims-store.js'
-import { DemoBar, Emblem, useScrims } from './scrims-ui.jsx'
+  teamById, teamOf, timeRange, toggleHours, tournamentStart, update, weekday,
+} from './scrims-store.js'
+import { DemoBar, Emblem, useScrims, MemberOnly } from './scrims-ui.jsx'
 
 const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const monthName = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -114,7 +113,7 @@ function Team() {
       <ul>{upcoming.map(item => <li key={item.id}>
         <Swords/><strong>{teamById(item.from === home.id ? item.to : item.from).name}</strong>
         <span>{shortDay(item.slots[0])}, {timeRange(item.slots)}</span>
-        {canCancel(viewer, item, now) && <button type="button" className="text-link" onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить</button>}
+        {canCancel(viewer, item, now) && <button type="button" className="text-link" onClick={() => update(value => cancel(value, viewer, item.id, now), { action: 'cancel', id: item.id, acceptedAt: item.acceptedAt })}>Отменить</button>}
       </li>)}</ul>
     </section>}
     <Calendar key={viewer}/>
@@ -134,4 +133,4 @@ function Team() {
   </>
 }
 
-createRoot(document.querySelector('#team')).render(<Team/>)
+createRoot(document.querySelector('#team')).render(<MemberOnly><Team/></MemberOnly>)

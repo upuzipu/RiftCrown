@@ -6,10 +6,10 @@ import {
 } from 'lucide-react'
 import { AnimatePresence, MotionConfig, animate, motion, usePresence, usePresenceData } from 'motion/react'
 import {
-  canRedeal, captainAt, captains, finished, hand, pause, pick, players, random, redeal, roles, rounds, running, setBots, shuffle, shuffling, skipTo, start, step,
-  team, timeLeft, turnTime,
+  captainAt, captains, finished, pause, pick, random, redeal, roles, rounds, running, setBots, shuffle, shuffling, skipTo, start, step,
+  timeLeft, turnTime,
 } from './player-draft.js'
-import { current, organizer, restart, spectator, subscribe, update, viewAs } from './player-draft-store.js'
+import { current, organizer, restart, rules, spectator, subscribe, update, viewAs } from './player-draft-store.js'
 import { LivingDeck, lean as floorLean } from './living-deck.js'
 import { motionOff } from './motion.js'
 import { currentTheme } from './theme.js'
@@ -25,7 +25,6 @@ import { create, formats } from './tournament.js'
 import * as tournament from './tournament-store.js'
 import { SettingsButton, bestOf } from './tournament-settings.jsx'
 
-const total = captains.length * rounds
 
 function Clock({ state }) {
   const [now, setNow] = useState(Date.now)
@@ -64,6 +63,7 @@ function DemoBar({ state, viewer }) {
 
 // The captain and the four players of the team, in the order of the rounds.
 function CaptainDialog({ captain, picks, viewer, onClose }) {
+  const { captainAt, players } = rules
   const dialog = useRef(null)
   const [info, infoBox] = usePlayerInfo()
   useModal(dialog)
@@ -90,6 +90,7 @@ function CaptainDialog({ captain, picks, viewer, onClose }) {
 // The queue: five turns side by side, the captain on turn glows. The arrows look through the other turns.
 const places = 5
 function Queue({ state, viewer }) {
+  const { captainAt, players, total } = rules
   const turn = state.picks.length
   const [browsed, browse] = useState(null)
   const [open, setOpen] = useState(null)
@@ -103,7 +104,7 @@ function Queue({ state, viewer }) {
         const captain = captainAt(place)
         const taken = state.picks.filter((id, index) => captainAt(index) === captain).map(id => players[id])
         const active = place === turn
-        return <motion.li key={state.seed + '-' + place} layout="position" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
+        return <motion.li key={(state.seed ?? 'live') + '-' + place} layout="position" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }} data-captain={captain.id} data-active={active || undefined} data-done={place < turn || undefined}
           aria-current={active ? 'step' : undefined} style={{ '--team': captain.color }}>
           <span className="queue-hero" aria-hidden="true"><Hero champion={captain.champion}/></span>
@@ -233,10 +234,11 @@ function Row({ living, cards, choice, disabled, onSelect, onInfo }) {
 }
 
 // The cards that fly out of the packs: every second player from the strongest to the weakest.
-const gallery = shuffle([...players].sort((a, b) => a.strength - b.strength).filter((_, index) => index % 2 === 0), random(5))
 
 // The deck lies on the table for the whole draft. The cards fly into it one by one at the start, it moves to the middle for every later shuffle.
 function Deck({ living: deck, picks, round, waiting, mixing }) {
+  const { players } = rules
+  const gallery = useMemo(() => shuffle([...players].sort((a, b) => a.strength - b.strength).filter((_, index) => index % 2 === 0), random(5)), [players])
   const root = useRef(null)
   const [sides, setSides] = useState({ fronts: [], backs: [] })
   const [open, setOpen] = useState(false)
@@ -291,7 +293,7 @@ function Deck({ living: deck, picks, round, waiting, mixing }) {
     <div ref={root} className="living-deck" data-waiting={waiting || undefined} data-centre={centre || undefined}/>
     {(waiting || gathering) && <Packs opening={gathering}/>}
     {sides.backs.map((back, index) => createPortal(<CardBack/>, back, index))}
-    {gathering && sides.fronts.map((front, index) => createPortal(<PlayerCard player={gallery[index]}/>, front, gallery[index].id))}
+    {gathering && sides.fronts.map((front, index) => createPortal(<PlayerCard player={gallery[index % gallery.length]}/>, front, index))}
     <p className="deck-count" data-hidden={waiting || mixing || undefined}>В колоде <b>{count}</b></p>
     {open && !mixing && <DeckWindow picks={picks} onClose={() => setOpen(false)}/>}
   </>
@@ -299,6 +301,7 @@ function Deck({ living: deck, picks, round, waiting, mixing }) {
 
 // One large card for a team: the captain on top, the five roles below.
 function Teams({ picks, active }) {
+  const { team, captains } = rules
   const [info, infoBox] = usePlayerInfo()
   return <div className="results"><h2>Составы команд</h2><ul className="teams">{captains.map(captain => {
     const lineup = team(picks, captain)
@@ -388,7 +391,8 @@ function useColors() {
 
 function Draft() {
   const colors = useColors()
-  const { state, viewer } = useSyncExternalStore(subscribe, current)
+  const { state, viewer, remote, error, member } = useSyncExternalStore(subscribe, current)
+  const { captainAt, captains, canRedeal, finished, hand, total } = rules
   const [selected, select] = useState(null)
   const living = useRef(null)
   const [info, infoBox, hideInfo] = usePlayerInfo()
@@ -400,18 +404,18 @@ function Draft() {
   const waiting = !live && !turn
   const mixing = useShuffling(state)
   const round = Math.min(rounds, Math.floor(turn / captains.length) + 1)
-  const cards = hand(state)
+  const cards = remote ? state.cards.map(id => rules.players[id]) : hand(state)
   const last = turn > 0 ? { id: state.picks[turn - 1], captain: captainAt(turn - 1).id } : null
-  const deal = state.seed + '-' + turn + (state.redealt ? '-again' : '')
+  const deal = (state.seed ?? 'live') + '-' + turn + (state.redealt ? '-again' : '')
   // A choice belongs to one deal: the same card may come again later.
   const choice = selected?.deal === deal ? cards.find(player => player.id === selected.id) : undefined
   useDraftSounds(turn, live && !mixing && !over && deal, cards.length)
 
   useEffect(() => {
-    if (!live) return
+    if (!live || remote) return
     const timer = setInterval(() => { if (!document.hidden) update(value => step(value, viewer, Date.now())) }, 300)
     return () => clearInterval(timer)
-  }, [live, viewer])
+  }, [live, viewer, remote])
   function choose(id) {
     hideInfo()
     play('choose')
@@ -421,9 +425,16 @@ function Draft() {
   return <MotionConfig reducedMotion="user">
     {createPortal(<div className="backdrop" aria-hidden="true"/>, document.body)}
     <Grades/>
-    <DemoBar state={state} viewer={viewer}/>
-    <TournamentPlan viewer={viewer}/>
-    {over && <DraftEnd picks={state.picks} viewer={viewer}/>}
+    {error && <p role="alert">{error}</p>}
+    {remote ? <div className="demo-bar">
+      <strong>{over ? 'Составы готовы' : mine && live ? 'Ваш ход' : live ? 'Выбирает ' + captain.name : 'Ждём капитанов'}</strong>
+      {live && captainAt(turn + 1) && <span>Следующий ход · {captainAt(turn + 1).name}</span>}
+      {member && <a className="text-link" href={import.meta.env.BASE_URL + 'teams/'}>Мои турниры</a>}
+    </div> : <>
+      <DemoBar state={state} viewer={viewer}/>
+      <TournamentPlan viewer={viewer}/>
+      {over && <DraftEnd picks={state.picks} viewer={viewer}/>}
+    </>}
     {!over && <>
       {waiting ? <Lobby state={state} viewer={viewer}/> : <><Queue state={state} viewer={viewer}/>
       <div className="turn-line"><p>Круг {round} из {rounds}</p><Clock state={state}/><p>Выбор {turn + 1} из {total}</p></div>
@@ -441,12 +452,12 @@ function Draft() {
         <div className="deal-actions" data-wide={waiting || mixing || undefined}>
           {waiting ? <StartActions state={state} viewer={viewer}/>
             : mixing ? <p className="round-news"><strong>Круг {round}</strong>{turn ? 'Перемешиваем колоду' : 'Собираем колоду'}</p> : mine ? <>
-              <button type="button" className="cta" disabled={!choice || !live} onClick={() => update(value => pick(value, viewer, turn, choice.id, Date.now()))}>
+              <button type="button" className="cta" disabled={!choice || !live} onClick={() => update(value => pick(value, viewer, turn, choice.id, Date.now()), { action: 'pick', player: choice.id })}>
                 {choice ? 'Забрать: ' + choice.name : 'Выберите карту'}</button>
               {choice ? <>
                 <button type="button" className="outline-action" onClick={event => info(event, choice)}><Info/>Подробнее</button>
                 <button type="button" className="outline-action" onClick={() => choose(null)}><Undo2/>Выбрать другую</button></>
-                : <button type="button" className="outline-action" disabled={!live || !canRedeal(state)} onClick={() => update(value => redeal(value, viewer, turn))}>
+                : <button type="button" className="outline-action" disabled={!live || !(remote ? state.canRedeal : canRedeal(state))} onClick={() => update(value => redeal(value, viewer, turn), { action: 'redeal' })}>
                   <Shuffle/>{state.redealt ? 'Уже пересдали' : 'Пересдать карты'}</button>}
             </> : <p>Эти карты выпали капитану {captain.name}</p>}
         </div>
@@ -457,5 +468,14 @@ function Draft() {
   </MotionConfig>
 }
 
-tournament.subscribe(toBracket)
-if (!toBracket()) createRoot(document.querySelector('#player-draft')).render(<Draft/>)
+function Room() {
+  const { loading, error, remote, waiting } = useSyncExternalStore(subscribe, current)
+  const demo = !loading && !waiting && !remote
+  useEffect(() => {
+    if (demo && !toBracket()) return tournament.subscribe(toBracket)
+  }, [demo])
+  if (loading || waiting) return <p role="status">{error || (waiting ? 'Организаторы ещё не утвердили состав драфта.' : 'Загружаем составы…')}</p>
+  return <Draft/>
+}
+
+createRoot(document.querySelector('#player-draft')).render(<Room/>)

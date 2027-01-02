@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { bookings, chatRoom, shortDay, teamById, teamOf, timeRange } from './scrims.js'
-import { unreadCount } from './scrims-store.js'
+import { bookings, chatRoom, shortDay, teamById, teamOf, timeRange, unreadCount } from './scrims-store.js'
 import { Emblem, useScrims } from './scrims-ui.jsx'
 import { CloseChat, Conversation, Eyes } from './scrim-chat.jsx'
 import './chat-launcher.css'
@@ -53,6 +52,7 @@ function Inbox({ rooms, viewer }) {
 
 function Launcher() {
   const { state, viewer, now } = useScrims()
+  if (!viewer) return null
   const own = teamOf(viewer).id
   const rooms = bookings(state, now)
     .filter(item => item.from === own || item.to === own)

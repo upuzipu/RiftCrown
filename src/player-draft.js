@@ -1,6 +1,6 @@
 import { champions } from './matches.js'
 
-// Rules of the player draft: 8 captains take 32 players in four rounds. Captains and players are fictional.
+// The demo and live rosters play by the same rules.
 export const roles = ['Верх', 'Лес', 'Центр', 'Низ', 'Поддержка']
 export const rounds = 4
 export const turnTime = 30000
@@ -37,7 +37,7 @@ export const pools = [
 ]
 export const champion = name => ({ name, id: champions[name] })
 
-const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
+export const colors = ['#ff8a65', '#83d7cf', '#f0eee9', '#c49b86', '#ffbe98', '#f55d80', '#999afb']
 export const captains = ['Вега', 'Орион', 'Гром', 'Полночь', 'Горн', 'Волна', 'Плющ', 'Риф'].map((name, id) => ({ id, name, role: id % roles.length, color: colors[id % colors.length],
     // No two captains share a portrait.
     champion: champion(pools[id % roles.length][(Math.floor(id / roles.length) + 2) % 8]) }))
@@ -84,6 +84,7 @@ export const players = (() => {
 // The averages of the season and the accounts that the player has linked to the tournament. A stronger player has a better KDA.
 const account = riotId => ({ riotId, url: 'https://op.gg/lol/summoners/ru/' + encodeURIComponent(riotId.replace('#', '-')) })
 export function details(player) {
+  if (player.registered) return { accounts: [account(player.riotId)] }
   const next = random(9000 + player.id)
   const support = player.role === 4
   const kills = (support ? 1.4 : 5.2) + next() * 3
@@ -96,108 +97,116 @@ export function details(player) {
   }
 }
 
-const total = captains.length * rounds
-// A snake: every second round goes backwards.
-export function captainAt(turn) {
-  if (turn >= total) return undefined
-  const place = turn % captains.length
-  return captains[Math.floor(turn / captains.length) % 2 ? captains.length - 1 - place : place]
-}
-
-// `ends` is the deadline of a running turn, `left` keeps the rest of it on pause. `bots` choose for the
-// captains that this browser tab does not play. `ready` keeps the captains who agreed to start.
-export const initialState = (seed = 1) => ({ seed, ready: [], picks: [], redealt: false, ends: null, left: turnTime, bots: true })
-
-export function team(picks, captain) {
-  const lineup = roles.map(() => null)
-  picks.forEach((id, turn) => { if (captainAt(turn) === captain) lineup[players[id].role] = players[id] })
-  return lineup
-}
-export const takenBy = (picks, id) => captainAt(picks.includes(id) ? picks.indexOf(id) : total)
-const missing = (picks, captain) => team(picks, captain).flatMap((player, role) => player || role === captain.role ? [] : [role])
-
-function deal(state, pool, salt) {
-  const cards = shuffle(pool, random(Math.imul(state.seed, 7919) + state.picks.length * 2 + salt))
-  // One card for every missing role comes first, chance adds the rest.
-  const first = cards.filter((card, index) => cards.findIndex(item => item.role === card.role) === index)
-  return shuffle([...first, ...cards.filter(card => !first.includes(card))].slice(0, handSize), random(state.seed + state.picks.length))
-}
-// The hand follows from the state, so every viewer sees the same cards after a reload too.
-export function hand(state) {
-  const captain = captainAt(state.picks.length)
-  if (!captain) return []
-  const wanted = missing(state.picks, captain)
-  const taken = new Set(state.picks)
-  const pool = players.filter(player => wanted.includes(player.role) && !taken.has(player.id))
-  const cards = deal(state, pool, 0)
-  if (!state.redealt) return cards
-  const fresh = pool.filter(player => !cards.includes(player))
-  return deal(state, fresh, 1)
-}
-export const canRedeal = state => !state.redealt && hand({ ...state, redealt: true }).length > 0
-export const running = state => state.ends !== null
-export const finished = state => state.picks.length >= total
-export const timeLeft = (state, now) => running(state) ? Math.max(0, Math.min(turnTime, state.ends - now)) : state.left
-
-const opensRound = turn => turn % captains.length === 0
-const pauseBefore = turn => opensRound(turn) ? turn ? shuffleTime : openTime : 0
-export const shuffling = (state, now) => running(state) && state.ends - now > turnTime
-
-const mayAct = (state, viewer, turn) => running(state) && state.picks.length === turn && captainAt(turn)?.id === viewer
-function take(state, player, now) {
-  const next = { ...state, picks: [...state.picks, player.id], redealt: false, left: turnTime }
-  return { ...next, ends: finished(next) || !running(state) ? null : now + turnTime + pauseBefore(next.picks.length) }
-}
-// `turn` is the turn the captain saw: a late answer from another tab changes nothing.
-export function pick(state, viewer, turn, id, now) {
-  const player = mayAct(state, viewer, turn) && !shuffling(state, now) && timeLeft(state, now) > 0 && hand(state).find(item => item.id === id)
-  return player ? take(state, player, now) : state
-}
-export const redeal = (state, viewer, turn) => mayAct(state, viewer, turn) && canRedeal(state) ? { ...state, redealt: true } : state
-// The draft waits for every captain. Later a pause needs no new agreement.
-export const allReady = state => state.picks.length > 0 || state.ready.length === captains.length
-export const setReady = (state, viewer, on) => running(state) || state.picks.length || !captains[viewer] || state.ready.includes(viewer) === on ? state
-  : { ...state, ready: on ? [...state.ready, viewer] : state.ready.filter(id => id !== viewer) }
-// The demo agrees for the rivals one by one.
-export function readyNext(state, viewer) {
-  const rival = state.bots && captains.find(item => item.id !== viewer && !state.ready.includes(item.id))
-  return rival ? setReady(state, rival.id, true) : state
-}
-// Without the demo every rival agrees in their own tab.
-export const setBots = (state, viewer, bots) => ({ ...state, bots, ready: bots || state.picks.length ? state.ready : state.ready.filter(id => id === viewer) })
-export const start = (state, now) => running(state) || finished(state) || !allReady(state) ? state
-  : { ...state, ends: now + state.left + (state.left === turnTime ? pauseBefore(state.picks.length) : 0) }
-export const pause = (state, now) => running(state) ? { ...state, ends: null, left: timeLeft(state, now) } : state
-
-const strongest = state => hand(state).reduce((best, item) => item.strength < best.strength ? item : best)
-// The strongest card goes to a captain who is out of time, and to the ones played by the demo.
-export function step(state, viewer, now) {
-  if (!running(state)) return state
-  const left = timeLeft(state, now)
-  const bot = state.bots && captainAt(state.picks.length).id !== viewer && left <= turnTime - botDelay
-  return bot || !left ? take(state, strongest(state), now) : state
-}
-// Plays the turns before the next one of this captain, or all of them for a spectator.
-export function skipTo(state, viewer, now) {
-  let next = state
-  while (!finished(next) && captainAt(next.picks.length).id !== viewer) next = take(next, strongest(next), now)
-  return next
-}
-
-// Unknown or damaged browser data falls back to a new draft.
-export function restore(value) {
-  const state = initialState()
-  if (!value || !Number.isInteger(value.seed) || !Array.isArray(value.picks) || value.picks.length > total) return state
-  const taken = new Set()
-  for (const [turn, id] of value.picks.entries()) {
-    if (!players[id] || taken.has(id) || !missing(value.picks.slice(0, turn), captainAt(turn)).includes(players[id].role)) return state
-    taken.add(id)
+export function draftRules(captains, players) {
+  const total = captains.length * rounds
+  // A snake: every second round goes backwards.
+  function captainAt(turn) {
+    if (turn >= total) return undefined
+    const place = turn % captains.length
+    return captains[Math.floor(turn / captains.length) % 2 ? captains.length - 1 - place : place]
   }
-  const over = finished(value)
-  return {
-    seed: value.seed, picks: value.picks,
-    ready: Array.isArray(value.ready) ? captains.map(item => item.id).filter(id => value.ready.includes(id)) : [], redealt: value.redealt === true && !over, bots: value.bots !== false,
-    ends: Number.isFinite(value.ends) && !over ? value.ends : null,
-    left: Number.isFinite(value.left) ? Math.max(0, Math.min(turnTime, value.left)) : turnTime,
+
+  // `ends` is the deadline of a running turn, `left` keeps the rest of it on pause. `bots` choose for the
+  // captains that this browser tab does not play. `ready` keeps the captains who agreed to start.
+  const initialState = (seed = 1) => ({ seed, ready: [], picks: [], redealt: false, ends: null, left: turnTime, bots: true })
+
+  function team(picks, captain) {
+    const lineup = roles.map(() => null)
+    picks.forEach((id, turn) => { if (captainAt(turn) === captain) lineup[players[id].role] = players[id] })
+    return lineup
   }
+  const takenBy = (picks, id) => captainAt(picks.includes(id) ? picks.indexOf(id) : total)
+  const missing = (picks, captain) => team(picks, captain).flatMap((player, role) => player || role === captain.role ? [] : [role])
+
+  function deal(state, pool, salt) {
+    const cards = shuffle(pool, random(Math.imul(state.seed, 7919) + state.picks.length * 2 + salt))
+    // One card for every missing role comes first, chance adds the rest.
+    const first = cards.filter((card, index) => cards.findIndex(item => item.role === card.role) === index)
+    return shuffle([...first, ...cards.filter(card => !first.includes(card))].slice(0, handSize), random(state.seed + state.picks.length))
+  }
+  // The hand follows from the state, so every viewer sees the same cards after a reload too.
+  function hand(state) {
+    const captain = captainAt(state.picks.length)
+    if (!captain) return []
+    const wanted = missing(state.picks, captain)
+    const taken = new Set(state.picks)
+    const pool = players.filter(player => wanted.includes(player.role) && !taken.has(player.id))
+    const cards = deal(state, pool, 0)
+    if (!state.redealt) return cards
+    const fresh = pool.filter(player => !cards.includes(player))
+    return deal(state, fresh, 1)
+  }
+  const canRedeal = state => !state.redealt && hand({ ...state, redealt: true }).length > 0
+  const running = state => state.ends !== null
+  const finished = state => state.picks.length >= total
+  const timeLeft = (state, now) => running(state) ? Math.max(0, Math.min(turnTime, state.ends - now)) : state.left
+
+  const opensRound = turn => turn % captains.length === 0
+  const pauseBefore = turn => opensRound(turn) ? turn ? shuffleTime : openTime : 0
+  const shuffling = (state, now) => running(state) && state.ends - now > turnTime
+
+  const mayAct = (state, viewer, turn) => running(state) && state.picks.length === turn && captainAt(turn)?.id === viewer
+  function take(state, player, now) {
+    const next = { ...state, picks: [...state.picks, player.id], redealt: false, left: turnTime }
+    return { ...next, ends: finished(next) || !running(state) ? null : now + turnTime + pauseBefore(next.picks.length) }
+  }
+  // `turn` is the turn the captain saw: a late answer from another tab changes nothing.
+  function pick(state, viewer, turn, id, now) {
+    const player = mayAct(state, viewer, turn) && !shuffling(state, now) && timeLeft(state, now) > 0 && hand(state).find(item => item.id === id)
+    return player ? take(state, player, now) : state
+  }
+  const redeal = (state, viewer, turn) => mayAct(state, viewer, turn) && canRedeal(state) ? { ...state, redealt: true } : state
+  // The draft waits for every captain. Later a pause needs no new agreement.
+  const allReady = state => state.picks.length > 0 || state.ready.length === captains.length
+  const setReady = (state, viewer, on) => running(state) || state.picks.length || !captains[viewer] || state.ready.includes(viewer) === on ? state
+    : { ...state, ready: on ? [...state.ready, viewer] : state.ready.filter(id => id !== viewer) }
+  // The demo agrees for the rivals one by one.
+  function readyNext(state, viewer) {
+    const rival = state.bots && captains.find(item => item.id !== viewer && !state.ready.includes(item.id))
+    return rival ? setReady(state, rival.id, true) : state
+  }
+  // Without the demo every rival agrees in their own tab.
+  const setBots = (state, viewer, bots) => ({ ...state, bots, ready: bots || state.picks.length ? state.ready : state.ready.filter(id => id === viewer) })
+  const start = (state, now) => running(state) || finished(state) || !allReady(state) ? state
+    : { ...state, ends: now + state.left + (state.left === turnTime ? pauseBefore(state.picks.length) : 0) }
+  const pause = (state, now) => running(state) ? { ...state, ends: null, left: timeLeft(state, now) } : state
+
+  const strongest = state => hand(state).reduce((best, item) => item.strength < best.strength ? item : best)
+  // The strongest card goes to a captain who is out of time, and to the ones played by the demo.
+  function step(state, viewer, now) {
+    if (!running(state)) return state
+    const left = timeLeft(state, now)
+    const bot = state.bots && captainAt(state.picks.length).id !== viewer && left <= turnTime - botDelay
+    return bot || !left ? take(state, strongest(state), now) : state
+  }
+  // Plays the turns before the next one of this captain, or all of them for a spectator.
+  function skipTo(state, viewer, now) {
+    let next = state
+    while (!finished(next) && captainAt(next.picks.length).id !== viewer) next = take(next, strongest(next), now)
+    return next
+  }
+
+  // Unknown or damaged browser data falls back to a new draft.
+  function restore(value) {
+    const state = initialState()
+    if (!value || !Number.isInteger(value.seed) || !Array.isArray(value.picks) || value.picks.length > total) return state
+    const taken = new Set()
+    for (const [turn, id] of value.picks.entries()) {
+      if (!players[id] || taken.has(id) || !missing(value.picks.slice(0, turn), captainAt(turn)).includes(players[id].role)) return state
+      taken.add(id)
+    }
+    const over = finished(value)
+    return {
+      seed: value.seed, picks: value.picks,
+      ready: Array.isArray(value.ready) ? captains.map(item => item.id).filter(id => value.ready.includes(id)) : [], redealt: value.redealt === true && !over, bots: value.bots !== false,
+      ends: Number.isFinite(value.ends) && !over ? value.ends : null,
+      left: Number.isFinite(value.left) ? Math.max(0, Math.min(turnTime, value.left)) : turnTime,
+    }
+  }
+
+
+  return { captains, players, total, captainAt, initialState, team, takenBy, hand, canRedeal, running, finished, timeLeft, shuffling, pick, redeal, allReady, setReady, readyNext, setBots, start, pause, step, skipTo, restore }
 }
+
+export const demoDraft = draftRules(captains, players)
+export const { captainAt, initialState, team, takenBy, hand, canRedeal, running, finished, timeLeft, shuffling, pick, redeal, allReady, setReady, readyNext, setBots, start, pause, step, skipTo, restore } = demoDraft

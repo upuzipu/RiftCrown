@@ -1,15 +1,17 @@
 // The deck from the inside: a shelf of cards for every role, the strongest first. A taken card is grey under the ribbon of its captain.
 import { useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
-import { players, roles, takenBy } from './player-draft.js'
+import { rules } from './player-draft-store.js'
+import { roles } from './player-draft.js'
 import PlayerCard from './player-card.jsx'
 import { useModal, usePlayerInfo } from './player-info.jsx'
 import RoleIcon from './role-icon.jsx'
 import './deck-window.css'
 
-const sorted = [...players].sort((a, b) => a.strength - b.strength)
 
 export default function DeckWindow({ picks, onClose }) {
+  const { players, takenBy } = rules
+  const sorted = [...players].sort((a, b) => a.strength - b.strength)
   const dialog = useRef(null)
   const [query, search] = useState('')
   const [chosen, choose] = useState(-1)

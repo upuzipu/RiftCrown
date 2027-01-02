@@ -4,8 +4,8 @@ import * as Popover from '@radix-ui/react-popover'
 import { CalendarDays, ChevronRight, Clock3, Crown, Swords, Trophy, UsersRound } from 'lucide-react'
 import { tournaments } from './applications.js'
 import { playArt } from './play-art.js'
-import { bookings, home, shortDay, teamById, teamOf, timeRange } from './scrims.js'
-import { Emblem, useScrims } from './scrims-ui.jsx'
+import { bookings, home, shortDay, teamById, teamOf, timeRange } from './scrims-store.js'
+import { Emblem, useScrims, MemberOnly } from './scrims-ui.jsx'
 
 // Opens on mouse hover, and as a regular popover from the keyboard or touch.
 function Lineup({ team, viewer }) {
@@ -59,7 +59,7 @@ function Lineup({ team, viewer }) {
   </Popover.Root>
 }
 
-function TournamentCard({ slug, team, viewer, calendar, next }) {
+function TournamentCard({ slug, team, viewer, calendar, next, live }) {
   const tournament = tournaments[slug]
   const url = import.meta.env.BASE_URL + 'tournaments/' + slug + '/'
   return <article className="membership" aria-labelledby={'tournament-' + slug}>
@@ -80,7 +80,7 @@ function TournamentCard({ slug, team, viewer, calendar, next }) {
     <div className="team-actions">
       <a href={url + 'scrims/'}><Swords aria-hidden="true"/>Скримы</a>
       {calendar && <a href={url + 'team/'}><CalendarDays aria-hidden="true"/>Календарь команды</a>}
-      <a href={url + 'bracket/'}><Trophy aria-hidden="true"/>Сетка турнира</a>
+      <a href={url + (live ? 'draft/' : 'bracket/')}><Trophy aria-hidden="true"/>{live ? 'Драфт игроков' : 'Сетка турнира'}</a>
     </div>
   </article>
 }
@@ -99,10 +99,14 @@ function riftCrownMembership({state, viewer, now}) {
 
 function MyTournaments() {
   // One membership per tournament. Sparring partners are never the viewer's teams.
-  const memberships = [riftCrownMembership(useScrims())].filter(Boolean)
+  const data = useScrims()
+  const memberships = [riftCrownMembership(data)].filter(Boolean)
   useEffect(playArt, [])
   if (!memberships.length) return <p>Пока нет турниров. <a className="text-link" href={import.meta.env.BASE_URL + 'tournaments/'}>К турнирам</a></p>
-  return memberships.map(item => <TournamentCard key={item.slug} {...item}/>)
+  return <>
+    {!data.live && <p className="team-notice">Демо · Составы и расписание скримов вымышлены.</p>}
+    {memberships.map(item => <TournamentCard key={item.slug} {...item} live={data.live}/>)}
+  </>
 }
 
-createRoot(document.querySelector('#memberships')).render(<MyTournaments/>)
+createRoot(document.querySelector('#memberships')).render(<MemberOnly><MyTournaments/></MemberOnly>)

@@ -5,13 +5,13 @@ import { CalendarX2, Copy, ExternalLink, Lock, Radio, Swords, X } from 'lucide-r
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import {
   accept, addDays, averageRank, canCancel, cancel, captain, chatRoom, home, isCaptain, listing, longDay, multisearch, postLot, refusal, shortDay, slotDay, teamById,
-  teamOf, timeRange, tournamentStart,
-} from './scrims.js'
-import { update } from './scrims-store.js'
+  teamOf, timeRange, tournamentStart, update, finished,
+} from './scrims-store.js'
+import { roles } from './applications.js'
 import { AnimatedBadge, CheckButton } from './beui.jsx'
 import { MetalRim, useDepth } from './depth.jsx'
 import { AddLot } from './lots.jsx'
-import { DemoBar, EmblemIcon, useScrims } from './scrims-ui.jsx'
+import { DemoBar, EmblemIcon, useScrims, MemberOnly } from './scrims-ui.jsx'
 import { ScrimChat } from './scrim-chat.jsx'
 import { RankCrest } from './rank.jsx'
 import RoleIcon from './role-icon.jsx'
@@ -72,7 +72,7 @@ function Mine({ item, ctx }) {
   const room = chatRoom(item)
   const day = parts(item)
   return <Shell item={item} team={team} className="mine">
-    <div className="mine-when"><b>{timeRange(item.slots)}</b>{item.status === 'live' ? <Badge status="live"/> : <span>{day.week}, {day.number} {day.month}</span>}</div>
+    <div className="mine-when"><b>{timeRange(item.slots)}</b>{ctx.live && <span>Текущий</span>}{item.status === 'live' ? <Badge status="live"/> : <span>{day.week}, {day.number} {day.month}</span>}</div>
     <div className="sc-team"><EmblemIcon team={team}/><Title item={item} team={team} onOpen={ctx.onOpen}/></div>
     <div className="sc-foot"><Rank team={team}/>
       <div className="sc-action">{item.status === 'live' && <DraftLink item={item}/>}
@@ -94,7 +94,7 @@ function Blade({ item, ctx, side }) {
     {isCaptain(viewer) && <div className="blade-foot">
       <p>{reason || partial && 'Вместе ' + timeRange(item.shared)}</p>
       <div className="sc-action">{item.own ? viewer === captain && <button type="button" className="text-link" aria-label={'Снять лот: ' + when}
-        onClick={() => update(value => postLot(value, viewer, item.slots, false, now))}>Снять</button>
+        onClick={() => update(value => postLot(value, viewer, item.slots, false, now), { action: 'lot', slots: item.slots, on: false })}>Снять</button>
         : !reason && <CheckButton onClick={() => ctx.onAccept(item)} title="Принять скрим"
           aria-label={'Принять скрим: ' + team.name + ', ' + shortDay(item.slots[0]) + ', ' + timeRange(item.shared)}/>}</div>
     </div>}
@@ -190,8 +190,8 @@ function DraftRoom({ item }) {
 
 const Lineup = ({ team }) => <div className="lineup" style={{ '--team': team.color }}>
   <div className="sc-team"><EmblemIcon team={team}/><h3>{team.name}</h3></div>
-  <ul>{team.players.map((player, role) => <li key={player.id}>
-    <RoleIcon role={role}/>
+  <ul>{team.players.map(player => <li key={player.id}>
+    <RoleIcon role={roles.indexOf(player.role)}/>
     <div><strong>{player.riotId.split('#')[0]}<small>#{player.riotId.split('#')[1]}</small></strong>
       <p>{player.champions.map(([name]) => name).join(', ')}</p></div>
     <div className="lineup-rank"><RankCrest rank={player.rank}/><span>{player.rank || 'Без ранга'}</span></div>
@@ -199,7 +199,7 @@ const Lineup = ({ team }) => <div className="lineup" style={{ '--team': team.col
 </div>
 
 // The native dialog keeps focus inside, closes on Escape and returns focus.
-function TeamCard({ item, viewer, now, onClose }) {
+function TeamCard({ item, viewer, now, onClose, live }) {
   const dialog = useRef(null)
   const shown = !!item
   useEffect(() => {
@@ -223,36 +223,38 @@ function TeamCard({ item, viewer, now, onClose }) {
       <div className="card-foot">
         <a className="outline-action" href={multisearch(team)} target="_blank" rel="noreferrer">Мультипоиск OP.GG<ExternalLink/></a>
         {canCancel(viewer, item, now) && <button type="button" className="text-link"
-          onClick={() => update(value => cancel(value, viewer, item.id, now))}>Отменить скрим</button>}
-        <p>Ранги и чемпионы в демо вымышлены. OP.GG может не найти эти аккаунты.</p>
+          onClick={() => update(value => cancel(value, viewer, item.id, now), { action: 'cancel', id: item.id, acceptedAt: item.acceptedAt })}>Отменить скрим</button>}
+        {!live && <p>Ранги и чемпионы в демо вымышлены. OP.GG может не найти эти аккаунты.</p>}
       </div>
     </div>}
   </dialog>
 }
 
 function Scrims() {
-  const { state, viewer, now } = useScrims()
+  const { state, viewer, now, live } = useScrims()
   const [opened, open] = useState(null)
   const [error, setError] = useState('')
   const grid = useRef(null)
   // Demo rivals repeat the same hours every week, so one week of them is enough.
   const end = addDays(now.slice(0, 10), 7)
   const all = listing(state, viewer, now)
-  const items = all.filter(item => item.current || item.team === home.id || item.slots[0] < end)
+  const history = live ? finished(state, now) : []
+  const items = live ? all : all.filter(item => item.current || item.team === home.id || item.slots[0] < end)
 
   async function take(item) {
     let problem
-    await update(value => {
+    const saved = await update(value => {
       const result = accept(value, viewer, item.id, now)
       problem = result.error
       return result.state
-    })
+    }, { action: 'accept', id: item.id, slots: item.shared })
+    if (saved === false) return
     setError(problem || '')
     // The accepted card moves to the first section, which may be above the screen.
-    if (!problem) grid.current.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (!problem) grid.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
-  const ctx = { state, viewer, now, onOpen: open, onAccept: take }
+  const ctx = { state, viewer, now, live, onOpen: open, onAccept: take }
   const [mine, free, taken] = sections.map(({ has }) => items.filter(has))
   return <MotionConfig reducedMotion="user">
     <div className="page-top">
@@ -269,9 +271,13 @@ function Scrims() {
       <div className="zone" data-zone="taken"><h2>{sections[2].title}<sup>{taken.length}</sup></h2>
         {taken.length ? <Short items={taken} Card={Taken} ctx={ctx}/> : <p className="offers-empty">{sections[2].empty}</p>}</div>
     </div>}
+    {history.length > 0 && <section className="zone"><h2>История скримов</h2>
+      {history.toSorted((a, b) => b.slots[0].localeCompare(a.slots[0])).map(item =>
+        <p key={item.id}>{shortDay(item.slots[0])}, {timeRange(item.slots)} · {teamById(item.from === home.id ? item.to : item.from).name}</p>)}
+    </section>}
     <DemoBar/>
-    <TeamCard item={all.find(item => item.id === opened)} viewer={viewer} now={now} onClose={() => open(null)}/>
+    <TeamCard live={live} item={all.find(item => item.id === opened)} viewer={viewer} now={now} onClose={() => open(null)}/>
   </MotionConfig>
 }
 
-createRoot(document.querySelector('#scrims')).render(<Scrims/>)
+createRoot(document.querySelector('#scrims')).render(<MemberOnly><Scrims/></MemberOnly>)

@@ -77,11 +77,12 @@ function PlayerStats({ player }) {
   return <div className="card-stats" data-rarity={player.tier.rarity} style={{ '--rank': player.color }}>
     <h3>{player.name}</h3>
     <p>{roles[player.role]}<span>{player.rank}</span></p>
-    <dl>
+    {!player.registered && <dl>
       <div><dt>КДА</dt><dd>{number(stats.kda)}</dd><dd>{[stats.kills, stats.deaths, stats.assists].map(number).join(' / ')}</dd></div>
       <div><dt>Победы</dt><dd>{stats.wins}%</dd><dd>{stats.games} игр</dd></div>
-    </dl>
+    </dl>}
     <h4>Чемпионы</h4>
+    {!player.champions.length && <p>Не указаны</p>}
     <ul>{player.champions.map(item => <li key={item.id}><img src={`https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${item.id}_0.jpg`} alt="" width="56" height="56"/>{item.name}</li>)}</ul>
     <h4>Аккаунты на турнире</h4>
     {stats.accounts.map(item => <a key={item.riotId} href={item.url} target="_blank" rel="noreferrer">{item.riotId}<ExternalLink aria-hidden="true"/></a>)}
